@@ -1,6 +1,6 @@
 # Anotações para as próximas etapas (P1 e P2)
 
-Anotações do aluno registradas em 25/11/2026, com uma nota sobre como cada uma se encaixa no trabalho. Nada disto está implementado: o notebook atual termina na seção 3, e P1 (agrupamento de usuários) e P2 (padrões frequentes e regras de associação) vêm depois. Quando cada ideia virar decisão, ela passa pelo aluno e pela mesa, e a justificativa entra em `docs/justificativas.md`.
+Anotações do aluno registradas em 25/11/2026, com uma nota sobre como cada uma se encaixa no trabalho. Desde a v11 (29/11/2026), P1 (agrupamento de usuários) está na seção 4 do notebook (D9 e justificativa 30). As anotações de P2 (padrões frequentes e regras de associação) ainda não estão implementadas. Quando cada ideia virar decisão, ela passa pelo aluno e pela mesa, e a justificativa entra em `docs/justificativas.md`.
 
 ## P2 — padrões frequentes e regras de associação
 
@@ -31,7 +31,13 @@ Anotações do aluno registradas em 25/11/2026, com uma nota sobre como cada uma
 
 8. **Cauda longa (sugestão da mesa na D8, 27/11/2026).** Com suporte de 0,1% dos usuários (163), só 5.530 dos 62.423 filmes do catálogo podem entrar numa regra; com 1%, só 1.562. É isso, e não a falta de gênero, que limita os filmes que podem ser sugeridos. Alavancas: suporte calculado dentro de cada grupo da P1 (um filme frequente num grupo gera regras ali), mais de um suporte comparado e regras em dois níveis (filme e gênero). Os 240 filmes excluídos na 2.2-d ficam fora também da P2 (decisão do aluno: um dado tem um tratamento só); o custo é Black Mirror (382 avaliações positivas) e, com suportes menores, Beastie Boys: Sabotage (50). Os 3.376 filmes do catálogo sem nenhuma avaliação não podem ser sugeridos por métodos baseados em avaliações (começo a frio, fora do escopo).
 
-## Decisões da seção 3 que ainda estão abertas e afetam P1
+## P2 a partir da P1 (v11, 29/11/2026)
 
-- **Desvios relativos por grupo na entrada principal (D7):** com eles, o PCA do vetor revisado guarda menos variância (9 componentes, 67,32%) e concentra mais as distâncias que o PCA do vetor base (7, 85,73%) e que o revisado sem os desvios (7, 80,34%). A entrada principal registrada continua o PCA do vetor revisado; P1 compara as três. Na revisão de 29/11/2026, a mesa 3 recomendou tirar os desvios da entrada principal (4 × 1): eles são em boa parte ruído de amostragem (confiabilidade metade-metade de 0,17 a 0,31, contra 0,77 nas proporções). A decisão é do aluno.
-- *Resolvidas desde a anotação:* D5 (IMAX fora, Animation e Children juntos; v8 e v10) e os gêneros raros com o teste do corte de 2% (D4; v8).
+- **Grupos para minerar:** seis grupos de 21.190 a 36.455 usuários (`perfil_rev_pd["grupo_p1"]`): notas variadas e baixas, drama, comédia e romance, suspense e crime, muito ativos e ecléticos, e ação, aventura e ficção. A separação entre eles é fraca (silhueta 0,167), então diferenças entre as regras de dois grupos são diferenças de ênfase.
+- **Grupo dos muito ativos:** mediana de 318 avaliações, contra 46 a 64 nos demais. Tem muito mais itens por transação, o que pesa na escolha do suporte de cada grupo (item 4) e na comparação do número de regras.
+- **Limiar de nota positiva (4,0):** define os itens das transações; validar antes de minerar.
+
+## Decisões da seção 3 resolvidas
+
+- **Desvios relativos por grupo:** saíram da entrada principal de P1 na v11 (D9), por serem em boa parte ruído de amostragem; continuam no perfil para descrever os grupos.
+- D5 (IMAX fora, Animation e Children juntos; v8 e v10) e os gêneros raros com o teste do corte de 2% (D4; v8).

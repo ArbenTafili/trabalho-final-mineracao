@@ -4,7 +4,7 @@ Este documento reúne num lugar só as justificativas de todas as decisões do t
 
 **Como ler.** As decisões aparecem na ordem do processo KDD: seleção (seção 1 do notebook), pré-processamento (seção 2) e transformação (seção 3). Depois vêm as decisões de infraestrutura. Cada decisão segue o mesmo roteiro: o que foi decidido, por quê (com os números reais), alternativas descartadas, limitações, onde está a evidência e status. Quando a decisão mudou com o tempo, um item "Como chegou aqui" conta a sequência e diz o que vale hoje. Os códigos D1 a D7, 2-B e 2-C remetem ao registro em `docs/decisoes.md`; números como 2.2-b remetem às seções do notebook.
 
-Os números são os da v10, executada com os dados reais em 26/11/2026 no Mac (`execucoes/real_v10.ipynb`) e no Colab (a versão entregue), com os 31 números de controle idênticos nas duas, salvo indicação. A v10 implementa a revisão pedida pelo professor (D7): IMAX fora na limpeza, PCA em min-max com quatro critérios para d′, desvio-padrão da nota por gênero, limiar de redundância de 0,8 e coordenadas paralelas com 100 usuários. As decisões de 1 a 16 mudam só em números pequenos (o filme que só tinha IMAX passa a ser preenchido pelo IMDb). A seção 1 descreve os dados-alvo antes da fusão e da exclusão da v7. Os tempos da 3.9 dependem da máquina e não são citados aqui. Os termos técnicos são explicados na primeira vez em que aparecem e, de novo, no [glossário](#glossario).
+Os números são os da v10, executada com os dados reais em 26/11/2026 no Mac (`execucoes/real_v10.ipynb`) e no Colab (a versão entregue), com os 31 números de controle idênticos nas duas, salvo indicação. A v11 (29/11/2026) acrescenta P1 (seção 4) e tira os desvios relativos da entrada principal; as seções 1 a 3 dão os mesmos 31 números de controle. A v10 implementa a revisão pedida pelo professor (D7): IMAX fora na limpeza, PCA em min-max com quatro critérios para d′, desvio-padrão da nota por gênero, limiar de redundância de 0,8 e coordenadas paralelas com 100 usuários. As decisões de 1 a 16 mudam só em números pequenos (o filme que só tinha IMAX passa a ser preenchido pelo IMDb). A seção 1 descreve os dados-alvo antes da fusão e da exclusão da v7. Os tempos da 3.9 dependem da máquina e não são citados aqui. Os termos técnicos são explicados na primeira vez em que aparecem e, de novo, no [glossário](#glossario).
 
 ## Índice
 
@@ -37,9 +37,11 @@ Os números são os da v10, executada com os dados reais em 26/11/2026 no Mac (`
 | 20 | [PCA do vetor base: quatro critérios para d′ e 7 componentes pela dimensão intrínseca](#d20) | D7; 3.4 a 3.5-c | implementada (v5; refeita na v10); é comparação |
 | 21 | [Atípicos mantidos e marcados](#d21) | 3.7-a | implementada (v5) |
 | 22 | [Seguir para o agrupamento, esperando separação fraca](#d22) | 3.7-b | implementada (v5) |
-| 23 | [Vetor revisado e seu PCA como entrada principal de P1](#d23) | D7; 3.8, 3.10 | implementada (v5; grupos do perfil na v8; desvios relativos na v10) |
+| 23 | [Vetor revisado sem os desvios relativos como entrada principal de P1](#d23) | D7, D9; 3.8, 3.10 | implementada (v5; grupos do perfil na v8; sem os desvios relativos na v11) |
 | 24 | [Grupos do perfil: IMAX fora, Animation e Children juntos](#d24) | D5, D4, D7; 2.2, 3.8-a | implementada (v8; IMAX fora na 2.2 desde a v10) |
 | 25 | [Solução indexada para buscas por similaridade](#d25) | 3.9 | implementada (v5) |
+| | **Mineração: P1 (seção 4)** | | |
+| 30 | [P1: k-médias com 6 grupos, escolhidos contra conjuntos nulos](#d30) | D9; 4.1 a 4.7 | implementada (v11) |
 | | **Infraestrutura** | | |
 | 26 | [Repositório: fontes em `fonte/`, testes locais e execução final no Colab](#d26) | D1; README | implementada (v6; ampliada na v7) |
 | 27 | [Reprodutibilidade: o mesmo resultado em qualquer máquina](#d27) | README | implementada (v6) |
@@ -742,11 +744,11 @@ Nenhum usuário é removido: a marca `atipico` permite executar P1 com e sem ess
 
 <a id="d23"></a>
 
-### 23. Vetor revisado e seu PCA como entrada principal de P1
+### 23. Vetor revisado sem os desvios relativos como entrada principal de P1
 
-*Registro: D7 (item 4). Notebook: 3.8, 3.8-b, 3.10.*
+*Registro: D7 (item 4), D9. Notebook: 3.8, 3.8-b, 3.10.*
 
-**O que foi decidido.** A entrada principal registrada de P1 é `X_rev_pca`: o PCA do vetor revisado, com 9 componentes (dimensão intrínseca D2 = 8,25; 67,32% da variância). O vetor revisado:
+**O que foi decidido (vale hoje).** A entrada principal de P1 é `X_rev_sem_dp_pca`: o PCA do vetor revisado **sem** os desvios relativos por grupo, com 7 componentes (dimensão intrínseca D2 = 6,41; 80,34% da variância; 19 atributos). Os desvios relativos continuam no perfil e descrevem os grupos. O PCA do vetor revisado com os desvios (`X_rev_pca`, 9 componentes, 67,32%) e o do vetor base ficam como variantes de P1 (4.4). O vetor revisado:
 - usa os **grupos do perfil** da decisão 24 (Animation e Children num grupo só; 17 grupos);
 - usa a **proporção fracionária**: cada avaliação distribui peso 1/k entre os k grupos do filme, e o vetor de gêneros soma 1;
 - junta no grupo `raros` os grupos com menos de 2% das avaliações na contagem fracionária (War, Musical, Documentary, Western e Film-Noir, que somam 5,27%); os rótulos continuam nos dados;
@@ -773,15 +775,22 @@ Nenhum usuário é removido: a marca `atipico` permite executar P1 com e sem ess
 
 Os 13 desvios relativos são colunas fracas e quase independentes: o vetor precisa de mais componentes para guardar menos variância, as distâncias ficam mais concentradas, e o fim do scree plot volta a cruzar a curva broken-stick (autovalores 24 a 31; a regra do último acima daria 31 componentes, e a regra usa os 4 iniciais). O último autovalor é zero porque as 13 proporções fracionárias somam 1.
 
+**Por que sem os desvios relativos (D9, 29/11/2026).** Na revisão geral antes da P1, a mesa 3 mediu quanto dos desvios relativos é sinal: com as avaliações de cada usuário sorteadas em duas metades, a concordância entre as duas versões do atributo, corrigida por Spearman-Brown, é de 0,17 a 0,31 nos desvios relativos, contra 0,48 a 0,84 nas proporções e 0,84 no desvio geral (`analises/confiabilidade_desvio_relativo.py`). A maior parte da variação deles entre usuários é ruído de amostragem, porque muitos usuários têm poucas notas em cada grupo. A mesa recomendou tirá-los da entrada principal (4 × 1; o cientista de dados achou que bastava comparar as três entradas em P1), e o aluno decidiu seguir a mesa: "vou com a mesa então". O pedido do professor (o desvio por gênero na figura da 3.1-b) continua atendido.
+
+**Como chegou aqui.**
+1. *v5 a v9:* entrada principal = PCA do vetor revisado (com os grupos do perfil desde a v8).
+2. *v10 (26/11/2026):* os desvios relativos entraram no vetor revisado (escolha do aluno "Figura + vetor revisado"); a entrada principal ficou o PCA de 9 componentes, com o custo registrado como ponto em aberto.
+3. *v11 (29/11/2026):* os desvios saem da entrada principal (D9). Em P1, as três entradas chegam a 6 grupos; a sem desvios tem o maior ganho sobre a nuvem normal e a maior estabilidade, e a com desvios dá grupos quase iguais (ARI 0,914), com menos estabilidade (4.4).
+
 **Alternativas.**
-- *Vetor base (PCA com 7 componentes):* guarda mais variância e concentra menos as distâncias; fica como comparação.
-- *Vetor revisado sem os desvios relativos (7 componentes, 80,34%):* medido na 3.8-b; fica como comparação.
+- *Vetor revisado com os desvios relativos (9 componentes, 67,32%):* variante de P1; acrescenta ruído e quase não muda os grupos.
+- *Vetor base (PCA com 7 componentes):* guarda mais variância, mas não tem atividade, popularidade, época nem viés, e conta duas vezes os filmes de vários gêneros; variante de P1, com grupos bem diferentes (ARI 0,306).
 
-**Limitações.** Com os desvios relativos, o vetor revisado perde nos números de 3.8-b para o vetor base e para a versão sem desvios. A entrada principal fica a registrada, pelos ganhos de representação, mas P1 compara as três e decide pela qualidade dos grupos. O limite de 2% e os grupos são escolhas registradas; a sensibilidade do limite está na decisão 13.
+**Limitações.** A atividade, que entra no vetor revisado em escala log, é o atributo que mais separa os grupos de P1 (η² 0,548), e um dos seis grupos é definido por ela (decisão 30). O limite de 2% e os grupos são escolhas registradas; a sensibilidade do limite está na decisão 13.
 
-**Onde está a evidência.** 3.8-a, 3.8-b, 3.10; 1.6-c e 1.7-c para a origem dos atributos; `execucoes/real_v10.ipynb`.
+**Onde está a evidência.** 3.8-a, 3.8-b, 3.10, 4.4; 1.6-c e 1.7-c para a origem dos atributos; `analises/confiabilidade_desvio_relativo.py`; `execucoes/real_v11.ipynb`.
 
-**Status.** Implementada desde a v5. Desde a v6, o ano médio usa também o ano preenchido pelo IMDb; desde a v8, os grupos do perfil. Na v10 (26/11/2026), PCA em min-max, d′ pela dimensão intrínseca (na v9: 7 componentes pelo Kaiser-Guttman do z-score, 73,94%), desvios relativos e limiar de 0,8.
+**Status.** Implementada desde a v5. Desde a v6, o ano médio usa também o ano preenchido pelo IMDb; desde a v8, os grupos do perfil. Na v10 (26/11/2026), PCA em min-max, d′ pela dimensão intrínseca (na v9: 7 componentes pelo Kaiser-Guttman do z-score, 73,94%), desvios relativos e limiar de 0,8. Na v11 (29/11/2026), entrada principal sem os desvios relativos (D9).
 
 <a id="d24"></a>
 
@@ -842,8 +851,8 @@ Os métodos comparados:
 
 **Por quê.**
 - P1 depende de buscas por similaridade: o DBSCAN busca todos os vizinhos dentro de um raio, a escolha desse raio usa a distância ao k-ésimo vizinho, e o kNN busca os k mais próximos. Com 162.541 usuários, a varredura linear compara cada consulta com todos.
-- No PCA principal do vetor base (7 dimensões), a kd-tree faz 1.000 buscas kNN em 0,28 s, contra 0,74 s da varredura; no PCA revisado (9 dimensões), perde a vantagem (0,90 s contra 0,81 s).
-- Com 16 pivôs de seleção incremental, a busca por abrangência descarta 99,6% das distâncias no PCA base, 99,2% no PCA revisado e 99,98% a 99,99% nos espaços do broken-stick, contra 95,3% no min-max base e 67,1% no min-max revisado. Essa fração não depende da máquina, mas também não mede tempo: os pivôs ainda calculam um limite por objeto.
+- No PCA de 7 dimensões (vetor base e, desde a v11, a entrada principal), a kd-tree fez 1.000 buscas kNN em 0,28 s, contra 0,74 s da varredura, no Colab gratuito (v10); no Mac (v11), as duas empatam em cerca de 0,06 s. No PCA revisado com os desvios (9 dimensões), a kd-tree perde nas duas máquinas.
+- Com 16 pivôs de seleção incremental, a busca por abrangência descarta 99,8% das distâncias na entrada principal de P1, 99,6% no PCA base, 99,2% no PCA revisado e 99,98% a 99,99% nos espaços do broken-stick, contra 95,3% no min-max base e 67,1% no min-max revisado. Essa fração não depende da máquina, mas também não mede tempo: os pivôs ainda calculam um limite por objeto.
 - O HNSW faz 1.000 buscas em 0,01 a 0,06 s com efSearch = 16 e recall@10 de 0,99 ou mais, exceto no min-max revisado (0,958; 0,993 com efSearch = 64).
 
 **Alternativas descartadas.**
@@ -860,6 +869,51 @@ Os métodos comparados:
 ---
 
 ## Infraestrutura
+
+<a id="d30"></a>
+
+## Mineração: P1 (seção 4)
+
+### 30. P1: k-médias com 6 grupos, escolhidos contra conjuntos nulos
+
+*Registro: D7 (item 7), D9. Notebook: 4.1 a 4.7.*
+
+**O que foi decidido.** P1 agrupa os 162.541 usuários com o k-médias na entrada principal (`X_rev_sem_dp_pca`), com k = 6. O k foi escolhido por uma regra fixada antes de rodar (D9): o maior ganho de silhueta sobre uma nuvem normal com a mesma covariância dos usuários, entre os k com estabilidade de pelo menos 0,80 (ARI entre partições de metades dos usuários) e com todos os grupos acima de 2% dos usuários. O hierárquico aglomerativo (ligações simples, completa e média, numa amostra de 5.000) e as outras duas entradas servem de comparação. O grupo de cada usuário fica em `perfil_rev_pd["grupo_p1"]`, para P2.
+
+**Por quê.**
+- *Método da disciplina:* k-médias com médias iniciais sorteadas, hierárquico com as três ligações e corte no maior salto do dendrograma, silhueta por objeto, grupo e partição, WSS e BSS, comparação de partições por Rand e Jaccard, e partições de dados aleatórios como linha de base. Rand, Jaccard, silhueta e WSS + BSS = TSS são conferidos à mão em exemplos pequenos (4.1).
+- *Linha de base exigente:* a 3.7-b mostrou que uma nuvem única com a mesma covariância já dá Hopkins de 0,588 a 0,664. Por isso o k não é escolhido pela silhueta bruta, que favorece k = 2 até em dados uniformes (com k = 2, os usuários ficam abaixo dos uniformes: 0,181 contra 0,203), e sim pelo ganho sobre essa nuvem.
+- *Resultado da regra:* k = 6, com ganho de 0,0436, estabilidade de 0,961 e menor grupo com 13,0% dos usuários. Os ganhos de k = 4 (0,0431) e k = 5 (0,0412) ficam muito perto; a diferença está na terceira casa decimal.
+- *Há grupos, mas a separação é fraca:* no k escolhido, a silhueta (0,167) passa da maior das 10 réplicas da nuvem normal (0,127), mas 0,17 indica grupos que se tocam.
+- *Robustez:* sem os 1.070 atípicos, a partição quase não muda (ARI 0,985); com os desvios relativos, também não (ARI 0,914); com o vetor base, os grupos são outros (ARI 0,306).
+- *Hierárquico:* as ligações simples e média só separam usuários isolados (um grupo com 99% da amostra); a completa divide o núcleo e concorda em parte com o k-médias (Rand 0,793; Jaccard 0,309; ARI 0,345), com silhueta menor (0,092 contra 0,166).
+
+**Os grupos.**
+
+| Grupo | Usuários | Perfil |
+|---|---:|---|
+| 0 | 13,6% | notas variadas e baixas (desvio-padrão da nota +1,31 DP; nota média 3,30) |
+| 1 | 14,5% | drama (Drama +1,60 DP; menos ação e aventura) |
+| 2 | 13,0% | comédia e romance |
+| 3 | 22,4% | suspense e crime em filmes populares |
+| 4 | 21,6% | muito ativos e ecléticos (mediana de 318 avaliações, contra 46 a 64 nos demais) |
+| 5 | 14,9% | ação, aventura e ficção (nota média 3,90) |
+
+**Alternativas.**
+- *Escolher k pelo cotovelo da WSS:* a curva cai sem cotovelo nítido.
+- *Escolher k pela maior silhueta:* daria k = 2, que é o que o k-médias acha até em pontos uniformes.
+- *Hierárquico como partição principal:* as ligações simples e média não dividem o núcleo; a completa divide, mas com silhueta menor.
+- *DBSCAN:* fora desta versão (era opcional na D7); com um núcleo denso e sem vazios, tenderia a dar um grupo grande e ruído.
+
+**Limitações.**
+- A separação é fraca: os grupos são regiões de um núcleo contínuo, e 4,7% dos objetos da amostra têm silhueta negativa (10,8% no grupo 0 e 12,4% no grupo 5).
+- A atividade é o atributo mais explicado pelos grupos (η² 0,548; V de Cramér 0,396 com o quintil de atividade), e o grupo 4 é definido por ela. Em P2, esse grupo tem muito mais itens por transação.
+- A escolha entre 4, 5 e 6 grupos depende da terceira casa decimal do ganho.
+- Dentro dos grupos, a dimensão intrínseca é a mesma dos subconjuntos sorteados (⌈D2⌉ = 6): os grupos não são subespaços mais simples.
+
+**Onde está a evidência.** 4.1 a 4.7; pré-registro na D9 (`docs/decisoes.md`); `execucoes/real_v11.ipynb`.
+
+**Status.** Implementada na v11 (29/11/2026), executada com os dados reais no Mac.
 
 <a id="d26"></a>
 

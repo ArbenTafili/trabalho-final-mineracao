@@ -33,6 +33,8 @@ O aluno aprovou as correções de texto ("Sim, corrigir texto"). Foram aplicadas
   - leituras curtas na 2.1 e na 2.3;
   - o vazamento indireto do kNN medido pela mesa 2 (83,15% contra 83,37%; o mínimo de avaliadores continua 3), que ainda não tem script em `analises/`.
 
+**Atualização (29/11/2026, v11):** o aluno seguiu a mesa e tirou os desvios relativos da entrada principal (C1), e liberou a P1, que entrou com as mudanças de código da parte B (exceto B5, dispensado porque a P1 está no mesmo notebook). Pré-registro na D9; resultado na justificativa 30. A confiabilidade dos desvios relativos está em `analises/confiabilidade_desvio_relativo.py`. Continuam pendentes: C2 (duplicatas com título diferente; a 2.1 agora as conta e a 2.2-a declara a limitação), C4 (limiar 4,0) e C5 (o que vai para o professor).
+
 ## Resultado geral
 
 - **Código:** faz o que o texto diz. A mesa 2 replicou a validação do kNN até a primeira casa decimal (83,37%). A mesa 3 reproduziu D2, PCA, MLE e Hopkins com um script independente.

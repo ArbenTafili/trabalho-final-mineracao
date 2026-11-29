@@ -59,9 +59,11 @@ def test_nenhuma_leitura_pendente(notebook):
     assert not pendentes, pendentes
 
 
-def test_notebook_termina_na_secao_3(notebook):
+def test_notebook_termina_na_secao_4(notebook):
+    """P1 (seção 4) entrou em 29/11/2026; P2 e a interpretação ainda não."""
     titulos = [c.source.splitlines()[0] for c in notebook.cells if c.cell_type == "markdown" and c.source.startswith("## ")]
-    assert not any(re.match(r"## [4-9]\.", t) for t in titulos), titulos
+    assert any(t.startswith("## 4.") for t in titulos), titulos
+    assert not any(re.match(r"## [5-9]\.", t) for t in titulos), titulos
 
 
 @pytest.mark.lento
@@ -77,6 +79,7 @@ def test_executa_inteiro_com_dados_sinteticos(tmp_path_factory):
     assert valores["grupos do perfil (vetor revisado)"] == "17"  # 18 gêneros (IMAX saiu na 2.2), Animation + Children juntos
     assert valores["filmes com IMAX retirado do gênero"] not in ("—", "0")
     assert valores["filmes só com IMAX preenchidos pelo IMDb"] == "1 de 1"  # fica sem gênero e o IMDb preenche
+    assert valores["k* da P1 (regra fixada)"] not in ("—",)  # a P1 roda até o fim e escolhe um k
     for nome in ("d′ do vetor base (⌈D2⌉)", "d′ do vetor base (broken-stick)", "d′ do vetor revisado (⌈D2⌉)"):
         assert valores[nome] != "—", nome
     assert valores["filmes com gênero do IMDb"] != "—"

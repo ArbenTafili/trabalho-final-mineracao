@@ -46,6 +46,25 @@ for nome, df, chaves in [
     duplicatas_por_tabela[nome] = linhas_excedentes
     print(f"{nome}: {chaves_dup} chaves duplicadas; {linhas_excedentes} linhas excedentes")
 
+# Chaves candidatas de links: imdbId e tmdbId deveriam identificar um filme só.
+for chave in ("imdbId", "tmdbId"):
+    chaves_dup, linhas_excedentes = resumo_duplicatas(links_df.filter(F.col(chave).isNotNull()), [chave])
+    print(f"links, chave candidata {chave}: {chaves_dup} códigos em mais de um filme ({chaves_dup + linhas_excedentes} filmes)")
+tmdb_pd = (links_df.select("movieId", "tmdbId").toPandas().dropna()
+           .merge(movies_df.select("movieId", "title").toPandas(), on="movieId")
+           .merge(estatisticas_filmes.select("movieId", "quantidade_avaliacoes").toPandas(), on="movieId", how="left")
+           .fillna({"quantidade_avaliacoes": 0}))
+tmdb_pd = tmdb_pd[tmdb_pd["tmdbId"].duplicated(keep=False)]
+titulos_por_codigo = tmdb_pd.groupby("tmdbId")["title"].nunique()
+print(f"  tmdbId repetido: {int((titulos_por_codigo == 1).sum())} códigos com o mesmo título nas cópias (2.2-a) e "
+      f"{int((titulos_por_codigo > 1).sum())} com títulos diferentes, que ficam separados "
+      f"({int(tmdb_pd[tmdb_pd['tmdbId'].map(titulos_por_codigo) > 1]['quantidade_avaliacoes'].sum()):,} avaliações)")
+diferentes = tmdb_pd[tmdb_pd["tmdbId"].map(titulos_por_codigo) > 1]
+mais_avaliados = diferentes.groupby("tmdbId")["quantidade_avaliacoes"].sum().sort_values(ascending=False).head(6).index
+for codigo in mais_avaliados:
+    grupo = diferentes[diferentes["tmdbId"] == codigo].sort_values("quantidade_avaliacoes", ascending=False)
+    print("   ", " × ".join(f"{t} ({int(n)})" for t, n in zip(grupo["title"], grupo["quantidade_avaliacoes"])))
+
 notas_invalidas = ratings_df.filter(
     F.col("rating").isNull() | (~F.col("rating").isin(*VALID_RATINGS))
 ).count()
@@ -74,6 +93,7 @@ print("Avaliações sem filme correspondente:", avaliacoes_orfas)
 # | 5.062 filmes `(no genres listed)` | valor ausente em atributo usado no perfil | rótulo `Unknown`; gênero preenchido pelo IMDb, ligado pela tabela `links` (2.2-b); os que o IMDb não resolve não têm tratamento automático e são excluídos, se a exclusão não pesar (2.2-d) |
 # | IMAX em 195 filmes | rótulo que não é gênero: IMAX é o formato da sala e da tela de exibição | retirado da lista de gêneros antes de qualquer outro tratamento (2.2); o único filme que só tinha IMAX fica sem gênero e segue a regra dos filmes sem gênero (2.2-b) |
 # | 412 filmes sem ano no título | valor ausente em atributo usado no perfil revisado (3.8) | ano preenchido pelo IMDb (2.2-b) |
+# | 34 códigos `tmdbId` em 69 filmes (`imdbId`: nenhum repetido) | chave externa repetida: 7 códigos têm o mesmo título em todas as cópias, e 27 têm títulos diferentes (5.004 avaliações, 0,02%) | os de mesmo título são candidatos à fusão (2.2-a); os de título diferente ficam separados, porque o código TMDb igual sozinho não prova que é o mesmo filme: há o mesmo filme com outro título (Pokémon 3: The Movie e Pokémon: Spell of the Unown; as duas cópias de Force Majeure) e filmes diferentes (A Farewell to Arms de 1932 e de 1957) |
 # | 107 links sem `tmdbId` | valor ausente em atributo pouco usado | ignorar: o `imdbId` é a chave para o IMDb (2.2-b), e o `tmdbId` só entra na regra dos títulos repetidos (2.2-a), em que um filme sem ele fica fora da fusão |
 # | Tags | fora dos dados-alvo | não tratadas nesta fase |
 # | Notas 0,5 e 1,0 fora do whisker | valor atípico legítimo | manter |
@@ -219,7 +239,7 @@ print(f"\nCópias fundidas: {len(mapa_fusao)}; avaliações repetidas removidas:
 # - **Avaliações:** 171 avaliações eram de usuários que avaliaram as duas cópias do mesmo filme; ficou a mais recente. As avaliações passam de 25.000.095 para 24.999.924.
 # - **Evidência do IMDb:** em 6 dos 7 pares fundidos, o código IMDb da cópia mais avaliada não existe mais no IMDb (2.2-b), sinal de que o próprio IMDb tratou o cadastro em dobro.
 #
-# **Limitação:** a regra depende do código TMDb e dos gêneros. Duas cópias do mesmo filme sem gênero em comum ficariam separadas; em Blackout, o único caso assim, o IMDb confirma que são filmes diferentes.
+# **Limitação:** a regra depende do código TMDb e dos gêneros. Duas cópias do mesmo filme sem gênero em comum ficariam separadas; em Blackout, o único caso assim, o IMDb confirma que são filmes diferentes. A regra também só compara títulos idênticos: as cópias do mesmo filme cadastradas com títulos diferentes, como as de Pokémon 3 e de Force Majeure, ficam separadas (2.1).
 #
 # **Consequência:** cada filme passa a ter um registro só. A fusão muda 7 filmes e 171 avaliações e vem antes da integração com o IMDb.
 
@@ -958,12 +978,16 @@ if len(preenchidos_notas):
 contagens_tratadas = (ratings_genres.withColumn("grupo_nota", F.ceil("rating").cast("int"))
     .groupBy("genre", "grupo_nota").count().toPandas()
     .pivot(index="genre", columns="grupo_nota", values="count").reindex(columns=[1, 2, 3, 4, 5]).fillna(0))
+# O total por grupo de nota vem das avaliações tratadas (24.998.518), e não dos dados-alvo de 1.8-d.
+total_por_grupo_tratado = (ratings_clean.withColumn("grupo_nota", F.ceil("rating").cast("int"))
+    .groupBy("grupo_nota").count().toPandas().set_index("grupo_nota")["count"]
+    .reindex([1, 2, 3, 4, 5]).to_numpy(dtype=float))
 linhas_v = []
 for genero, contagens in contagens_tratadas.iterrows():
     dentro = contagens.to_numpy(dtype=float)
-    fora = total_por_grupo - dentro
+    fora = total_por_grupo_tratado - dentro
     qui2, p_qui, _, _ = stats.chi2_contingency(np.vstack([dentro, fora]), correction=False)
-    linhas_v.append((genero, int(dentro.sum()), qui2, p_qui, np.sqrt(qui2 / total_por_grupo.sum())))
+    linhas_v.append((genero, int(dentro.sum()), qui2, p_qui, np.sqrt(qui2 / total_por_grupo_tratado.sum())))
 testes_genero_tratado = pd.DataFrame(linhas_v, columns=["gênero", "avaliações", "qui2", "p", "V_cramer_depois"])
 v_antes = testes_genero[["gênero", "V_cramer"]].rename(columns={"V_cramer": "V_cramer_antes"})
 v_antes["gênero"] = v_antes["gênero"].replace({SEM_GENERO: "Unknown"})

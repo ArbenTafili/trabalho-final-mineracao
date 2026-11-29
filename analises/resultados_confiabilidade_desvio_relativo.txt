@@ -1,0 +1,26 @@
+Desvio por gênero igual a zero: % entre quem tem o valor (n>=2) e % desses zeros com n = 2 ou 3
+  Animation    zeros/tem valor =  9.09%   zeros com n<=3:  83.9%
+  War          zeros/tem valor =  8.10%   zeros com n<=3:  85.4%
+  Musical      zeros/tem valor = 10.40%   zeros com n<=3:  89.3%
+  Film-Noir    zeros/tem valor = 13.80%   zeros com n<=3:  90.0%
+  Documentary  zeros/tem valor = 13.32%   zeros com n<=3:  88.2%
+  Western      zeros/tem valor = 11.10%   zeros com n<=3:  91.5%
+  Drama        zeros/tem valor =  0.41%   zeros com n<=3:  18.9%
+
+Confiabilidade metade-metade (correlação A x B entre usuários; entre parênteses, Spearman-Brown)
+  nota_dp geral: 0.727 (0.842); usuários sem valor numa metade: 1
+             grupo  dprel A×B  dprel SB  frac A×B  frac SB  % dprel=0 por n<2  corr(dprel, log n)  corr(|dprel|, log n)
+            Action      0.179     0.304     0.698    0.822              1.190               0.104                -0.201
+         Adventure      0.149     0.260     0.608    0.756              1.657               0.090                -0.199
+Animation/Children      0.182     0.307     0.674    0.806             16.233               0.034                 0.046
+            Comedy      0.146     0.255     0.665    0.799              0.442               0.032                -0.232
+             Crime      0.115     0.206     0.448    0.618              3.442               0.023                -0.160
+             Drama      0.173     0.295     0.685    0.813              0.054              -0.021                -0.157
+           Fantasy      0.106     0.191     0.500    0.666             10.312               0.110                -0.072
+            Horror      0.148     0.258     0.721    0.838             28.822               0.073                 0.164
+           Mystery      0.090     0.165     0.314    0.478             16.393              -0.015                 0.050
+           Romance      0.105     0.190     0.622    0.767              3.138               0.059                -0.167
+            Sci-Fi      0.138     0.243     0.664    0.798              4.919               0.117                -0.146
+          Thriller      0.130     0.230     0.552    0.712              1.299               0.054                -0.204
+             raros      0.097     0.177     0.514    0.679              6.441               0.023                -0.083
+medianas: {'dprel SB': 0.243, 'frac SB': 0.767}

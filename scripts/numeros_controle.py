@@ -45,6 +45,11 @@ CONTROLES = [
     ("atributos do vetor revisado", r"Vetor revisado \((\d+) atributos\)"),
     ("d′ do vetor revisado (⌈D2⌉)", r"PCA do vetor revisado: d′ = (\d+)"),
     ("variância retida PCA revisado (%)", r"PCA do vetor revisado: d′ = \d+ \(dimensão intrínseca, ([\d.]+)%"),
+    ("d′ da entrada principal de P1", r"entrada principal de P1\): D2 = [\d.]+; .*?PCA \(D2\) com (\d+) componentes"),
+    ("variância retida da entrada principal (%)", r"entrada principal de P1\): D2 = [\d.]+; .*?PCA \(D2\) com \d+ componentes: ([\d.]+)%"),
+    ("k* da P1 (regra fixada)", r"k\* pela regra fixada: (\d+)"),
+    ("silhueta da partição final", r"Silhueta da partição final \(k = \d+\): ([\d.]+)"),
+    ("ARI k-médias × hierárquico (média)", r"ARI k-médias × hierárquico \(ligação média, corte no k\*\): ([-\d.]+)"),
 ]
 
 

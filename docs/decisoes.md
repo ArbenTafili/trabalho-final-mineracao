@@ -250,7 +250,7 @@ Fontes externas consultadas em 19/11/2026 (pedido do engenheiro de dados, porque
 - *Coordenadas paralelas (item 6):* 100 usuários em min-max.
 - *Atípicos:* 1.156 no vetor base (antes 1.293), agora puxados por Horror, Animation e pela nota, e não pelos gêneros raros.
 
-**Ponto em aberto para o aluno:** com os desvios relativos, o PCA do vetor revisado guarda menos variância e concentra mais as distâncias que o PCA do vetor base e que o revisado sem os desvios. A entrada principal registrada continua a mesma, e o notebook registra o custo; a escolha final entre as três entradas fica para P1 ou para o aluno.
+**Ponto em aberto para o aluno (resolvido em 29/11/2026, D9: os desvios saem da entrada principal):** com os desvios relativos, o PCA do vetor revisado guarda menos variância e concentra mais as distâncias que o PCA do vetor base e que o revisado sem os desvios. A entrada principal registrada continua a mesma, e o notebook registra o custo; a escolha final entre as três entradas fica para P1 ou para o aluno.
 
 ## D8 — Filmes sem gênero ficam no conjunto (proposta 5, 26/11/2026)
 
@@ -294,12 +294,64 @@ A pedido do aluno ("dar uma validada em tudo com as mesas até aqui, antes de pr
 - **Aplicado em 29/11/2026, com aprovação do aluno ("Sim, corrigir texto"):** as correções de texto do notebook e dos documentos, sem nova execução. Valem as saídas da execução no Colab da v10 e os 31 números de controle. Entre elas: Western na 3.5-c (6 componentes na mediana, e não 7; a conclusão se mantém), mediana de 71 avaliações por usuário, período de atividade (mediana de 0,1 dia; Q3 de 40,3 dias), atípicos da 3.8, 18 gêneros na 1.8, motivo de `prop_avaliacoes_total` na 3.2, a 2.4 como plano de amostragem, `links` como chave, o fim das referências a versões anteriores e ao professor, o Hopkins lido sem o limiar de 0,75 e o custo para a P2 com fonte (`analises/custo_p2_excluidos.py`).
 - **Mudanças de código para a próxima execução:** denominador da 2.6-d; nulo normal no Hopkins (3.7-b); figuras 7, 10 e 30 e histogramas sem média e desvio-padrão; download silencioso na 1.1-a; texto impresso sobre `links` na 1.4 e sobre `prop_avaliacoes_total` na 3.2; gravar as matrizes da seção 3 para a P1; versões das bibliotecas.
 
+## D9 — P1: agrupamento de usuários (pré-registro, 29/11/2026)
+
+**Status:** pré-registrada em 29/11/2026, antes de executar com os dados reais; executada na v11 no mesmo dia (resultado no fim desta seção). Parte do item 7 da D7 (aprovado pela mesa de 7), da sugestão da mesa 3 da revisão geral e dos pedidos do professor ("k-means e outro em conjunto, e algum hierárquico com silhueta"; dimensionalidade intrínseca "antes e depois do agrupamento"). O aluno liberou a P1 em 29/11/2026: "vou com a mesa então, já pode fazer uma versão da P1 com o que temos de modificação".
+
+**Entrada principal (decisão do aluno, 29/11/2026, seguindo a mesa 3, 4 × 1):** o PCA do vetor revisado **sem** os desvios relativos por grupo (`X_rev_sem_dp_pca`; 19 atributos, d′ = ⌈D2⌉ = 7, 80,34% da variância). Encerra o ponto em aberto da D7. Os desvios relativos continuam no perfil (figura da 3.1-b e `perfil_rev_pd`) e servem para descrever os grupos. Variantes, com o mesmo procedimento e só registradas: o PCA do vetor revisado com os desvios (`X_rev_pca`, 9 componentes) e o PCA do vetor base (`X_p1_pca`, 7). Os espaços do broken-stick ficam fora desta versão.
+
+**Algoritmos.**
+1. **k-médias em todos os usuários**, k de 2 a 12. Médias iniciais: k usuários sorteados (inicialização aleatória); 10 repetições, e fica a de menor WSS; semente fixa.
+2. **Hierárquico aglomerativo** com ligação simples, completa e média, na amostra fixa de 5.000 usuários (semente 42), distância euclidiana. Cortes: (a) no k* do k-médias; (b) no maior salto entre fusões sucessivas do dendrograma, entre as partições de 2 a 12 grupos. Silhueta de cada corte.
+3. **Comparação das partições** k-médias × hierárquico, na mesma amostra: índice Rand e Jaccard (contagem de pares) e Rand ajustado (ARI).
+4. DBSCAN fica fora desta versão (opcional na D7).
+
+**Medidas.**
+- WSS, BSS e BSS/TSS por k, em todos os usuários.
+- Silhueta por objeto, por grupo e da partição, na amostra fixa de 5.000.
+- **Linhas de base:** para cada k, 10 conjuntos nulos de 5.000 pontos de cada tipo: (a) uniformes na caixa dos percentis 1 a 99 de cada eixo; (b) normal com a mesma média e a mesma covariância dos usuários. O k-médias é ajustado com os mesmos parâmetros nos 5.000 pontos de cada conjunto, e a silhueta é medida nos mesmos pontos. Para comparar com o mesmo procedimento, o k-médias também é ajustado na amostra fixa dos usuários reais. As variantes usam 5 conjuntos de cada tipo.
+- **Estabilidade:** para cada k, 5 repetições (3 nas variantes). Em cada uma, os usuários são divididos em duas metades sorteadas, o k-médias é ajustado em cada metade (3 inícios), todos os usuários recebem o grupo do centróide mais próximo de cada ajuste, e mede-se o ARI entre as duas atribuições.
+
+**Regras fixadas antes.**
+- **k\*:** o k de maior ganho de silhueta sobre o nulo normal (silhueta dos dados menos a média das réplicas normais), entre os k com estabilidade média de pelo menos 0,80 e todos os grupos com pelo menos 2% dos usuários. Se nenhum k cumprir as duas condições, fica o k mais estável.
+- **"Há grupos além de uma nuvem única"** só se a silhueta dos dados no k* passar da maior silhueta das réplicas normais. Se não passar, a P1 entrega uma segmentação útil para a P2, e não grupos naturais, e o texto diz isso.
+- **Atípicos:** a partição principal usa todos os usuários. A P1 é repetida no k* sem os atípicos marcados no espaço da entrada, e as duas partições são comparadas pelo ARI nos usuários não atípicos.
+- **Variantes:** a comparação (k*, ganho sobre o nulo e estabilidade) é registrada e não troca a entrada principal.
+- **Tamanho útil para a P2:** grupos com pelo menos 2% dos usuários (cerca de 3.250).
+
+**Depois do agrupamento.**
+- **Descrição de cada grupo:**
+  - tamanho;
+  - média de cada atributo do vetor revisado na escala original e diferença para a média geral;
+  - η² de cada atributo (fração da variância explicada pelo grupo);
+  - gênero dominante mais comum;
+  - atividade (mediana de avaliações) e V de Cramér entre grupo e quintil de atividade;
+  - desvios relativos médios;
+  - atípicos por grupo.
+- **Dimensão dentro dos grupos:** D2 de cada grupo (amostra de até 2.000 usuários) contra 5 subconjuntos sorteados de todos os usuários, do mesmo tamanho.
+
+**Mudanças de código da revisão geral que entram na mesma execução:**
+- denominador da 2.6-d;
+- nulo normal no Hopkins (3.7-b);
+- figuras 7, 10 e 30;
+- média e desvio-padrão nos histogramas da seção 3;
+- download silencioso (1.1-a);
+- versões das bibliotecas (1.1-b);
+- auditoria das chaves de `links` (2.1);
+- textos impressos da 1.4 e da 3.2;
+- o critério de 90% impresso na 3.4;
+- a entrada principal nova com nome e marca de atípicos próprios (3.8-b, 3.9 e 3.10).
+
+**Resultado (v11, execução com os dados reais no Mac, 29/11/2026).** As seções 1 a 3 dão os mesmos 31 números de controle da v10.
+- **k\* = 6** pela regra: ganho de silhueta sobre a nuvem normal de 0,0436 (k = 4: 0,0431; k = 5: 0,0412), estabilidade 0,961, menor grupo com 13,0%. Silhueta 0,167 contra 0,127 na maior réplica normal: pela regra, há grupos além de uma nuvem única, com separação fraca.
+- **Hierárquico:** simples e média isolam poucos usuários (um grupo com 99% da amostra); completa divide o núcleo (Rand 0,793, Jaccard 0,309, ARI 0,345 com o k-médias); o maior salto indica 3 grupos nas três ligações.
+- **Robustez:** sem atípicos, ARI 0,985; as variantes também chegam a k\* = 6 (com desvios: ganho 0,042, estabilidade 0,814, ARI 0,914 com a principal; base: ganho 0,031, ARI 0,306).
+- **Grupos:** notas variadas e baixas (13,6%), drama (14,5%), comédia e romance (13,0%), suspense e crime (22,4%), muito ativos e ecléticos (21,6%), ação, aventura e ficção (14,9%). A atividade é o atributo mais explicado pelos grupos (η² 0,548; V de Cramér 0,396 com o quintil de atividade).
+- **Dentro dos grupos:** ⌈D2⌉ = 6, como nos subconjuntos sorteados do mesmo tamanho; distâncias um pouco mais concentradas.
+
 ## Pendências do aluno
 
-- **Desvios relativos por grupo na entrada principal da P1 (ponto em aberto da D7):** a mesa 3 da revisão de 29/11/2026 recomenda tirá-los (4 × 1). A entrada principal seria o PCA do vetor revisado sem os desvios (7 componentes, 80,34%), com o revisado com os desvios (9, 67,32%) e o vetor base (7, 85,73%) como variantes. O motivo novo é a confiabilidade metade-metade dos desvios relativos: de 0,17 a 0,31, contra 0,77 nas proporções.
 - **Filmes duplicados com títulos diferentes (revisão de 29/11/2026):** pelo TMDb, alguns filmes são o mesmo com outro título (Pokémon 3 e Spell of the Unown, Force Majeure, David Lynch: The Art Life e outros; 0,007% das avaliações). Declarar a limitação ou estender a regra de fusão da 2.2-a antes da P2 (3 × 2 na mesa 2).
-- **Quando fazer as mudanças de código** listadas acima: numa execução própria ou junto com a primeira execução da P1.
 - **Limiar de nota positiva (4,0):** define `prop_positivas`, que está fora da entrada de P1, e também os itens das transações da P2. Validar antes da P2.
 - **Afinidade por grupo** (média no grupo − média geral; D7, item 4): a mesa recomendou deixar fora por enquanto (4 × 3), com a escolha devolvida ao aluno.
-- **Pré-registro da P1:** algoritmos, k, métricas, linhas de base e regras de decisão, partindo do item 7 da D7 e da sugestão da mesa 3 (`docs/revisao_mesas_2026-11-29.md`, parte E).
 - Próximas etapas: P1 e P2 (anotações do aluno em `docs/anotacoes_futuro.md`).

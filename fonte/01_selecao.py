@@ -17,13 +17,16 @@ for pacote in ('pyspark', 'huggingface_hub', 'matplotlib', 'pandas'):
 DATA_DIR = Path(os.environ.get('MOVIELENS_DIR', 'ml-25m'))  # execução local: pasta indicada na variável
 arquivos = ['movies.csv', 'ratings.csv', 'tags.csv', 'links.csv']
 if not all((DATA_DIR / nome).is_file() for nome in arquivos):
+    import warnings
+    os.environ.setdefault('HF_HUB_DISABLE_PROGRESS_BARS', '1')  # sem barras de progresso na saída
+    warnings.filterwarnings('ignore', category=UserWarning, module='huggingface_hub')  # aviso de token: o espelho é público
     from huggingface_hub import hf_hub_download
     raiz = Path('movielens_mirror')
     DATA_DIR = raiz / 'movielens_25m' / 'ml-25m'
     for nome in arquivos:
         hf_hub_download(repo_id='cephcyn/2026_01_22_datasets', repo_type='dataset', filename=f'movielens_25m/ml-25m/{nome}', local_dir=str(raiz))
 assert all((DATA_DIR / nome).is_file() for nome in arquivos)
-print('MovieLens 25M:', DATA_DIR.resolve())
+print('MovieLens 25M: pasta', DATA_DIR.name, 'com', ', '.join(arquivos))
 
 # %%
 # [1.1-b] SparkSession e importações
@@ -45,6 +48,9 @@ spark = (
 
 spark.sparkContext.setLogLevel("WARN")
 print("Spark inicializado:", spark.version)
+import numpy, pandas, scipy, sklearn, matplotlib
+print(f"Versões: Python {sys.version.split()[0]}; numpy {numpy.__version__}; pandas {pandas.__version__}; "
+      f"scipy {scipy.__version__}; scikit-learn {sklearn.__version__}; matplotlib {matplotlib.__version__}")
 
 # %%
 # [1.1-c] Carregamento com esquemas explícitos
@@ -157,7 +163,7 @@ linhas_ratings_genres_sel = ratings_genres_sel.count()
 
 print("Avaliações nos dados-alvo:", total_avaliacoes)
 print("Linhas da visão avaliação × gênero (um filme pode ter vários gêneros):", linhas_ratings_genres_sel)
-print("Tags e links ficam fora dos dados-alvo: não são usados em P1 nem em P2 nesta fase.")
+print("Tags ficam fora dos dados-alvo; links entra só como chave (IMDb em 2.2-b e títulos repetidos em 2.2-a), sem virar atributo.")
 
 # %% [markdown]
 # ### 1.5 Exploração univariada da nota
@@ -334,7 +340,8 @@ eq_pd = rating_buckets.toPandas()
 h5_pd = histograma_5_notas.toPandas()
 fig, axes = plt.subplots(1, 2, figsize=(14, 5))
 axes[0].bar(eq_pd["faixa"], eq_pd["proporcao_pct"], color="#397461")
-axes[0].set_title("Distribuição equi-width")
+_resumo = resumo_notas.first()
+axes[0].set_title(f"Distribuição equi-width — média={float(_resumo['media']):.4f}; DP={float(_resumo['desvio_padrao']):.4f}")
 axes[0].set_ylabel("Proporção das avaliações (%)")
 axes[0].tick_params(axis="x", rotation=12)
 axes[1].bar(h5_pd["grupo_nota"].astype(str), h5_pd["proporcao_pct"], color="#d18b24")
@@ -795,17 +802,13 @@ for nome, valores in [("Média por filme", medias_filme), ("Média por usuário"
 for nome, valores in [("Avaliações por filme", contagens_filme), ("Avaliações por usuário", contagens_usuario)]:
     print(f"{nome}: média={valores.mean():.2f}; DP={valores.std(ddof=1):.2f}; n={len(valores):,}")
 fig, axes = plt.subplots(2, 2, figsize=(13, 9))
-for ax, valores, nome, cor in [(axes[0,0], medias_filme, "Média das notas por filme", "#397461"),
-                                (axes[0,1], medias_usuario, "Média das notas por usuário", "#397461")]:
-    ax.hist(valores, bins=30, weights=np.full(len(valores), 100/len(valores)), color=cor, edgecolor="white")
-    ax.set_title(f"{nome}\nμ={valores.mean():.3f}; DP={valores.std(ddof=1):.3f}; n={len(valores):,}")
-    ax.set_xlabel("Nota média (0,5–5,0)"); ax.set_ylabel("Proporção de objetos (%)"); ax.grid(axis="y", alpha=.2)
-for ax, valores, nome, cor in [(axes[1,0], contagens_filme, "Número de avaliações por filme", "#d18b24"),
-                                (axes[1,1], contagens_usuario, "Número de avaliações por usuário", "#d18b24")]:
-    ax.hist(valores, bins=30, weights=np.full(len(valores), 100/len(valores)), color=cor, edgecolor="white")
-    ax.set_xscale("log")
-    ax.set_title(f"{nome}\nμ={valores.mean():.2f}; DP={valores.std(ddof=1):.2f}; n={len(valores):,}")
-    ax.set_xlabel("Avaliações por objeto (eixo x logarítmico)"); ax.set_ylabel("Proporção de objetos (%)"); ax.grid(axis="y", alpha=.2)
+for ax, valores, nome in [(axes[0,0], medias_filme, "Média das notas por filme"),
+                          (axes[0,1], medias_usuario, "Média das notas por usuário")]:
+    histograma_media_dp(ax, valores, nome, cor="#397461", rotulo_x="Nota média (0,5–5,0)")
+for ax, valores, nome in [(axes[1,0], contagens_filme, "Número de avaliações por filme"),
+                          (axes[1,1], contagens_usuario, "Número de avaliações por usuário")]:
+    # Faixas em escala logarítmica: com faixas lineares, quase todos os objetos cairiam na primeira barra.
+    histograma_media_dp(ax, valores, nome, log_x=True, cor="#d18b24", rotulo_x="Avaliações por objeto (eixo x logarítmico)")
 plt.tight_layout()
 plt.show()
 
@@ -1009,11 +1012,14 @@ pares = [(a, b, pearson.loc[a, b], spearman.loc[a, b]) for i, a in enumerate(atr
 for a, b, r, rho in sorted(pares, key=lambda x: abs(x[2]), reverse=True)[:5]:
     print(f"{a} × {b}: Pearson={r:.3f}; Spearman={rho:.3f}")
 
-fig, axes = plt.subplots(1, 2, figsize=(13, 5))
+fig, axes = plt.subplots(1, 2, figsize=(16, 6.5), sharey=True)
 for ax, matriz, titulo in zip(axes, (pearson, spearman), ("Pearson", "Spearman")):
     imagem = ax.imshow(matriz, vmin=-1, vmax=1, cmap="coolwarm")
     ax.set_xticks(range(len(atributos)), atributos, rotation=55, ha="right")
     ax.set_yticks(range(len(atributos)), atributos)
+    for i in range(len(atributos)):
+        for j in range(len(atributos)):
+            ax.text(j, i, f"{matriz.iloc[i, j]:.2f}", ha="center", va="center", fontsize=7)
     ax.set_title(titulo + " por usuário")
 fig.colorbar(imagem, ax=axes, shrink=.75)
 plt.show()
