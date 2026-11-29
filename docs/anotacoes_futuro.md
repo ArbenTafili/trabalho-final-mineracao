@@ -8,7 +8,7 @@ Anotações do aluno registradas em 25/11/2026, com uma nota sobre como cada uma
 
 2. **Filmes vistos juntos e gêneros vistos juntos.** São dois níveis de item:
    - no nível de **filme**, há dezenas de milhares de itens, e as regras são específicas ("quem gostou de X gostou de Y");
-   - no nível de **gênero**, são 19 itens, e as regras são gerais ("quem vê Animation vê Children").
+   - no nível de **gênero**, são 18 itens, e as regras são gerais ("quem vê Animation vê Children").
 
    Os dois podem ser minerados e comparados.
 
@@ -23,7 +23,7 @@ Anotações do aluno registradas em 25/11/2026, com uma nota sobre como cada uma
 
 5. **Sequências: não sugerir um filme antes de o anterior ter sido visto** (por exemplo, a continuação antes do primeiro filme). Isso é mineração de **padrões sequenciais** (algoritmos como GSP e PrefixSpan), em que a ordem das transações importa.
 
-   Cuidado com os dados: o `timestamp` é a data da **avaliação**, não a de quando o filme foi visto. Na seção 1.6-b, mais da metade dos usuários fez todas as avaliações no mesmo dia, então a ordem das avaliações diz pouco sobre a ordem em que os filmes foram vistos. Uma alternativa é usar a ordem de lançamento dos filmes, por exemplo, para não sugerir a continuação antes do original.
+   Cuidado com os dados: o `timestamp` é a data da **avaliação**, não a de quando o filme foi visto. Na seção 1.6-b, metade dos usuários fez todas as avaliações em poucas horas (mediana de 0,1 dia), então a ordem das avaliações diz pouco sobre a ordem em que os filmes foram vistos. Uma alternativa é usar a ordem de lançamento dos filmes, por exemplo, para não sugerir a continuação antes do original.
 
 6. **Apriori por vizinhos top-k.** As regras são mineradas só entre os k usuários mais parecidos com o usuário-alvo, ou dentro de cada grupo encontrado em P1. Isso combina com a orientação de que P2 depende de P1: minerar em cada perfil e na população geral, para comparar. As buscas de vizinhos podem usar os índices medidos na 3.9 (kd-tree, pivôs ou HNSW no espaço PCA).
 
@@ -33,5 +33,5 @@ Anotações do aluno registradas em 25/11/2026, com uma nota sobre como cada uma
 
 ## Decisões da seção 3 que ainda estão abertas e afetam P1
 
-- **Desvios relativos por grupo na entrada principal (D7):** com eles, o PCA do vetor revisado guarda menos variância (9 componentes, 67,32%) e concentra mais as distâncias que o PCA do vetor base (7, 85,73%) e que o revisado sem os desvios (7, 80,34%). A entrada principal registrada continua o PCA do vetor revisado; P1 compara as três.
+- **Desvios relativos por grupo na entrada principal (D7):** com eles, o PCA do vetor revisado guarda menos variância (9 componentes, 67,32%) e concentra mais as distâncias que o PCA do vetor base (7, 85,73%) e que o revisado sem os desvios (7, 80,34%). A entrada principal registrada continua o PCA do vetor revisado; P1 compara as três. Na revisão de 29/11/2026, a mesa 3 recomendou tirar os desvios da entrada principal (4 × 1): eles são em boa parte ruído de amostragem (confiabilidade metade-metade de 0,17 a 0,31, contra 0,77 nas proporções). A decisão é do aluno.
 - *Resolvidas desde a anotação:* D5 (IMAX fora, Animation e Children juntos; v8 e v10) e os gêneros raros com o teste do corte de 2% (D4; v8).

@@ -60,7 +60,7 @@ O último comando baixa o arquivo oficial do GroupLens (262 MB), confere o MD5 e
    ```bash
    .venv/bin/pytest
    ```
-4. **Execução completa local, opcional** (cerca de 6 minutos no M1 Pro, pico de 3,3 GB; no Colab gratuito leva uns 32): os dados reais, no Mac. Mostra o tempo de cada célula e o pico de memória. Com `--nucleos 2`, o Spark usa 2 núcleos, como no Colab.
+4. **Execução completa local, opcional** (cerca de 6 minutos no M1 Pro, pico de 3,3 GB; no Colab gratuito, a v10 levou cerca de 41): os dados reais, no Mac. Mostra o tempo de cada célula e o pico de memória. Com `--nucleos 2`, o Spark usa 2 núcleos, como no Colab.
    ```bash
    .venv/bin/python scripts/executar_notebook.py --dados dados/ml-25m
    ```
@@ -129,7 +129,7 @@ Os resultados não dependem da máquina nem do número de núcleos. O Spark devo
 - a amostra de notas (1.5-b, 2.4) é sorteada pelo hash de `userId` e `movieId`, e não pela divisão interna do Spark;
 - os quantis da seção 1 são exatos, não aproximados.
 
-Conferido em 18/11/2026 (v5): com os dados reais, as execuções com 8 e com 2 núcleos deram os números de controle idênticos. Da v6 à v9 (19/11 e 25/11/2026), o Mac (8 núcleos) e o Colab (2 núcleos) deram os números de controle idênticos (16 na v6, 21 na v7, 22 na v8 e na v9, 31 na v10). Só mudam os tempos da 3.9, que dependem da máquina, e a ordem em que aparecem itens empatados em duas listas: os votos do exemplo da 2.2-c e o décimo atributo mais frequente entre os atípicos da 3.7-a.
+Conferido em 18/11/2026 (v5): com os dados reais, as execuções com 8 e com 2 núcleos deram os números de controle idênticos. Da v6 à v10 (19/11 a 26/11/2026), o Mac (8 núcleos) e o Colab (2 núcleos) deram os números de controle idênticos (16 na v6, 21 na v7, 22 na v8 e na v9, 31 na v10). Na v10, só mudam os tempos da 3.9, que dependem da máquina, os caminhos e avisos do download (1.1-a), um aviso da biblioteca do MDS que só aparece no Mac (3.6) e a ordem em que aparecem os votos empatados do exemplo da 2.2-c.
 
 ## Números de controle
 

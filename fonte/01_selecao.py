@@ -4,6 +4,8 @@
 # A seleção define os **dados-alvo** e os conhece antes de qualquer tratamento: estrutura de instâncias e atributos, tipos e domínios, e exploração preliminar com estatísticas descritivas e visualização. A exploração é feita sobre as tabelas como foram carregadas, porque ela orienta a escolha do pré-processamento e do método de aprendizado.
 #
 # ### 1.1 Obtenção e carregamento
+#
+# Além do MovieLens, o trabalho usa uma segunda fonte: o arquivo `title.basics` do IMDb, ligado pela tabela `links`, para buscar o gênero e o ano que faltam (2.2-b).
 
 # %%
 # [1.1-a] Obtenção dos arquivos do MovieLens 25M (cópia local ou espelho documentado)
@@ -128,7 +130,7 @@ for nome, df in datasets.items():
 # | | | `title` | texto | texto livre com ano entre parênteses | ano de lançamento extraído do título |
 # | | | `genres` | nominal multirrótulo | 20 rótulos, incluindo `(no genres listed)` | consultas por gênero e perfil P1 |
 # | `tags` | uma tag de um usuário para um filme | `tag` | texto livre | alta cardinalidade | fora dos dados-alvo nesta fase; pode entrar no fim do trabalho |
-# | `links` | identificadores externos de um filme | `imdbId`, `tmdbId` | nominal | discreto | ligação externa; atributo irrelevante para P1/P2 |
+# | `links` | identificadores externos de um filme | `imdbId`, `tmdbId` | nominal | discreto | chave para o IMDb (2.2-b) e conferência dos títulos repetidos (2.2-a); não é atributo de P1/P2 |
 #
 # - **Classe/meta:** não existe.
 # - **Cardinalidade e dimensionalidade:** 25.000.095 avaliações × 4 atributos na tabela principal. Para P1, a dimensionalidade será definida pelos atributos derivados por usuário (Seção 3).
@@ -287,7 +289,7 @@ print(f"Amostra: Q1={q1}, Q3={q3}; limite inferior do whisker = {limite_inferior
 print("Notas abaixo desse limite pertencem à escala válida: são outliers legítimos e não são removidas.")
 
 # %% [markdown]
-# **Leitura dos resultados.** Na amostra, Q1 = 3,0, Q3 = 4,0 e o limite inferior do whisker é 1,5. As notas 0,5 e 1,0 (4,68% das avaliações) aparecem como outliers pela regra do boxplot, mas pertencem à escala válida e são mantidas. O violin plot mostra mais densidade nos valores inteiros (4,0: 26,6%; 3,0: 19,6%; 5,0: 14,4%) do que nos meios pontos vizinhos.
+# **Leitura dos resultados.** Na amostra, Q1 = 3,0, Q3 = 4,0 e o limite inferior do whisker é 1,5. As notas 0,5 e 1,0 (4,68% das avaliações) aparecem como valores atípicos pela regra do boxplot, mas pertencem à escala válida e são mantidas. O violin plot mostra mais densidade nos valores inteiros (4,0: 26,6%; 3,0: 19,6%; 5,0: 14,4%) do que nos meios pontos vizinhos.
 
 # %% [markdown]
 # #### Histogramas
@@ -473,7 +475,7 @@ print(f"Filmes do catálogo sem nenhuma avaliação: {filmes_sem_avaliacao:,} de
 #
 # - **Gêneros:** Drama é a moda (41,02% dos filmes do catálogo), seguido de Comedy (27,03%). 5.062 filmes (8,11%) não têm gênero informado.
 # - **Volume:**
-#   - por usuário, a mediana é de 70 avaliações (máximo 32.202);
+#   - por usuário, a mediana é de 71 avaliações (máximo 32.202);
 #   - por filme, a mediana é de 6 (máximo 81.491), e 25% dos filmes têm no máximo 2 avaliações;
 #   - 3.376 filmes do catálogo não têm nenhuma avaliação.
 #
@@ -536,7 +538,7 @@ plt.show()
 # - **Volume:** as avaliações vão de 1995 a 2019. O volume oscila por ano, com picos em 2000 (6,94%), 2005 (6,45%) e 2015–2017 (6,42% a 7,03%).
 # - **Nota por ano:** a média anual varia pouco, de 3,43 (2004) a 3,65 (2013), sem contar 1995, que tem só 3 avaliações. O ano explica apenas 0,26% da variação das notas (η = 0,051; η² = 0,0026).
 # - **Mudança de escala:** notas de meio ponto só aparecem a partir de 2003 (0% até 2002, 29,15% em 2003 e 39% a 44% depois). Nas avaliações anteriores a 2003, cada um dos cinco grupos de nota contém apenas a nota inteira correspondente.
-# - **Período de atividade:** a mediana é 0 dia (Q3 = 38,3 dias), ou seja, mais da metade dos usuários fez todas as suas avaliações no mesmo dia.
+# - **Período de atividade:** a mediana é 0,1 dia, cerca de 2 horas (Q3 = 40,3 dias), ou seja, metade dos usuários fez todas as suas avaliações em poucas horas.
 #
 # **Limitação:** para a maioria dos usuários, o perfil de P1 reflete uma única sessão de avaliação, não preferências acompanhadas ao longo do tempo.
 #
@@ -933,11 +935,11 @@ print(pd.DataFrame(efeitos, columns=["consulta", "diferença de médias", "d de 
 # %% [markdown]
 # ### 1.8 Exploração multivariada
 #
-# No MovieLens, as colunas brutas são identificadores, texto, categorias ou a própria nota. Por isso, a análise multivariada usa atributos derivados por usuário e por filme, com denominadores explícitos, como orientado pelo professor.
+# No MovieLens, as colunas brutas são identificadores, texto, categorias ou a própria nota. Por isso, a análise multivariada usa atributos derivados por usuário e por filme, com denominadores explícitos, para que usuários e filmes com volumes diferentes fiquem comparáveis.
 #
 # A ordem de apresentação é: covariância, razão de correlação, Pearson, Spearman e visualização por matriz de dispersão. A correlação não demonstra causalidade.
 #
-# Nesta etapa, o perfil de usuário usa um conjunto compacto de atributos. O perfil completo, com os 20 gêneros, é construído na transformação (3.1) a partir dos dados tratados.
+# Nesta etapa, o perfil de usuário usa um conjunto compacto de atributos. O perfil completo, com os 18 gêneros que ficam depois do pré-processamento (sem IMAX e sem `(no genres listed)`), é construído na transformação (3.1) a partir dos dados tratados.
 #
 # **Escala e proporção antes das matrizes.** Antes de cada matriz, todos os atributos são levados para [0, 1]: contagens divididas pelo máximo, nota pela posição na escala de 0,5 a 5,0, desvio-padrão pelo maior valor observado e ano entre o primeiro e o último ano. As proporções já estão nesse intervalo. Assim, a covariância fica comparável entre atributos; a covariância na escala original aparece como consulta. Pearson e Spearman não mudam com essas transformações lineares.
 
@@ -1229,9 +1231,9 @@ plt.show()
 #
 # | Achado da exploração (Seção 1) | Consequência para o pré-processamento (Seção 2) |
 # |---|---|
-# | A nota ocupa os 10 valores válidos e é assimétrica à esquerda; 0,5 e 1,0 ficam abaixo do whisker | conferir domínio e nulos; manter notas baixas como outliers legítimos |
-# | 5.062 filmes com `(no genres listed)`, parte deles com avaliações (1.6-c) | rótulo `Unknown`; preencher o gênero pelo IMDb (2.2-b) e validar com o público do filme (kNN, 2.2-c) |
-# | IMAX (195 filmes) acompanha quase sempre outro gênero e tem muitas avaliações por filme (1.6-c): é o formato da sala e da tela de exibição, e não gênero | retirar o IMAX da lista de gêneros antes do preenchimento (2.2) |
+# | A nota ocupa os 10 valores válidos e é assimétrica à esquerda; 0,5 e 1,0 ficam abaixo do whisker | conferir domínio e nulos; manter notas baixas como valores atípicos legítimos |
+# | 5.062 filmes com `(no genres listed)`, parte deles com avaliações (1.6-c) | rótulo `Unknown`; preencher o gênero pelo IMDb (2.2-b) e validar com o público do filme (kNN, 2.2-c); o que continuar sem gênero é excluído (2.2-d) |
+# | IMAX (195 filmes) acompanha quase sempre outro gênero (2.2) e tem muitas avaliações por filme (1.6-c): é o formato da sala e da tela de exibição, e não gênero | retirar o IMAX da lista de gêneros antes do preenchimento (2.2) |
 # | `imdbId`/`tmdbId` são identificadores externos | não entram como atributos de P1/P2; o `imdbId` serve de chave para buscar no IMDb o gênero e o ano que faltam (2.2-b); ausências de `tmdbId` não exigem tratamento |
 # | Filmes sem ano no fim do título (1.8-c) | ano preenchido pelo IMDb (2.2-b) para o perfil revisado; a análise por década da Seção 1 continua só com o ano do título |
 # | Filmes do catálogo sem avaliação | ficam fora de P1/P2, pois não têm comportamento de avaliação |
@@ -1239,11 +1241,11 @@ plt.show()
 # | `nota_media` × `prop_positivas` muito associadas (Pearson 0,922; Spearman 0,946) | analisar redundância na seleção de características (3.2) |
 # | Gêneros raros com proporções pequenas | comparar escalas antes de calcular distâncias (3.3) |
 # | Notas de meio ponto só existem a partir de 2003 | registrar a mudança de escala; não exige tratamento |
-# | Mais da metade dos usuários avaliou tudo em um único dia | o perfil descreve sobretudo uma sessão; o tempo fica fora do perfil |
+# | Metade dos usuários avaliou tudo em poucas horas (mediana de 0,1 dia) | o perfil descreve sobretudo uma sessão; o tempo fica fora do perfil |
 # | Testes: diferenças significativas, mas pequenas (V de Cramér ≤ 0,12; η² ≤ 0,067) | interpretar pelo tamanho de efeito, não só pelo valor-p |
 # | Consultas com filtro: filmes populares têm notas bem maiores que os de nicho (d de Cohen 0,73); os demais filtros têm efeito pequeno | considerar a popularidade dos filmes vistos como atributo derivado do usuário (3.8) |
 # | Atributos com escalas muito diferentes nas matrizes (variâncias de 10⁻¹⁰ a 599) | comparar matrizes em escala [0, 1] e normalizar antes das distâncias (3.3) |
 # | Gêneros com pouca participação nas avaliações ou com muitos filmes pouco vistos (1.6-c) | manter os rótulos nos dados; agrupá-los no vetor revisado (3.8), para que não distorçam as distâncias |
-# | Tags descrevem poucos usuários e não respondem a P1 nem a P2 | ficam fora dos dados-alvo nesta fase |
+# | Tags são texto livre e não respondem a P1 nem a P2 | ficam fora dos dados-alvo nesta fase |
 #
 # A seleção está documentada: fontes, instâncias, atributos, tipos, domínios, população e associações exploratórias. Tags e IDs externos não entram no perfil sem uma pergunta que os justifique.

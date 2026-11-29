@@ -45,6 +45,15 @@ def test_material_nao_cita_slides_nem_aulas(notebook):
     assert not re.search(r"\baulas?\b", texto)
 
 
+def test_texto_nao_fala_de_versoes_nem_do_processo(notebook):
+    """O professor só vê esta versão: o texto não compara com versões anteriores nem cita o professor ou o Claude."""
+    proibidos = [r"(?i)vers[ãa]o (anterior|seguinte)", r"(?i)\besta vers[ãa]o\b", r"(?i)\bv\d+\b", r"(?i)\bprofessor",
+                 r"(?i)\bclaude\b", r"\bTODO\b", r"(?i)\blec-\d", r"\bp\. ?\d"]  # TODO em maiúsculas: "todo" é português
+    achados = [(i, m.group(0)) for i, c in enumerate(notebook.cells) if c.cell_type == "markdown"
+               for p in proibidos for m in re.finditer(p, c.source)]
+    assert not achados, achados
+
+
 def test_nenhuma_leitura_pendente(notebook):
     pendentes = [c.source[:60] for c in notebook.cells if "LEITURA_PENDENTE" in c.source]
     assert not pendentes, pendentes

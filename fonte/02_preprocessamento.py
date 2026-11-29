@@ -3,7 +3,7 @@
 #
 # O objetivo é preparar os dados-alvo para a mineração. A etapa cobre:
 #
-# - qualidade dos dados: ruídos, outliers, valores ausentes, inconsistências e redundâncias;
+# - qualidade dos dados: ruídos, valores atípicos, valores ausentes, inconsistências e redundâncias;
 # - integração das tabelas por atributos comuns;
 # - eliminação de atributos irrelevantes;
 # - amostragem.
@@ -76,7 +76,7 @@ print("Avaliações sem filme correspondente:", avaliacoes_orfas)
 # | 412 filmes sem ano no título | valor ausente em atributo usado no perfil revisado (3.8) | ano preenchido pelo IMDb (2.2-b) |
 # | 107 links sem `tmdbId` | valor ausente em atributo pouco usado | ignorar: o `imdbId` é a chave para o IMDb (2.2-b), e o `tmdbId` só entra na regra dos títulos repetidos (2.2-a), em que um filme sem ele fica fora da fusão |
 # | Tags | fora dos dados-alvo | não tratadas nesta fase |
-# | Notas 0,5 e 1,0 fora do whisker | outlier legítimo | manter |
+# | Notas 0,5 e 1,0 fora do whisker | valor atípico legítimo | manter |
 # | Pares usuário–filme não avaliados | não são valores ausentes | não imputar; preencher criaria avaliações artificiais |
 
 # %%
@@ -407,16 +407,16 @@ plt.show()
 #
 # - **Junção:** a ligação pela tabela `links` é 1:1. Depois da fusão da 2.2-a, o IMDb encontra 62.293 dos 62.416 filmes; os 123 não encontrados (12.283 avaliações) têm códigos ausentes do arquivo do IMDb, e só 15 deles estão entre os filmes sem gênero. Em 6 das 7 cópias que ficaram na fusão, o código IMDb não existia mais e foi herdado da cópia fundida.
 # - **Conversão de gêneros:** nos 57.099 filmes com gênero nas duas fontes, 97,7% têm pelo menos um gênero em comum (conjuntos idênticos: 46,9%; Jaccard médio 0,719).
-#   - Concordância alta nos dois sentidos: Animation e Documentary (acima de 96%), Horror, Comedy e Drama (de 79% a 94%).
+#   - Concordância alta nos dois sentidos: Animation e Documentary (96% ou mais), Horror, Comedy e Drama (de 79% a 94%).
 #   - Concordância baixa: Musical (48% e 43%), Mystery (67% e 48%) e Film-Noir (73% e 45%). As duas fontes não usam esses rótulos do mesmo jeito.
 #   - `Music` não vira Musical: só 15,4% desses filmes são Musical no MovieLens.
 # - **Ano:** nos 61.879 filmes com ano nas duas fontes, o ano é igual em 92,8% e difere em até 1 ano em 99,0%. Os 644 com diferença maior ficam como indicador da qualidade da chave; nada é corrigido.
 # - **Gênero preenchido:** 4.823 dos 5.063 filmes sem gênero (os 5.062 sem gênero no MovieLens e o único que só tinha IMAX) recebem o gênero do IMDb (25.248 avaliações, 0,10% do total). O filme que só tinha IMAX, Encounter in the Third Dimension (1999), recebe Adventure, Comedy e Drama. Continuam sem gênero 240 filmes (1.406 avaliações, 0,006%), dos quais só 55 têm 5 ou mais avaliações; eles são excluídos em 2.2-d.
 # - **Ano preenchido:** o IMDb dá o ano de 409 dos 412 filmes sem ano no título (11.747 avaliações); 3 filmes, com 2 avaliações, continuam sem ano.
-# - **Tipos de título:** dos filmes sem gênero no MovieLens, 3.684 são longas no IMDb, 629 são curtas e quase todo o resto são títulos de TV. Na amostra dos 149 títulos de TV preenchidos, título e ano batem com o catálogo (por exemplo, Cosmos, The OA, 13 Reasons Why e Death Note são séries).
+# - **Tipos de título:** dos filmes sem gênero no MovieLens, 3.684 são longas no IMDb, 629 são curtas, 586 são títulos de TV (383 filmes para a TV) e 149 são vídeos. A saída mostra os 8 episódios e séries preenchidos mais avaliados: título e ano batem com o catálogo (por exemplo, Cosmos, The OA, 13 Reasons Why e Death Note são séries); em The Adventures of Sherlock Holmes and Doctor Watson, o código aponta para um episódio da série.
 # - **Por origem:** os filmes preenchidos têm 1,78 gênero por filme, contra 1,87 dos que já tinham gênero. Têm menos Thriller (7,4% contra 15,1%), mais Drama (52,5% contra 44,6%) e mais Musical (3,1% contra 1,8%). O IMDb usa menos Thriller e lista no máximo três gêneros, como a concordância já indicava.
 # - **Conferência da chave:** um código errado na tabela `links` traria o gênero de outro título. A chave foi conferida por código em todos os filmes, fora do notebook (`analises/chave_imdb.py`, resultados em `analises/resultados_chave_imdb.txt`). Nos 57.100 filmes com gênero nas duas fontes (medição feita antes da fusão da 2.2-a), a concordância é de 97,7% com a chave verdadeira e de 40,0% com uma chave sorteada, e continua perto de 97% quando o título difere (traduções, como Hachi-ko e The Story of Hachikō) ou quando o título é curta, série ou episódio. Nenhum filme é excluído.
-# - **Margem de erro:** supondo que uma chave errada concorde como uma chave sorteada, e tomando como controle os filmes que entraram no catálogo na mesma época dos preenchidos (movieId acima de 131.262), cerca de 5,0% dos gêneros preenchidos (240 filmes; 1.359 avaliações, 0,0054% do total) e cerca de 56 dos 409 anos preenchidos (até 94) podem vir de uma chave errada. No usuário mais exposto, os filmes preenchidos são 10,7% das avaliações, o que dá cerca de 0,6 ponto percentual com gênero possivelmente errado.
+# - **Margem de erro:** supondo que uma chave errada concorde como uma chave sorteada, e tomando como controle os filmes que entraram no catálogo na mesma época dos preenchidos (movieId acima de 131.262), cerca de 5,0% dos filmes preenchidos (cerca de 240 dos 4.822 da medição, que não são os 240 excluídos em 2.2-d) e 5,4% das suas avaliações (1.359 de 25.221; 0,0054% do total) e cerca de 56 dos 409 anos preenchidos (até 94) podem vir de uma chave errada. No usuário mais exposto, os filmes preenchidos são 10,7% das avaliações; 10,7% × 5,4% dá cerca de 0,6 ponto percentual com gênero possivelmente errado. A conta também supõe que uma chave certa sempre concorda. As duas suposições puxam em sentidos opostos: uma chave errada pode concordar mais que uma sorteada (títulos parecidos), o que faria a margem real ser maior, e uma chave certa às vezes discorda, o que a faria ser menor.
 #
 # **Limitação:** a concordância mede o quanto as duas fontes rotulam do mesmo jeito, não qual delas está certa. O IMDb atualiza seus gêneros com o tempo; por isso o recorte usado fica identificado pelo MD5. A conferência automática não detecta um homônimo sem ano: o código de Black Mirror aponta para um curta de 2011 com o mesmo nome, e não para a série (esse filme não recebeu gênero, porque o único gênero do curta no IMDb é Short).
 #
@@ -429,9 +429,10 @@ plt.show()
 #
 # - **Atributos do filme:** a média do perfil de gêneros dos seus avaliadores, calculada sem o próprio filme (para o gênero dele não vazar), dividida pela média geral (lift) e padronizada. Só os gêneros originais do MovieLens são usados como resposta.
 # - **kNN (k = 15):** os 15 filmes com o público mais parecido votam; cada vizinho vota em todos os seus gêneros; em empate, vence o gênero com mais filmes no catálogo de treino.
+# - **Acerto:** cada método prevê um único gênero (o mais votado), e a previsão conta como acerto quando esse gênero está entre os gêneros do filme. Como um filme tem em média quase dois gêneros, o acerto mede se o método encontra um dos gêneros do filme, não todos.
 # - **Comparações:** chutar Drama (a moda), a contagem dos gêneros vistos pelo público sem peso e com peso 1/√N (N = filmes do gênero no catálogo de treino) e o Naive Bayes. O erro do Naive Bayes é a **taxa de ruído de referência**: mostra quanto um classificador simples não consegue explicar com a mesma informação; um método mais elaborado só compensa se errar menos que isso.
 # - **Validação interna, por faixa de avaliadores:** validação cruzada de 5 partes nos filmes com gênero e pelo menos 10 avaliadores; cada uma das 5 partes também testa todos os filmes com menos de 10 avaliadores, que nunca entram no treino. Assim todas as faixas têm média e desvio-padrão.
-# - **Critério, fixado antes da execução com os dados reais:** o kNN só é considerado útil numa faixa se acertar pelo menos 10 pontos percentuais a mais que chutar Drama. O valor de 10 pontos vem da regra da versão anterior; aplicá-lo por faixa foi decidido depois de uma medição exploratória (`analises/`). O código calcula o mínimo de avaliadores: a menor faixa a partir da qual todas as faixas superiores passam.
+# - **Critério, fixado antes da execução com os dados reais:** o kNN só é considerado útil numa faixa se acertar pelo menos 10 pontos percentuais a mais que chutar Drama. O valor de 10 pontos foi fixado antes desta medição; aplicá-lo por faixa foi decidido depois de uma medição exploratória (`analises/`). O código calcula o mínimo de avaliadores: a menor faixa a partir da qual todas as faixas superiores passam.
 # - **Validação externa:** nos próprios filmes sem gênero no MovieLens, a previsão é comparada com o gênero que veio do IMDb. Isso mede concordância com o IMDb, não a verdade.
 #
 # Como o IMDb já preenche quase todos os filmes sem gênero, o kNN não é usado para preencher: ele é o método de mineração que confirma, com os dados de comportamento, a informação que veio da fonte externa.
@@ -599,7 +600,7 @@ plt.show()
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - **Validação interna:** nos 24.005 filmes com gênero e pelo menos 10 avaliadores, o kNN acerta 83,4%, contra 47,3% de chutar Drama. O Naive Bayes acerta 71,1%; seu erro, de 28,9%, é a taxa de ruído de referência, e o kNN fica bem abaixo dela (erro de 16,6%). Contar os gêneros vistos pelo público quase não ajuda: de 47% a 54% sem peso e de 49% a 63% com peso 1/√N.
+# - **Validação interna:** nos 24.005 filmes com gênero e pelo menos 10 avaliadores, o kNN acerta 83,4%, contra 47,3% de chutar Drama. O Naive Bayes acerta 71,1%; seu erro, de 28,9%, é a taxa de ruído de referência, e o kNN fica bem abaixo dela (erro de 16,6%). Contar os gêneros vistos pelo público ajuda menos: de 47% a 54% sem peso e de 49% a 63% com peso 1/√N, de 6 a 15 pontos acima do chute, contra 24 a 40 pontos do kNN a partir de 5 avaliadores.
 # - **Por faixa de avaliadores:** o acerto do kNN cresce com o público do filme: 38,4% com 1–2 avaliadores, 55,5% com 3–4, 67,7% com 5–9, 77,9% com 10–49 e 87,9% com 50 ou mais. O desvio-padrão entre as 5 partes fica em até 1 ponto.
 #   - Pelo critério de 10 pontos acima do chute, o mínimo calculado é **3 avaliadores** (3–4: 12,5 pontos acima).
 #   - Com 1–2 avaliadores, o kNN fica 4,2 pontos abaixo do chute: o público de um ou dois usuários não diz nada sobre o filme.
@@ -607,9 +608,9 @@ plt.show()
 # - **Interna × externa:** a vantagem do kNN sobre o chute é menor no teste externo (na faixa 5–9, 15,3 pontos contra 24,0 na validação interna). Os filmes sem gênero não são iguais aos que têm gênero, e o gabarito externo é outra fonte, que rotula de outro jeito.
 # - **Exemplo:** St. Giuseppe Moscati: Doctor to the Poor (2007) tem 9 avaliadores e nenhum gênero no MovieLens. Entre os 15 filmes de público mais parecido, 13 têm Drama, e o kNN prevê Drama, que é o gênero do IMDb.
 #
-# **Limitação:** o critério interno aceita a faixa 3–4, mas o teste externo mostra que ali o ganho é pequeno. A faixa 5–9 é a primeira que passa nos dois testes.
+# **Limitação:** o critério interno aceita a faixa 3–4, mas o teste externo mostra que ali o ganho é pequeno. A faixa 5–9 é a primeira que passa nos dois testes pela estimativa pontual; no teste externo ela tem 425 filmes, e uma proporção medida nesse número de filmes varia alguns pontos de uma amostra para outra. Nas faixas abaixo de 10 avaliadores, as 5 partes testam os mesmos filmes, e o desvio-padrão entre partes mede só a troca do treino.
 #
-# **Consequência:** o comportamento dos usuários contém a informação de gênero: o kNN recupera o gênero de 83% dos filmes com 10 ou mais avaliadores e concorda com o IMDb nos filmes sem gênero a partir de 5 avaliadores. Como o IMDb já preenche 4.823 dos 5.063 filmes sem gênero e só 55 dos 240 restantes têm 5 ou mais avaliações, o kNN não é usado para preencher. Esses 55 são quase todos curtas, população em que o kNN não supera o chute (2.2-d).
+# **Consequência:** o comportamento dos usuários contém a informação de gênero: o kNN acerta um dos gêneros de 83% dos filmes com 10 ou mais avaliadores e concorda com o IMDb nos filmes sem gênero a partir de 5 avaliadores. Como o IMDb já preenche 4.823 dos 5.063 filmes sem gênero e só 55 dos 240 restantes têm 5 ou mais avaliações, o kNN não é usado para preencher. Esses 55 são quase todos curtas, população em que o kNN não supera o chute (2.2-d).
 
 # %% [markdown]
 # #### O que não tem tratamento: exclusão
@@ -674,8 +675,8 @@ assert movies_clean.filter(F.col("genres") == "Unknown").limit(1).count() == 0
 # - **Peso:** as avaliações excluídas são 0,0056% do total; 823 usuários perdem alguma avaliação, no máximo 5,0% das suas, e nenhum perde todas. O critério de "não pesa" é atendido.
 # - **Depois da limpeza:** 24.998.518 avaliações e 62.176 filmes no catálogo. Um usuário fica com 19 avaliações; os outros continuam com pelo menos 20.
 # - **Black Mirror** sai junto com os demais: o código IMDb dele aponta para um curta homônimo (2.2-b), cujo único gênero é `Short`.
-# - **Preencher em vez de excluir:** fora do notebook (`analises/preencher_genero_distribuicao.py`), nos 2.127 curtas com gênero conhecido, o gênero foi escondido e preenchido de cinco formas, entre elas a contagem 1/√N e versões fracionárias que espalham o filme por vários gêneros. Nenhuma superou deixar o gênero de fora: o erro médio no perfil do usuário vai de 0,99 a 1,32 ponto percentual, contra 0,98 sem o gênero, e a distribuição de gêneros preenchida fica de 50 a 88 pontos longe da verdadeira (a 1/√N com o gênero mais votado é a mais distante).
-# - **Custo para a P2:** excluídos, esses filmes não podem ser sugeridos na P2, em que o item é o filme. O custo é pequeno: 127 dos 240 não têm nenhuma avaliação positiva (nota 4,0 ou mais), só 12 têm 5 ou mais, e só Black Mirror (382 positivas) passa do suporte de 0,1% dos usuários (163); com suportes menores, também Beastie Boys: Sabotage (50 positivas). Para comparar, só 5.530 dos 62.423 filmes do catálogo chegam a esse suporte: o que limita os filmes que podem ser sugeridos é a cauda longa, e não o gênero. A exclusão vale para todo o trabalho, inclusive a P2, para que o tratamento dos dados seja um só.
+# - **Preencher em vez de excluir:** fora do notebook (`analises/preencher_genero_distribuicao.py`), nos 2.127 curtas com gênero conhecido, o gênero foi escondido e preenchido de cinco formas, entre elas a contagem 1/√N e versões fracionárias que espalham o filme por vários gêneros. Nenhuma superou deixar o gênero de fora: o erro médio no perfil do usuário vai de 0,99 a 1,32 ponto percentual, contra 0,98 sem o gênero, e a distribuição de gêneros preenchida fica de 50 a 88 pontos longe da verdadeira (a 1/√N com o gênero mais votado é a mais distante). Nos 119 títulos que só têm gêneros fora do MovieLens, a 1/√N com o gênero mais votado erra um pouco menos no perfil (0,23 contra 0,29 ponto), mas fica a 63 pontos da distribuição verdadeira.
+# - **Custo para a P2:** excluídos, esses filmes não podem ser sugeridos na P2, em que o item é o filme. O custo é pequeno (`analises/custo_p2_excluidos.py`, resultados em `analises/resultados_custo_p2_excluidos.txt`): 127 dos 240 não têm nenhuma avaliação positiva (nota 4,0 ou mais), só 12 têm 5 ou mais, e só Black Mirror (382 positivas) passa do suporte de 0,1% dos usuários (163); com suportes menores, também Beastie Boys: Sabotage (50 positivas). Para comparar, só 5.530 dos 62.423 filmes do catálogo chegam a esse suporte: o que limita os filmes que podem ser sugeridos é a cauda longa, e não o gênero. A exclusão vale para todo o trabalho, inclusive a P2, para que o tratamento dos dados seja um só.
 #
 # **Limitação:** a exclusão tem direção conhecida: saem sobretudo curtas, vídeos musicais e títulos sem cadastro no IMDb. O efeito no perfil é pequeno, porque esses filmes somam no máximo 5% das avaliações de um usuário.
 #
@@ -758,7 +759,20 @@ print("Verificações concluídas: dados limpos, notas válidas e joins no grão
 # %% [markdown]
 # ### 2.4 Amostragem
 #
-# Todas as medidas usam a base completa. As amostras servem apenas aos gráficos que ficariam pesados com 25 milhões de pontos: boxplot/violin com cerca de 100 mil avaliações e matriz de dispersão com 3.000 usuários. A amostra precisa ser representativa. Por isso, a célula compara as proporções e os momentos da amostra com os da população.
+# As medidas descritivas das seções 1 e 2 (contagens, proporções, médias, quantis, correlações e testes) usam a base completa. As amostras do trabalho têm dois papéis: desenhar gráficos que ficariam pesados com 25 milhões de pontos e calcular medidas que exigem todos os pares de distância entre usuários.
+#
+# | Onde | Amostra | Para quê |
+# |---|---|---|
+# | 1.5 | cerca de 100 mil avaliações, sorteadas por hash de `userId` e `movieId` (semente 42) | boxplot e violin |
+# | 1.8 | 3.000 usuários (semente 42) | matriz de dispersão |
+# | 2.5 | 500 usuários sorteados × os 300 filmes mais avaliados | efeito da imputação |
+# | 3.4 e 3.5 | 5.000 usuários (D2), 5 amostras de 2.000 (ρ-score), 2.000 (distâncias) e 10.000 (MLE), com sementes fixas | dimensionalidade e concentração de distâncias |
+# | 3.5-c | 5 amostras de 2.000 usuários por público, pareadas por atividade | dimensão local por gênero |
+# | 3.6 | 3.000 usuários (t-SNE), 500 (MDS) e 100 (coordenadas paralelas) | visualização |
+# | 3.7 | 10 repetições de 1.000 pontos | estatística de Hopkins |
+# | 3.9 | consultas sorteadas | tempo das buscas |
+#
+# Quando há mais de uma amostra (ρ-score, 3.5-c, Hopkins), a variação entre elas é mostrada; em D2, a sensibilidade à semente aparece em 3.4. A célula abaixo confere a representatividade da amostra de notas da 1.5, comparando as proporções e os momentos da amostra com os da população.
 
 # %%
 # [2.4] Representatividade das amostras usadas nos gráficos
@@ -792,7 +806,7 @@ print(comparacao_usuarios.to_string())
 # %% [markdown]
 # ### 2.5 Valores ausentes
 #
-# A tabela de avaliações não tem nulos (2.1). Os ausentes relevantes são as combinações usuário × filme sem avaliação. A célula mede a esparsidade dessa matriz e testa, num recorte de 500 usuários sorteados e dos 300 filmes mais avaliados, a alternativa de substituir os ausentes pela média da categoria (primeiro gênero do filme) ou pela média do filme. O efeito é medido no desvio-padrão das notas e na correlação entre usuários, comparada à correlação calculada só nos filmes que os dois avaliaram.
+# A tabela de avaliações não tem nulos (2.1). Os ausentes relevantes são as combinações usuário × filme sem avaliação. A célula mede a esparsidade dessa matriz e testa, num recorte de 500 usuários sorteados e dos 300 filmes mais avaliados, a alternativa de substituir os ausentes pela média da categoria (o primeiro gênero listado do filme: o MovieLens não marca um gênero principal e lista os gêneros quase sempre em ordem alfabética) ou pela média do filme. O efeito é medido no desvio-padrão das notas e na correlação entre usuários, comparada à correlação calculada só nos filmes que os dois avaliaram.
 
 # %%
 # [2.5] Valores ausentes: esparsidade da matriz usuário × filme e efeito de imputar pela média
@@ -882,7 +896,7 @@ plt.show()
 #   - o DP das notas cai de 1,02 (só notas reais) para 0,45 com a média da categoria e 0,52 com a média do filme: a variação real é reduzida à metade;
 #   - a correlação média entre usuários sobe de 0,12 (filmes avaliados em comum) para 0,19 com a média da categoria e 0,54 com a média do filme. Os usuários passam a parecer semelhantes porque compartilham os valores preenchidos, não porque avaliaram igual.
 #
-# **Limitação:** o teste usa um recorte de 500 usuários e dos filmes mais populares, onde a matriz é muito menos vazia que no total.
+# **Limitação:** o teste usa um recorte de 500 usuários e dos filmes mais populares, onde a matriz é muito menos vazia que no total. A correlação só com notas reais usa os pares de usuários com pelo menos 10 filmes em comum, e as imputadas usam todos os pares do recorte: as três correlações não são medidas nos mesmos pares.
 #
 # **Consequência:** os ausentes não são preenchidos. O perfil de 3.1 usa apenas os filmes avaliados por cada usuário, que é a alternativa de ignorar os valores ausentes. Uma imputação pela média do perfil só faz sentido depois de P1, quando os segmentos existirem.
 

@@ -148,7 +148,7 @@ Fontes externas consultadas em 19/11/2026 (pedido do engenheiro de dados, porque
 
 ## D5 — Gêneros parecidos (sobreposição)
 
-**Status:** aprovada pelo aluno em 25/11/2026 ("faz sentido isso do perfil ter o Animation e Children"; IMAX fora: "as duas") e pela mesa de 7 (2 aprovam, 5 aprovam com ajuste); implementada na v8 (25/11/2026).
+**Status:** aprovada pelo aluno em 25/11/2026 ("faz sentido isso do perfil ter o Animation e Children"; IMAX fora: "as duas") e pela mesa de 7 (2 aprovam, 5 aprovam com ajuste); implementada na v8 (25/11/2026). Na v10 (D7, item 3), o IMAX passou a sair já na limpeza (2.2), antes do preenchimento pelo IMDb.
 
 **Fatos medidos:** dos 195 filmes IMAX, só 1 não tem outro gênero; nas avaliações, 63% dos IMAX também são Action, 60% Adventure e 45% Sci-Fi. Animation × Children é o par mais sobreposto: Jaccard 0,21 nos filmes, 78% das avaliações de Animation também são Children, correlação 0,82 entre usuários (3.2).
 
@@ -245,7 +245,7 @@ Fontes externas consultadas em 19/11/2026 (pedido do engenheiro de dados, porque
 - *IMAX (item 3):* 195 filmes; o único só com IMAX (4460) recebeu Adventure, Comedy e Drama do IMDb; 4.823 filmes com gênero do IMDb, 240 excluídos e 24.998.518 avaliações, como esperado. O kNN da 2.2-c, sem o IMAX entre as classes, acerta 83,37% (antes 83,38%).
 - *Limiar de 0,8 (item 5):* sai `prop_children` no vetor base (19 atributos) e `nota_media` no revisado, como esperado.
 - *PCA (item 1):* vetor base em min-max, 19 atributos: broken-stick 3 (64,91%), Kaiser 4 (72,46%), ρ-score 3,95 → 4, 80% → 6 (82,07%), D2 = 6,17 → 7 (85,73%). O fim não cruza a curva broken-stick. D2 vai de 5,5 a 6,9 conforme a faixa de raios.
-- *Dimensão local (itens 2 e 10):* na 3.5-c, todos os 18 públicos precisam de 7 componentes, como os sorteados (Western de 6 a 7); nenhum gênero difere pela regra fixada. Confirma a prévia em `analises/`.
+- *Dimensão local (itens 2 e 10):* na 3.5-c, 17 dos 18 públicos precisam de 7 componentes nas 5 amostras, como os sorteados; Western fica com 6 na mediana (de 6 a 7), como o placebo; nenhum gênero difere pela regra fixada, como na prévia em `analises/`. (Corrigido na revisão de 29/11/2026: o texto dizia que todos os 18 tinham 7.) Mudanças em relação ao desenho do item 10: 5 amostras em vez de 10 (dentro de um público, D2 varia no máximo 0,25 entre as 5), os 18 gêneros do perfil em vez dos 13 grupos do vetor revisado, sem o placebo de atividade (incompatível com o pareamento por atividade: os 10% mais ativos ficam todos no último quintil) e uma subseção própria (3.5-c) em vez de um resumo na 3.5-b. A LID por usuário resumida por gênero dominante (item 2) não entrou no notebook.
 - *Desvio por gênero (item 4):* no perfil, de 21,7% (Documentary) a 99,9% (Drama) dos usuários; no revisado, `dprel` nos 13 grupos. O vetor revisado fica com 32 atributos e PCA com 9 componentes (D2 = 8,25; 67,32%); o broken-stick dá 4, com os autovalores 24 a 31 acima da curva no fim (a regra usa os iniciais). Transparência: sem os desvios, o revisado teria 7 componentes (80,34%), variância relativa das distâncias 0,344 (com eles, 0,310), Hopkins 0,681 (0,656) e 1.070 atípicos (1.348).
 - *Coordenadas paralelas (item 6):* 100 usuários em min-max.
 - *Atípicos:* 1.156 no vetor base (antes 1.293), agora puxados por Horror, Animation e pela nota, e não pelos gêneros raros.
@@ -282,9 +282,24 @@ Fontes externas consultadas em 19/11/2026 (pedido do engenheiro de dados, porque
 
 ## Medição complementar: PCA com 80% da variância (25/11/2026)
 
+*Histórico (v9, PCA do z-score). Superada pela D7: na v10, com min-max, 80% da variância dá 6 componentes no vetor base e 14 no revisado.*
+
 O aluno pediu para ver o PCA com 9 componentes (critério de 80% da variância, registrado desde a 3.4 como alternativa) ao lado do PCA principal. Não muda nenhuma decisão: só acrescenta a comparação, na v9, da 3.5 à 3.9 (concentração de distâncias, dimensionalidade intrínseca, t-SNE, Hopkins, tabela da 3.8-b e índices da 3.9), nos dois vetores. Resultado na execução com os dados reais: com 9 componentes, a variância retida sobe (base 80,07%; revisado 82,37%), a variância relativa das distâncias cai um pouco (0,417 e 0,354, contra 0,426 e 0,369), o Hopkins robusto fica em 0,718 e 0,685 (contra 0,705 e 0,684), os atípicos sobem (1.422 e 1.351, contra 1.293 e 1.171) e os pivôs evitam 99,2% e 99,0% das distâncias (contra 99,9% e 99,8%). A escolha entre 6/7 e 9 componentes fica para P1.
+
+## Revisão geral antes da P1 (29/11/2026)
+
+A pedido do aluno ("dar uma validada em tudo com as mesas até aqui, antes de prosseguir com a P1"), quatro mesas independentes revisaram a v10: números e coerência; seções 0 a 2; seção 3 e prontidão para a P1; forma, regras e reprodutibilidade. O relatório completo, com cada apontamento, os votos e o que foi conferido, está em [`docs/revisao_mesas_2026-11-29.md`](revisao_mesas_2026-11-29.md).
+
+- **Resultado:** nenhum erro de cálculo e nenhuma decisão a mudar. O código faz o que o texto diz (o kNN e os números centrais da seção 3 foram reproduzidos por scripts independentes); os problemas estavam na leitura das saídas.
+- **Aplicado em 29/11/2026, com aprovação do aluno ("Sim, corrigir texto"):** as correções de texto do notebook e dos documentos, sem nova execução. Valem as saídas da execução no Colab da v10 e os 31 números de controle. Entre elas: Western na 3.5-c (6 componentes na mediana, e não 7; a conclusão se mantém), mediana de 71 avaliações por usuário, período de atividade (mediana de 0,1 dia; Q3 de 40,3 dias), atípicos da 3.8, 18 gêneros na 1.8, motivo de `prop_avaliacoes_total` na 3.2, a 2.4 como plano de amostragem, `links` como chave, o fim das referências a versões anteriores e ao professor, o Hopkins lido sem o limiar de 0,75 e o custo para a P2 com fonte (`analises/custo_p2_excluidos.py`).
+- **Mudanças de código para a próxima execução:** denominador da 2.6-d; nulo normal no Hopkins (3.7-b); figuras 7, 10 e 30 e histogramas sem média e desvio-padrão; download silencioso na 1.1-a; texto impresso sobre `links` na 1.4 e sobre `prop_avaliacoes_total` na 3.2; gravar as matrizes da seção 3 para a P1; versões das bibliotecas.
 
 ## Pendências do aluno
 
-- Validar o limiar de nota positiva (4,0). Ele só define `prop_positivas`, que já está fora da entrada de P1 (redundante com `nota_media`, 3.2); só volta a importar se esse atributo voltar.
+- **Desvios relativos por grupo na entrada principal da P1 (ponto em aberto da D7):** a mesa 3 da revisão de 29/11/2026 recomenda tirá-los (4 × 1). A entrada principal seria o PCA do vetor revisado sem os desvios (7 componentes, 80,34%), com o revisado com os desvios (9, 67,32%) e o vetor base (7, 85,73%) como variantes. O motivo novo é a confiabilidade metade-metade dos desvios relativos: de 0,17 a 0,31, contra 0,77 nas proporções.
+- **Filmes duplicados com títulos diferentes (revisão de 29/11/2026):** pelo TMDb, alguns filmes são o mesmo com outro título (Pokémon 3 e Spell of the Unown, Force Majeure, David Lynch: The Art Life e outros; 0,007% das avaliações). Declarar a limitação ou estender a regra de fusão da 2.2-a antes da P2 (3 × 2 na mesa 2).
+- **Quando fazer as mudanças de código** listadas acima: numa execução própria ou junto com a primeira execução da P1.
+- **Limiar de nota positiva (4,0):** define `prop_positivas`, que está fora da entrada de P1, e também os itens das transações da P2. Validar antes da P2.
+- **Afinidade por grupo** (média no grupo − média geral; D7, item 4): a mesa recomendou deixar fora por enquanto (4 × 3), com a escolha devolvida ao aluno.
+- **Pré-registro da P1:** algoritmos, k, métricas, linhas de base e regras de decisão, partindo do item 7 da D7 e da sugestão da mesa 3 (`docs/revisao_mesas_2026-11-29.md`, parte E).
 - Próximas etapas: P1 e P2 (anotações do aluno em `docs/anotacoes_futuro.md`).

@@ -16,7 +16,7 @@
 # | 2. Pré-processamento | qualidade (completude, unicidade, validade, integridade), limpeza (com o IMAX, que é formato de exibição, fora da lista de gêneros), fusão dos títulos cadastrados duas vezes, gênero e ano que faltam preenchidos pelo IMDb (com o gênero também previsto pelo público, por kNN, como validação), exclusão dos filmes sem gênero que nada resolve, integração das tabelas, amostragem, valores ausentes e distribuições depois do tratamento |
 # | 3. Transformação | perfil por usuário em proporções e desvio-padrão da nota por gênero, seleção de características, normalização, PCA com quatro critérios para d′, concentração de distâncias, dimensionalidade intrínseca global e por gênero, visualização, valores atípicos, tendência de agrupamento, vetor revisado com atributos derivados e solução indexada |
 #
-# Esta versão vai até a etapa 3 (Transformação). A mineração (P1 e P2) e a interpretação ficam para a versão seguinte.
+# Este notebook vai até a etapa 3 (Transformação). A mineração (P1 e P2) e a interpretação vêm na próxima entrega.
 #
 # > **Cinco grupos de nota:** 0,5 e 1,0 → grupo 1; 1,5 e 2,0 → 2; 2,5 e 3,0 → 3; 3,5 e 4,0 → 4; 4,5 e 5,0 → 5. Histogramas e resumos mostram média e desvio-padrão, e cada proporção declara seu denominador.
 #

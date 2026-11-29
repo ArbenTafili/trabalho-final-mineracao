@@ -28,7 +28,7 @@ Os números são os da v10, executada com os dados reais em 26/11/2026 no Mac (`
 | 12 | [Conferência da chave MovieLens → IMDb por código](#d12) | 2-C; 2.2-b | implementada (19/11/2026, texto da 2.2-b) |
 | 13 | [Ano que falta e pedidos da D4](#d13) | D4; 2.2-b, 3.8-a | implementada (v6; teste do corte na v8) |
 | 14 | [Excluir os filmes que continuam sem gênero](#d14) | D6, D8; 2.2-d | implementada (v7); mantida em 27/11/2026 |
-| 15 | [Amostras só para gráficos, com representatividade conferida](#d15) | 1.5-b, 2.4 | implementada (v5; sorteio pelo hash na v6) |
+| 15 | [Amostras para gráficos e para medidas de distância, com representatividade conferida](#d15) | 1.5-b, 2.4 | implementada (v5; sorteio pelo hash na v6) |
 | 16 | [Não imputar a matriz usuário × filme](#d16) | 2.5 | implementada (v5) |
 | | **Transformação (seção 3)** | | |
 | 17 | [Perfil por usuário: proporções e desvio-padrão da nota por gênero](#d17) | D7; 3.1 | implementada (v5; desvio por gênero na v10) |
@@ -197,7 +197,7 @@ No caso que originou o critério (os 240 filmes que continuam sem gênero, decis
 **Por quê.**
 - O ano da avaliação explica só 0,26% da variação das notas (η = 0,051; η² = 0,0026). A razão de correlação η mede quanto uma variável categórica (aqui, o ano) explica da variação de uma numérica (a nota).
 - A média anual varia pouco: de 3,43 (2004) a 3,65 (2013), sem contar 1995, que tem só 3 avaliações.
-- A mediana do período de atividade (dias entre a primeira e a última avaliação do usuário) é 0 dia, com Q3 = 38,3 dias: mais da metade dos usuários fez todas as avaliações no mesmo dia.
+- A mediana do período de atividade (dias entre a primeira e a última avaliação do usuário) é 0,1 dia, cerca de 2 horas, com Q3 = 40,3 dias: metade dos usuários fez todas as avaliações em poucas horas.
 
 **Alternativas descartadas.** *Usar o tempo como atributo do perfil:* pelos números acima, ele quase não se associa à nota, e a maioria dos usuários não tem histórico ao longo do tempo.
 
@@ -342,7 +342,7 @@ Sem gênero em comum, as cópias ficam separadas, mesmo com o código TMDb igual
 
 **O papel da 2.2-c.** A 2.2-c não preenche nenhum valor. Ela é a evidência por trás de três decisões:
 1. *manter o gênero vindo do IMDb (esta decisão):* o comportamento dos usuários concorda com o IMDb a partir de 5 avaliadores (67,1% a 75,0%, contra 48,9% a 58,3% do chute);
-2. *deixar a contagem 1/√N só como comparação (D2, esta decisão):* na mesma validação, ela fica bem abaixo do kNN em todas as faixas;
+2. *deixar a contagem 1/√N só como comparação (D2, esta decisão):* na mesma validação, a partir de 3 avaliadores, ela fica de 9 a 15 pontos acima do chute, contra 12 a 40 do kNN; com 1–2 avaliadores, nenhum método baseado no público funciona;
 3. *excluir os 240 filmes restantes sem kNN (decisão 14):* a 2.2-c mostra que o kNN só funciona com 5 ou mais avaliadores, numa população de filmes com gênero, quase todos longas; os 55 filmes com público suficiente são quase todos curtas.
 
 O erro do kNN medido ali (16,6%) também entra na conta da alternativa D da decisão 12.
@@ -350,15 +350,16 @@ O erro do kNN medido ali (16,6%) também entra na conta da alternativa D da deci
 **Alternativas descartadas.**
 - *Dar Drama a todos:* acerta 47,3% nos filmes com 10 ou mais avaliadores.
 - *kNN como preenchimento (v5):* só alcança filmes com público suficiente e deixava milhares de filmes sem gênero.
-- *Contagem com peso 1/√N (D2):* fica sempre bem abaixo do kNN. Na validação interna da v7, acerta de 49% a 62% conforme a faixa; na faixa 5–9, 53,8% contra 67,8% do kNN.
+- *Contagem com peso 1/√N (D2):* fica abaixo do kNN a partir de 3 avaliadores. Na validação interna da v10, acerta de 48,9% a 62,5% conforme a faixa, de 6 a 15 pontos acima do chute (passa dos 10 pontos nas faixas 5–9 e 50+); na faixa 5–9, 53,8% contra 67,7% do kNN.
 - *Contagem com peso 1/N:* escolhe IMAX em 56% dos casos (é o menor gênero, com 195 filmes) e acerta de 2,8% a 10,9%, conforme a faixa (medição exploratória).
 - *Perfil típico do gênero (centróide, com similaridade do cosseno):* ficou abaixo do chute.
 - *Converter o gênero Music do IMDb em Musical:* ver decisão 11.
 
 **Limitações.**
 - A concordância mede o quanto as duas fontes rotulam do mesmo jeito, não qual delas está certa. O acerto externo do kNN é concordância com o IMDb.
-- A vantagem do kNN sobre o chute é menor no teste externo (na faixa 5–9, 14,8 pontos, contra 24,1 na validação interna): os filmes sem gênero não são iguais aos que têm gênero, e o gabarito externo é outra fonte, que rotula de outro jeito.
-- O critério interno aceita a faixa 3–4 (12,4 pontos acima do chute), e por isso o mínimo calculado no notebook é 3. No teste externo, porém, essa faixa fica só 3,3 pontos acima; a faixa 5–9 é a primeira que passa nos dois testes.
+- A vantagem do kNN sobre o chute é menor no teste externo (na faixa 5–9, 15,3 pontos, contra 24,0 na validação interna): os filmes sem gênero não são iguais aos que têm gênero, e o gabarito externo é outra fonte, que rotula de outro jeito.
+- O critério interno aceita a faixa 3–4 (12,5 pontos acima do chute), e por isso o mínimo calculado no notebook é 3. No teste externo, porém, essa faixa fica só 3,4 pontos acima; a faixa 5–9 é a primeira que passa nos dois testes, pela estimativa pontual (no teste externo, ela tem 425 filmes).
+- O acerto é top-1: o gênero mais votado precisa estar entre os gêneros do filme. Como um filme tem quase dois gêneros em média, o kNN acerta um dos gêneros, não todos.
 - O valor de 10 pontos vem da regra da v5, fixada antes da execução real; aplicá-lo por faixa foi decidido depois da medição exploratória.
 - O IMDb lista no máximo três gêneros e usa menos Thriller. Os filmes preenchidos têm 1,78 gênero por filme (contra 1,87), Thriller em 7,4% (contra 15,1%), Drama em 52,5% (contra 44,6%) e Musical em 3,1% (contra 1,8%).
 - Os filmes preenchidos têm notas menores que a média do gênero (Drama 3,43 contra 3,68; Comedy 3,21 contra 3,42), porque são pouco vistos. Pesam no máximo 0,87% das avaliações de um gênero (Documentary).
@@ -516,11 +517,11 @@ Na revisão de 26/11/2026, o professor apontou que, excluídos, esses filmes nun
 
 <a id="d15"></a>
 
-### 15. Amostras só para gráficos, com representatividade conferida
+### 15. Amostras para gráficos e para medidas de distância, com representatividade conferida
 
 *Notebook: 1.5-b, 1.8-a, 2.4.*
 
-**O que foi decidido.** Todas as medidas usam a base completa. As amostras servem só aos gráficos que ficariam pesados com 25 milhões de pontos: boxplot e violin plot com cerca de 100 mil avaliações, e matriz de dispersão com 3.000 usuários. A amostra de notas é sorteada pelo hash de (`userId`, `movieId`, semente 42): um número calculado a partir do par usuário–filme, que dá a cada avaliação a mesma chance de entrar.
+**O que foi decidido.** As medidas descritivas das seções 1 e 2 usam a base completa. As amostras têm dois papéis: gráficos que ficariam pesados com 25 milhões de pontos (boxplot e violin plot com cerca de 100 mil avaliações, matriz de dispersão com 3.000 usuários, t-SNE, MDS e coordenadas paralelas) e medidas que exigem todos os pares de distância entre usuários (na seção 3: D2, ρ-score, concentração de distâncias, MLE, dimensão local por gênero e Hopkins), além do recorte de 500 usuários × 300 filmes da 2.5. A 2.4 lista todas, com tamanho e semente. A amostra de notas é sorteada pelo hash de (`userId`, `movieId`, semente 42): um número calculado a partir do par usuário–filme, que dá a cada avaliação a mesma chance de entrar.
 
 **Por quê.**
 - A amostra precisa representar a população, e isso é conferido na 2.4. As 100.065 notas diferem da população em no máximo 0,18 ponto percentual (nota 4,5). A média é 3,5332, contra 3,5339; o desvio-padrão, 1,0614, contra 1,0607. Nos 3.000 usuários, `nota_media` é 3,6786, contra 3,6792.
@@ -530,11 +531,11 @@ Na revisão de 26/11/2026, o professor apontou que, excluídos, esses filmes nun
 - *Truncar com `limit`:* pega as primeiras linhas, não uma amostra aleatória.
 - *Sorteio interno do Spark (v5):* depende de como o Spark divide os dados, e por isso muda com o número de núcleos.
 
-**Limitações.** Nenhuma declarada.
+**Limitações.** As medidas da seção 3 feitas em amostra variam de uma amostra para outra. A variação é mostrada onde há mais de uma amostra (ρ-score, 3.5-c, Hopkins) e, em D2, pela sensibilidade à semente (3.4).
 
 **Onde está a evidência.** 1.5-b, 2.4.
 
-**Status.** Implementada desde a v5; sorteio pelo hash desde a v6.
+**Status.** Implementada desde a v5; sorteio pelo hash desde a v6. Na revisão de 29/11/2026, a 2.4 passou a listar todas as amostras do trabalho: antes, dizia que todas as medidas usavam a base completa, o que não valia para a seção 3.
 
 <a id="d16"></a>
 
@@ -583,7 +584,7 @@ Na revisão de 26/11/2026, o professor apontou que, excluídos, esses filmes nun
 - *Contagens brutas por gênero:* seriam dominadas pela atividade do usuário.
 - *Desvio por gênero completado com o desvio geral onde falta (ou puxado para ele):* fica com correlação de 0,82 a 0,90 com `nota_dp` em todos os 18 gêneros (`analises/atributos_por_genero.py`); repetiria o desvio geral.
 
-**Limitações.** As proporções de gênero de um usuário somam mais que 1, porque um filme pode ter vários gêneros; o vetor revisado corrige isso com a contagem fracionária (decisão 23). O desvio por gênero é instável com poucas avaliações: os valores zero (mesma nota para todos os filmes do gênero) chegam a 6,6% em Animation, quase sempre com 2 ou 3 avaliações.
+**Limitações.** As proporções de gênero de um usuário somam mais que 1, porque um filme pode ter vários gêneros; o vetor revisado corrige isso com a contagem fracionária (decisão 23). O desvio por gênero é instável com poucas avaliações: os valores zero (mesma nota para todos os filmes do gênero) chegam a 6,6% de todos os usuários em Animation e, entre os que têm o desvio, a 13,8% em Film-Noir; numa conferência fora do notebook (revisão de 29/11/2026), de 84% a 92% desses zeros vêm de usuários com 2 ou 3 avaliações no gênero. O desvio por gênero fica abaixo do desvio geral por efeito esperado (parte das notas, poucas notas), e não por um comportamento do usuário.
 
 **Onde está a evidência.** 1.6, 3.1, 3.1-b; `analises/atributos_por_genero.py`.
 
@@ -665,13 +666,13 @@ Regra fixada antes da execução: o PCA principal usa d′ = ⌈D2⌉; o broken-
 
 **Por quê.**
 - O professor pediu o PCA com broken-stick, com Kaiser-Guttman, com a dimensão intrínseca e "até mais 1" critério; pela organização dos critérios em três tipos, o quarto é o gráfico (esclarecimento do aluno, D7).
-- A dimensão intrínseca mede a estrutura dos dados pelas distâncias, sem depender dos eixos; 7 componentes ficam perto da dimensão de correlação do min-max.
+- A dimensão intrínseca mede a estrutura dos dados pelas distâncias, sem depender dos eixos; ⌈D2⌉ = 7 é o número mínimo de componentes que ela pede. Medida dentro do PCA de 7, D2 cai de 6,17 para 4,89: ele não preserva toda a dimensão intrínseca (numa conferência da revisão de 29/11/2026, D2 só volta perto de 6 com cerca de 14 componentes).
 - Distâncias (3.5): quanto menos componentes, menos concentradas: variância relativa 0,355 no min-max, 0,391 com 7, 0,407 com 6, 0,436 com 4 e 0,475 com 3.
 - Dimensão intrínseca global (3.5-b): no min-max, D2 = 6,17, ρ-score = 3,95 e MLE = 11,94; os três medem em escalas diferentes. No PCA principal, D2 = 4,89 e MLE = 7,23.
-- **Dimensão local por gênero (3.5-c), pedida pelo professor e estudada a fundo a pedido do aluno:** o público de cada gênero (os 10% de usuários com maior proporção nele), em 5 amostras de 2.000 pareadas por atividade, com usuários sorteados e um placebo (os 10% de maior nota média) como referência. Todos os 18 públicos precisam de 7 componentes, como os sorteados (Western, de 6 a 7). D2 vai de 5,97 (Western) a 6,57 (Mystery), contra 6,20 nos sorteados, e o placebo muda D2 em −0,36: as diferenças entre gêneros têm o tamanho do efeito de qualquer seleção. Pela regra fixada antes, nenhum gênero precisa de outro d′. O que muda é a forma: o 1º componente guarda de 27,0% (Mystery) a 37,5% (Adventure) da variância do público. O estudo completo, com mais amostras e sem pareamento, está em `analises/dimensao_por_genero.py`; a versão "depois do agrupamento" entra na validação de P1.
+- **Dimensão local por gênero (3.5-c), pedida pelo professor e estudada a fundo a pedido do aluno:** o público de cada gênero (os 10% de usuários com maior proporção nele), em 5 amostras de 2.000 pareadas por atividade, com usuários sorteados e um placebo (os 10% de maior nota média) como referência. 17 dos 18 públicos precisam de 7 componentes nas 5 amostras, como os sorteados; Western fica com 6 na mediana (de 6 a 7), como o placebo, e pela regra não difere. D2 vai de 5,97 (Western) a 6,57 (Mystery), contra 6,20 nos sorteados, e o placebo muda D2 em −0,36: as diferenças entre gêneros têm o tamanho do efeito do placebo. Pela regra fixada antes, nenhum gênero precisa de outro d′. Na forma (fração da variância no 1º componente, de 27,0% em Mystery a 37,5% em Adventure, contra 34,0% nos sorteados), o placebo muda 5,2 pontos, e só Mystery, Sci-Fi, Romance, Documentary e Horror se afastam mais que isso. Em relação ao desenho votado na D7 (item 10), a 3.5-c usa 5 amostras em vez de 10 (dentro de um público, D2 varia no máximo 0,25 entre as 5), os 18 gêneros do perfil em vez dos 13 grupos do vetor revisado, e não tem o placebo de atividade, que não combina com o pareamento por atividade (os 10% mais ativos ficam todos no último quintil). Uma prévia, num vetor revisado aproximado (13 públicos, 10 amostras e a regra antiga ⌈D2⌉ + 1), está em `analises/dimensao_por_genero.py`; a versão "depois do agrupamento" entra na validação de P1.
 
 **Como chegou aqui.**
-1. *v5 a v9:* PCA do z-score; d′ = 6 pelo Kaiser-Guttman (autovalor ≥ 1, 66,84%); broken-stick 2 e 80% com 9 componentes (alternativa medida da 3.5 à 3.9 na v9, a pedido do aluno).
+1. *v5 a v9:* PCA do z-score, com d′ pelo Kaiser-Guttman (autovalor ≥ 1): 7 componentes na v5 e na v6 (68,41% na v6) e, sem `prop_unknown`, 6 da v7 à v9 (66,84%); na v9, broken-stick 2 e 80% com 9 componentes (alternativa medida da 3.5 à 3.9, a pedido do aluno).
 2. *26/11/2026:* o professor apontou que o PCA e o broken-stick não estavam do jeito certo (o resultado no fim do gráfico era estranho) e pediu os critérios acima, testados juntos, e o gráfico de distâncias sem a curva do z-score, com o PCA de cada critério.
 3. *"Até mais 1":* lido primeiro como ⌈D⌉ + 1; o aluno esclareceu que é um quarto critério. A dimensão intrínseca passou a dar d′ = ⌈D⌉, e o critério gráfico entrou como o quarto.
 4. *v10 (26/11/2026):* implementada.
@@ -685,7 +686,7 @@ Regra fixada antes da execução: o PCA principal usa d′ = ⌈D2⌉; o broken-
 
 **Onde está a evidência.** 3.4 (tabela de autovalores, scree plot com os critérios, log C(r) × log r, sensibilidade), 3.5, 3.5-b, 3.5-c; `analises/pca_criterios.py` e `analises/dimensao_por_genero.py`.
 
-**Status.** Implementada desde a v5 com o z-score e 6 componentes; na v10, min-max, quatro critérios e 7 componentes.
+**Status.** Implementada desde a v5 com o z-score (7 componentes na v5 e na v6; 6 da v7 à v9); na v10, min-max, quatro critérios e 7 componentes.
 
 <a id="d21"></a>
 
@@ -724,12 +725,12 @@ Nenhum usuário é removido: a marca `atipico` permite executar P1 com e sem ess
 
 *Notebook: 3.6, 3.7-b.*
 
-**O que foi decidido.** Vale agrupar, mas deve-se esperar separação fraca entre os grupos. A validação de P1 precisa comparar seus índices com os de partições de dados uniformes no mesmo domínio.
+**O que foi decidido.** Vale agrupar, mas deve-se esperar separação fraca entre os grupos. A validação de P1 precisa comparar seus índices com os de partições de dados de controle no mesmo espaço: uniformes e, mais exigente, uma nuvem única com a mesma média e a mesma covariância dos usuários.
 
 **Por quê.**
 - A estatística de Hopkins compara distâncias de pontos uniformes e de usuários reais: H ≈ 0,5 indica dados indistinguíveis de pontos uniformes; H perto de 1 indica dados concentrados em regiões. O controle com dados uniformes dá H = 0,500 nos três espaços, o que confirma o cálculo.
 - No domínio robusto (percentis 1 a 99), H = 0,678 no PCA principal, 0,752 no min-max e 0,654 no PCA do broken-stick; sem os atípicos, 0,674, 0,748 e 0,654. O desvio-padrão entre as 10 repetições é no máximo 0,012. Os usuários são mais concentrados que pontos uniformes, e isso não é efeito dos atípicos.
-- A tendência é moderada: uma referência usual é H > 0,75 para tendência clara; o min-max fica no limite, e os espaços PCA ficam abaixo. As projeções 2D mostram uma nuvem contínua, sem grupos separados.
+- O controle uniforme é fraco: qualquer nuvem com um centro denso, mesmo sem grupos, fica acima de 0,5. Numa conferência da revisão de 29/11/2026, uma nuvem normal com a mesma covariância dos usuários dá H = 0,590 no PCA principal (dados: 0,678) e 0,663 no min-max (dados: 0,752); o excesso sobre essa nuvem é igual nos dois espaços (0,088 e 0,089). O H depende do número de dimensões, então não ordena os espaços, e um limiar fixo de tendência clara (como 0,75) não vale para todos. As projeções 2D mostram uma nuvem contínua, sem grupos separados.
 
 **Alternativas descartadas.** *Domínio mín–máx:* dá H de 0,895 a 0,946, inflado pelos extremos, que alargam o domínio dos pontos uniformes.
 
@@ -737,7 +738,7 @@ Nenhum usuário é removido: a marca `atipico` permite executar P1 com e sem ess
 
 **Onde está a evidência.** 3.6, 3.7-b.
 
-**Status.** Implementada desde a v5. Na v9, no PCA do z-score, H era 0,705.
+**Status.** Implementada desde a v5. Na v9, no PCA do z-score, H era 0,705. Na revisão de 29/11/2026, a leitura deixou de usar o limiar de 0,75 e passou a pedir, para P1, também o controle da nuvem normal.
 
 <a id="d23"></a>
 
@@ -831,7 +832,7 @@ Os 13 desvios relativos são colunas fracas e quase independentes: o vetor preci
 
 *Notebook: 3.9, 3.10.*
 
-**O que foi decidido.** P1 trabalha no espaço PCA, onde os índices funcionam. As buscas exatas (DBSCAN e distância ao k-ésimo vizinho) usam kd-tree ou pivôs com seleção incremental; o HNSW atende buscas aproximadas.
+**O que foi decidido.** P1 trabalha no espaço PCA, onde os índices funcionam. As buscas exatas (DBSCAN e distância ao k-ésimo vizinho) usam a kd-tree no PCA principal do vetor base e nos espaços do broken-stick; no PCA revisado, de 9 dimensões, usam pivôs com seleção incremental ou a varredura linear. O HNSW atende buscas aproximadas.
 
 Os métodos comparados:
 - *varredura linear:* compara a consulta com todos os objetos; é a referência exata;
@@ -841,19 +842,20 @@ Os métodos comparados:
 
 **Por quê.**
 - P1 depende de buscas por similaridade: o DBSCAN busca todos os vizinhos dentro de um raio, a escolha desse raio usa a distância ao k-ésimo vizinho, e o kNN busca os k mais próximos. Com 162.541 usuários, a varredura linear compara cada consulta com todos.
-- Com 16 pivôs de seleção incremental, a busca por abrangência descarta 99,9% das distâncias no PCA base e 99,8% no PCA revisado, contra 92,2% (z revisado) e 89,2% (z base). Essa fração não depende da máquina.
-- O HNSW chega a recall@10 de 0,98 a 1,00 já com efSearch = 16.
+- No PCA principal do vetor base (7 dimensões), a kd-tree faz 1.000 buscas kNN em 0,28 s, contra 0,74 s da varredura; no PCA revisado (9 dimensões), perde a vantagem (0,90 s contra 0,81 s).
+- Com 16 pivôs de seleção incremental, a busca por abrangência descarta 99,6% das distâncias no PCA base, 99,2% no PCA revisado e 99,98% a 99,99% nos espaços do broken-stick, contra 95,3% no min-max base e 67,1% no min-max revisado. Essa fração não depende da máquina, mas também não mede tempo: os pivôs ainda calculam um limite por objeto.
+- O HNSW faz 1.000 buscas em 0,01 a 0,06 s com efSearch = 16 e recall@10 de 0,99 ou mais, exceto no min-max revisado (0,958; 0,993 com efSearch = 64).
 
 **Alternativas descartadas.**
 - *Ball-tree:* não ganha da varredura linear no PCA.
-- *Árvores nos espaços z (20 ou 21 dimensões):* muito mais lentas que a varredura linear. Em muitas dimensões, as partições deixam de descartar regiões.
-- *Pivôs por variância máxima:* a seleção incremental ganha na maioria dos casos, sobretudo nos espaços z (com 2 pivôs no z revisado, cerca de 59% contra 46%).
+- *Árvores nos espaços min-max (19 e 32 dimensões):* muito mais lentas que a varredura linear (no revisado, 23,7 s e 30,3 s, contra cerca de 1 s). Em muitas dimensões, as partições deixam de descartar regiões.
+- *Pivôs por variância máxima:* a seleção incremental ganha na maioria dos casos (com 8 pivôs no min-max revisado, 60,2% contra 50,0%).
 
 **Limitações.** Os tempos dependem da máquina; a fração de distâncias evitadas não. Na execução da v7 no Colab, a kd-tree foi o índice exato mais rápido nas buscas kNN no PCA. Nas execuções no Mac, a varredura linear chegou a ser tão rápida quanto a kd-tree, ou mais, em algumas buscas no PCA revisado. É um exemplo de por que os tempos dependem da máquina.
 
 **Onde está a evidência.** 3.9, 3.10.
 
-**Status.** Implementada desde a v5. Na v8, o PCA revisado passou a ter 7 dimensões (decisão 23).
+**Status.** Implementada desde a v5. Na v10 (26/11/2026), os espaços passaram a ser o min-max e os PCA de cada vetor (7 e 9 componentes) e do broken-stick (3 e 4).
 
 ---
 

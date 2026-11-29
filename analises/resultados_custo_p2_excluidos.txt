@@ -1,0 +1,22 @@
+Usuários: 162,541; filmes do catálogo: 62,423; filmes excluídos na 2.2-d: 240
+Excluídos sem nenhuma avaliação positiva (nota ≥ 4.0): 127 de 240
+Excluídos com 5 ou mais avaliações positivas: 12
+
+Suporte mínimo (usuários com nota positiva no filme) e filmes que chegam a ele
+  0,1% dos usuários = 163: catálogo 5,530 de 62,423 filmes; excluídos 1 (Black Mirror)
+  1% dos usuários = 1,626: catálogo 1,562 de 62,423 filmes; excluídos 0 (nenhum)
+
+Excluídos com mais avaliações positivas
+ movieId                                                    title  avaliacoes  positivas
+  176601                                             Black Mirror         456        382
+  126106                            Beastie Boys: Sabotage (1994)          79         50
+  163585                         David Lynch: The Art Life (2016)          48         23
+  149532                      Marco Polo: One Hundred Eyes (2015)          38         17
+  171331             The Work of Director Chris Cunningham (2003)          12         10
+  160964                                       Puce Moment (1949)          14          8
+  175695                      The Misadventures of Rick and Morty           9          8
+  152171                             Michael Jackson - Bad (1987)          26          6
+  147899                                    Recep İvedik 3 (2010)          15          6
+  149090                                                 The Code          16          5
+  137579                             Dog Star Man: Prelude (1961)          10          5
+  138024 Michael Jackson: Dangerous Tour (Bucharest, 1992) (1992)           7          5
