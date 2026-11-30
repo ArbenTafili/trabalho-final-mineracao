@@ -18,9 +18,9 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
 from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle, KeepTogether
 
-REPRODUTIBILIDADE = ("As amostras usam sementes fixas, e o recorte do IMDb é identificado pelo MD5. Os 44 números de "
-                     "controle são os mesmos em duas execuções com configurações diferentes do Spark (2 núcleos e todos "
-                     "os núcleos).")
+REPRODUTIBILIDADE = ("O notebook roda inteiro no Google Colab gratuito, em cerca de 69 minutos. As amostras usam sementes "
+                     "fixas, e o recorte do IMDb é identificado pelo MD5. Os 44 números de controle da execução no Colab "
+                     "são iguais aos de uma execução num Mac com os dados oficiais.")
 AUTORES = "Arben Hajrullah Silva Tafili e Arthur Alves Poustka"
 TITULO = "MovieLens 25M: perfis de usuários (P1) e recomendação de filmes por padrões frequentes (P2)"
 

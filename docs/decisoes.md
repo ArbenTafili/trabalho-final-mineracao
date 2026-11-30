@@ -428,6 +428,8 @@ A pedido do aluno ("dar uma validada em tudo com as mesas até aqui, antes de pr
 - **Ressalva do vazamento P1 → P2 (6 de 7):** os grupos da P1 foram calculados com todas as avaliações, inclusive as de teste, o que pode favorecer B e D. As conclusões (topo, 5.7 e seção 6) passam a trazer a ressalva. A análise de sensibilidade (recalcular o perfil sem as positivas de teste, reatribuir ao centróide e repetir D × C) ficou fora desta entrega (3 de 7 a queriam).
 - **Controles:** cinco números de controle novos (precisão@10 de D e de C, decisões D × C e D × B, ε² do ano da primeira avaliação), 44 no total.
 
+**Execução final (30/11/2026, Colab gratuito):** 67 células sem erro em cerca de 69 minutos, pico de memória de 9,96 GB (de 12,7 GB); 44 de 44 números de controle iguais aos do Mac (com 2 núcleos e com todos). Diferenças de saída só em versões, tempos, um aviso do Hugging Face, a ordem de um empate nos votos do kNN, o Hopkins da nuvem normal (0,5879 contra 0,5883) e um ponto do DBSCAN na borda do raio (ruído de 2,62% no Colab, 2,64% no Mac com 2 núcleos); os textos usam valores que valem nos dois casos.
+
 ## D11 — Complementos da P1 (pré-registro, 30/11/2026)
 
 **Status:** pré-registrada em 30/11/2026. O aluno pediu atenção maior à P1, com análises além do que o trabalho pede. Os complementos **não mudam a partição** nem o k\* da D9: só a testam e descrevem.

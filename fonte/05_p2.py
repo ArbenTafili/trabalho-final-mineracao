@@ -166,7 +166,7 @@ print(f"  usuários que gostaram dos dois, contados nas transações: {len(usuar
       f"(matriz: {mineracao_global['C'][ia[k_max], ib[k_max]]:,}; SQL: {int(pares_sql.query('i1 == @fa and i2 == @fb')['suporte'].iloc[0]):,})")
 print(f"  confiança de {titulos_p2[fa]} → {titulos_p2[fb]} = {len(usuarios_a & usuarios_b):,} / {len(usuarios_a):,} = "
       f"{len(usuarios_a & usuarios_b) / len(usuarios_a):.4f}")
-positivas_sp.unpersist()
+_ = positivas_sp.unpersist()
 
 # %% [markdown]
 # **Leitura dos resultados.**

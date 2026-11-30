@@ -22,4 +22,4 @@
 #
 # #### Reprodutibilidade
 #
-# As regras de decisão foram registradas antes de cada execução. As amostras usam sementes fixas, e o recorte do IMDb é identificado pelo MD5. Os 44 números de controle são os mesmos em duas execuções com configurações diferentes do Spark (2 núcleos e todos os núcleos).
+# As regras de decisão foram registradas antes de cada execução. As amostras usam sementes fixas, e o recorte do IMDb é identificado pelo MD5. Os 44 números de controle da execução no Colab são iguais aos de uma execução num Mac com os dados oficiais.
