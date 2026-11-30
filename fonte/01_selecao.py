@@ -1,7 +1,7 @@
 # %% [markdown]
 # ## 1. Seleção de dados
 #
-# A seleção define os **dados-alvo** e os conhece antes de qualquer tratamento: estrutura de instâncias e atributos, tipos e domínios, e exploração preliminar com estatísticas descritivas e visualização. A exploração é feita sobre as tabelas como foram carregadas, porque ela orienta a escolha do pré-processamento e do método de aprendizado.
+# A seleção define os dados-alvo e os conhece antes de qualquer tratamento: estrutura de instâncias e atributos, tipos e domínios, e exploração preliminar com estatísticas descritivas e visualização. A exploração é feita sobre as tabelas como foram carregadas, porque ela orienta a escolha do pré-processamento e do método de aprendizado.
 #
 # ### 1.1 Obtenção e carregamento
 #
@@ -138,13 +138,13 @@ for nome, df in datasets.items():
 # | `tags` | uma tag de um usuário para um filme | `tag` | texto livre | alta cardinalidade | fora dos dados-alvo nesta fase; pode entrar no fim do trabalho |
 # | `links` | identificadores externos de um filme | `imdbId`, `tmdbId` | nominal | discreto | chave para o IMDb (2.2-b) e conferência dos títulos repetidos (2.2-a); não é atributo de P1/P2 |
 #
-# - **Classe/meta:** não existe.
-# - **Cardinalidade e dimensionalidade:** 25.000.095 avaliações × 4 atributos na tabela principal. Para P1, a dimensionalidade será definida pelos atributos derivados por usuário (Seção 3).
+# - Classe/meta: não existe.
+# - Cardinalidade e dimensionalidade: 25.000.095 avaliações × 4 atributos na tabela principal. Para P1, a dimensionalidade será definida pelos atributos derivados por usuário (Seção 3).
 
 # %% [markdown]
 # ### 1.4 Dados-alvo e visão desnormalizada para exploração
 #
-# A visão a seguir junta avaliações e filmes **sem tratamento**. Ela é usada apenas para a exploração desta seção. A integridade do relacionamento é auditada em 2.1 e as tabelas tratadas são reconstruídas em 2.3.
+# A visão a seguir junta avaliações e filmes sem tratamento. Ela é usada apenas para a exploração desta seção. A integridade do relacionamento é auditada em 2.1 e as tabelas tratadas são reconstruídas em 2.3.
 
 # %%
 # [1.4] Dados-alvo da seleção: tabelas escolhidas e visão avaliação × filme × gênero
@@ -251,9 +251,9 @@ print(medidas_nota.to_string(index=False))
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - **Localização:** a moda é 4,0 e a mediana 3,5; a média (3,5339) fica entre as duas.
-# - **Formato:** a assimetria negativa (−0,70) indica cauda à esquerda: notas baixas são menos frequentes e mais espalhadas. Por isso a média podada (3,6813), que descarta 33% de cada cauda, fica acima da média. O excesso de curtose (0,22) é próximo de zero, ou seja, caudas semelhantes às de uma normal.
-# - **Dispersão:** o desvio-padrão de 1,06 ponto, numa escala de 4,5 pontos, indica variação moderada.
+# - Localização: a moda é 4,0 e a mediana 3,5; a média (3,5339) fica entre as duas.
+# - Formato: a assimetria negativa (−0,70) indica cauda à esquerda: notas baixas são menos frequentes e mais espalhadas. Por isso a média podada (3,6813), que descarta 33% de cada cauda, fica acima da média. O excesso de curtose (0,22) é próximo de zero, ou seja, caudas semelhantes às de uma normal.
+# - Dispersão: o desvio-padrão de 1,06 ponto, numa escala de 4,5 pontos, indica variação moderada.
 #
 # **Limitação:** a nota é ordinal; média e desvio-padrão a tratam como intervalar, prática usual mas que deve ser lembrada.
 #
@@ -300,10 +300,10 @@ print("Notas abaixo desse limite pertencem à escala válida: são outliers leg�
 # %% [markdown]
 # #### Histogramas
 #
-# - **Cinco grupos de nota:** cada grupo reúne duas notas adjacentes da escala original. O histograma mostra média e desvio-padrão no título.
-# - **Equi-width:** três intervalos de mesma largura entre 0,5 e 5,0. Amplitude = 4,5; largura = 1,5; baixa = [0,5; 2,0); média = [2,0; 3,5); alta = [3,5; 5,0].
-# - **Equi-depth:** procura quantidades semelhantes por faixa. Como só há dez valores possíveis e muitos empates, faixas exatamente iguais não são garantidas.
-# - **V-Optimal:** escolhe as faixas contíguas que minimizam a soma dos quadrados dentro das faixas.
+# - Cinco grupos de nota: cada grupo reúne duas notas adjacentes da escala original. O histograma mostra média e desvio-padrão no título.
+# - Equi-width: três intervalos de mesma largura entre 0,5 e 5,0. Amplitude = 4,5; largura = 1,5; baixa = [0,5; 2,0); média = [2,0; 3,5); alta = [3,5; 5,0].
+# - Equi-depth: procura quantidades semelhantes por faixa. Como só há dez valores possíveis e muitos empates, faixas exatamente iguais não são garantidas.
+# - V-Optimal: escolhe as faixas contíguas que minimizam a soma dos quadrados dentro das faixas.
 
 # %%
 # [1.5-c] Histograma de cinco grupos de nota e histograma equi-width
@@ -444,18 +444,18 @@ plt.show()
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - **Cinco grupos:** o grupo 4 (notas 3,5 e 4,0) concentra 39,27% das avaliações e o grupo 1 (0,5 e 1,0) apenas 4,68%.
-# - **Equi-width:** coloca 62,52% das avaliações na faixa alta [3,5; 5,0].
-# - **Equi-depth:** não consegue faixas de mesmo tamanho (17,89%, 32,30% e 49,81%), porque há apenas dez valores possíveis e muitos empates.
-# - **V-Optimal:** forma as faixas 0,5–2,0, 2,5–3,5 e 4,0–5,0 (12,84%, 37,35% e 49,81%), que minimizam a soma dos quadrados dentro das faixas. Sua última fronteira (4,0) coincide com o limiar de nota positiva usado no perfil.
+# - Cinco grupos: o grupo 4 (notas 3,5 e 4,0) concentra 39,27% das avaliações e o grupo 1 (0,5 e 1,0) apenas 4,68%.
+# - Equi-width: coloca 62,52% das avaliações na faixa alta [3,5; 5,0].
+# - Equi-depth: não consegue faixas de mesmo tamanho (17,89%, 32,30% e 49,81%), porque há apenas dez valores possíveis e muitos empates.
+# - V-Optimal: forma as faixas 0,5–2,0, 2,5–3,5 e 4,0–5,0 (12,84%, 37,35% e 49,81%), que minimizam a soma dos quadrados dentro das faixas. Sua última fronteira (4,0) coincide com o limiar de nota positiva usado no perfil.
 #
 # **Consequência:** a distribuição se concentra em notas altas. A proporção de notas positivas de um usuário deve ser lida em relação a essa base de quase 50%.
 
 # %% [markdown]
 # ### 1.6 Exploração univariada categórica e volume por objeto
 #
-# - **Gêneros:** frequência, proporção e moda no catálogo. Os rótulos aparecem como na fonte, incluindo `(no genres listed)`.
-# - **Volume:** quantidade de avaliações por usuário e por filme, e filmes do catálogo sem avaliação.
+# - Gêneros: frequência, proporção e moda no catálogo. Os rótulos aparecem como na fonte, incluindo `(no genres listed)`.
+# - Volume: quantidade de avaliações por usuário e por filme, e filmes do catálogo sem avaliação.
 
 # %%
 # [1.6] Gêneros no catálogo e volume de avaliações por usuário e por filme
@@ -480,8 +480,8 @@ print(f"Filmes do catálogo sem nenhuma avaliação: {filmes_sem_avaliacao:,} de
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - **Gêneros:** Drama é a moda (41,02% dos filmes do catálogo), seguido de Comedy (27,03%). 5.062 filmes (8,11%) não têm gênero informado.
-# - **Volume:**
+# - Gêneros: Drama é a moda (41,02% dos filmes do catálogo), seguido de Comedy (27,03%). 5.062 filmes (8,11%) não têm gênero informado.
+# - Volume:
 #   - por usuário, a mediana é de 71 avaliações (máximo 32.202);
 #   - por filme, a mediana é de 6 (máximo 81.491), e 25% dos filmes têm no máximo 2 avaliações;
 #   - 3.376 filmes do catálogo não têm nenhuma avaliação.
@@ -542,10 +542,10 @@ plt.show()
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - **Volume:** as avaliações vão de 1995 a 2019. O volume oscila por ano, com picos em 2000 (6,94%), 2005 (6,45%) e 2015–2017 (6,42% a 7,03%).
-# - **Nota por ano:** a média anual varia pouco, de 3,43 (2004) a 3,65 (2013), sem contar 1995, que tem só 3 avaliações. O ano explica apenas 0,26% da variação das notas (η = 0,051; η² = 0,0026).
-# - **Mudança de escala:** notas de meio ponto só aparecem a partir de 2003 (0% até 2002, 29,15% em 2003 e 39% a 44% depois). Nas avaliações anteriores a 2003, cada um dos cinco grupos de nota contém apenas a nota inteira correspondente.
-# - **Período de atividade:** a mediana é 0,1 dia, cerca de 2 horas (Q3 = 40,3 dias), ou seja, metade dos usuários fez todas as suas avaliações em poucas horas.
+# - Volume: as avaliações vão de 1995 a 2019. O volume oscila por ano, com picos em 2000 (6,94%), 2005 (6,45%) e 2015–2017 (6,42% a 7,03%).
+# - Nota por ano: a média anual varia pouco, de 3,43 (2004) a 3,65 (2013), sem contar 1995, que tem só 3 avaliações. O ano explica apenas 0,26% da variação das notas (η = 0,051; η² = 0,0026).
+# - Mudança de escala: notas de meio ponto só aparecem a partir de 2003 (0% até 2002, 29,15% em 2003 e 39% a 44% depois). Nas avaliações anteriores a 2003, cada um dos cinco grupos de nota contém apenas a nota inteira correspondente.
+# - Período de atividade: a mediana é 0,1 dia, cerca de 2 horas (Q3 = 40,3 dias), ou seja, metade dos usuários fez todas as suas avaliações em poucas horas.
 #
 # **Limitação:** para a maioria dos usuários, o perfil de P1 reflete uma única sessão de avaliação, não preferências acompanhadas ao longo do tempo.
 #
@@ -644,11 +644,11 @@ plt.show()
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - **Filmes × avaliações:** a ordem dos gêneros muda conforme o denominador. Drama lidera nos dois (41,0% dos filmes e 43,9% das avaliações). Action tem 11,8% dos filmes, mas 29,8% das avaliações, e Adventure, 6,6% contra 23,3%. No sentido oposto, Documentary tem 9,0% dos filmes e só 1,3% das avaliações.
-# - **Avaliações por filme:** separam os gêneros com muitos filmes pouco vistos. IMAX tem 5.453 avaliações por filme, Adventure 1.407 e Sci-Fi 1.203, contra 57,5 em Documentary. Western tem a maior fração de filmes sem nenhuma avaliação (17,4%).
-# - **Gêneros com pouca participação nas avaliações:** Film-Noir (0,99%), Documentary (1,29%), Western (1,94%), Musical (3,86%) e IMAX (4,25%). Musical e IMAX têm mais avaliações por filme que Drama: a participação baixa vem de terem poucos filmes, não de filmes pouco vistos.
-# - **Nota:** a média por gênero vai de 3,29 (Horror) a 3,93 (Film-Noir), com desvio-padrão entre 0,91 e 1,16. As distribuições dos gêneros se sobrepõem bastante.
-# - **Filmes sem gênero:** `(no genres listed)` reúne 5.062 filmes (8,1% do catálogo), mas só 26.627 avaliações (0,11%), ou 5,3 por filme, a menor audiência entre todos os rótulos. A nota média é 3,33, com o maior desvio-padrão (1,16). Dos 5.062 filmes:
+# - Filmes × avaliações: a ordem dos gêneros muda conforme o denominador. Drama lidera nos dois (41,0% dos filmes e 43,9% das avaliações). Action tem 11,8% dos filmes, mas 29,8% das avaliações, e Adventure, 6,6% contra 23,3%. No sentido oposto, Documentary tem 9,0% dos filmes e só 1,3% das avaliações.
+# - Avaliações por filme: separam os gêneros com muitos filmes pouco vistos. IMAX tem 5.453 avaliações por filme, Adventure 1.407 e Sci-Fi 1.203, contra 57,5 em Documentary. Western tem a maior fração de filmes sem nenhuma avaliação (17,4%).
+# - Gêneros com pouca participação nas avaliações: Film-Noir (0,99%), Documentary (1,29%), Western (1,94%), Musical (3,86%) e IMAX (4,25%). Musical e IMAX têm mais avaliações por filme que Drama: a participação baixa vem de terem poucos filmes, não de filmes pouco vistos.
+# - Nota: a média por gênero vai de 3,29 (Horror) a 3,93 (Film-Noir), com desvio-padrão entre 0,91 e 1,16. As distribuições dos gêneros se sobrepõem bastante.
+# - Filmes sem gênero: `(no genres listed)` reúne 5.062 filmes (8,1% do catálogo), mas só 26.627 avaliações (0,11%), ou 5,3 por filme, a menor audiência entre todos os rótulos. A nota média é 3,33, com o maior desvio-padrão (1,16). Dos 5.062 filmes:
 #   - 4.568 têm pelo menos uma avaliação;
 #   - 320 têm pelo menos 10 avaliações e concentram 16.758 avaliações (63% das avaliações sem gênero);
 #   - 38 têm pelo menos 50 avaliações.
@@ -815,13 +815,13 @@ plt.show()
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - **Por gênero:**
+# - Por gênero:
 #   - a média varia de 3,29 (Horror) a 3,93 (Film-Noir), cerca de 0,6 ponto entre os extremos;
 #   - gêneros de nicho e clássicos (Film-Noir, War, Documentary) têm média maior e desvio-padrão menor; Horror, Comedy e Children, média menor e desvio maior;
 #   - nos histogramas, o grupo 5 representa 35,34% das avaliações de Film-Noir e 18,06% das de Horror.
-# - **Por filme (suporte ≥ 50 avaliações):** os primeiros lugares misturam documentários de natureza, como Planet Earth II (4,48; 1.124 avaliações), e clássicos muito avaliados, como The Shawshank Redemption (4,41; 81.482 avaliações).
-# - **Média entre objetos:** a média das médias por filme (3,07) é bem menor que a média das médias por usuário (3,68). Cada objeto pesa igual: há muitos filmes pouco avaliados com médias baixas, enquanto os usuários avaliam sobretudo filmes populares e bem avaliados.
-# - **Volume:** o desvio-padrão do número de avaliações supera a média (filmes: 423,4 ± 2.477,9; usuários: 153,8 ± 268,1). Isso indica cauda longa; por isso os histogramas de volume usam eixo logarítmico.
+# - Por filme (suporte ≥ 50 avaliações): os primeiros lugares misturam documentários de natureza, como Planet Earth II (4,48; 1.124 avaliações), e clássicos muito avaliados, como The Shawshank Redemption (4,41; 81.482 avaliações).
+# - Média entre objetos: a média das médias por filme (3,07) é bem menor que a média das médias por usuário (3,68). Cada objeto pesa igual: há muitos filmes pouco avaliados com médias baixas, enquanto os usuários avaliam sobretudo filmes populares e bem avaliados.
+# - Volume: o desvio-padrão do número de avaliações supera a média (filmes: 423,4 ± 2.477,9; usuários: 153,8 ± 268,1). Isso indica cauda longa; por isso os histogramas de volume usam eixo logarítmico.
 
 # %% [markdown]
 # #### Consultas com filtro
@@ -925,11 +925,11 @@ print(pd.DataFrame(efeitos, columns=["consulta", "diferença de médias", "d de 
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - **Popularidade:** é o filtro com maior efeito. Os filmes populares (1% mais avaliados, com 9.943 avaliações ou mais) têm média 3,72 e somam 47,6% de todas as avaliações; os de nicho (até 6 avaliações) têm média 2,98 e 10,2% de notas no grupo 1. O d de Cohen é 0,73, perto de um efeito grande.
-# - **Época do filme:** filmes antigos (antes de 1970) têm média 3,82, contra 3,54 dos recentes (d = 0,28).
-# - **Atividade do usuário:** os 25% menos ativos (até 36 avaliações) dão média 3,71; os 25% mais ativos (162 ou mais) dão 3,45 e respondem por 69,9% das avaliações (d = 0,24).
-# - **Filmes sem gênero:** média 3,33, contra 3,53 dos demais (d = −0,20), em apenas 0,11% das avaliações.
-# - **Antes × depois de 2003:** médias quase iguais (3,56 × 3,52; d = 0,03). A mudança de escala altera a forma do histograma (menos notas no grupo 3, mais no 4), não a média.
+# - Popularidade: é o filtro com maior efeito. Os filmes populares (1% mais avaliados, com 9.943 avaliações ou mais) têm média 3,72 e somam 47,6% de todas as avaliações; os de nicho (até 6 avaliações) têm média 2,98 e 10,2% de notas no grupo 1. O d de Cohen é 0,73, perto de um efeito grande.
+# - Época do filme: filmes antigos (antes de 1970) têm média 3,82, contra 3,54 dos recentes (d = 0,28).
+# - Atividade do usuário: os 25% menos ativos (até 36 avaliações) dão média 3,71; os 25% mais ativos (162 ou mais) dão 3,45 e respondem por 69,9% das avaliações (d = 0,24).
+# - Filmes sem gênero: média 3,33, contra 3,53 dos demais (d = −0,20), em apenas 0,11% das avaliações.
+# - Antes × depois de 2003: médias quase iguais (3,56 × 3,52; d = 0,03). A mudança de escala altera a forma do histograma (menos notas no grupo 3, mais no 4), não a média.
 #
 # **Limitação:** popularidade e nota se influenciam mutuamente: filmes bons atraem avaliações. A consulta descreve a associação, não a causa.
 #
@@ -1035,13 +1035,13 @@ plt.show()
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - **Média × proporção positiva:** associação muito forte (Pearson 0,922; Spearman 0,946). As duas medem a generosidade do usuário.
-# - **Composição de gêneros:** as proporções competem entre si: Action × Drama (−0,52) e Action × Comedy (−0,42). Quem avalia proporcionalmente mais ação avalia proporcionalmente menos drama e comédia; parte desse efeito vem do próprio uso de proporções.
-# - **Média × desvio da nota:** −0,47. Usuários com média maior tendem a variar menos.
-# - **Atividade:** `prop_avaliacoes_total` se associa pouco à média (−0,17 / −0,13); usuários muito ativos dão notas ligeiramente menores.
-# - **Pearson × Spearman:** os valores são próximos, o que indica relações aproximadamente lineares.
+# - Média × proporção positiva: associação muito forte (Pearson 0,922; Spearman 0,946). As duas medem a generosidade do usuário.
+# - Composição de gêneros: as proporções competem entre si: Action × Drama (−0,52) e Action × Comedy (−0,42). Quem avalia proporcionalmente mais ação avalia proporcionalmente menos drama e comédia; parte desse efeito vem do próprio uso de proporções.
+# - Média × desvio da nota: −0,47. Usuários com média maior tendem a variar menos.
+# - Atividade: `prop_avaliacoes_total` se associa pouco à média (−0,17 / −0,13); usuários muito ativos dão notas ligeiramente menores.
+# - Pearson × Spearman: os valores são próximos, o que indica relações aproximadamente lineares.
 #
-# - **Escala [0, 1]:** a atividade tem média 0,0048 e mediana 0,0022. Quase todos os usuários ficam perto de zero, porque o mais ativo tem 32.202 avaliações. Na escala comparável, as maiores variâncias são da proporção positiva (0,040) e das proporções de gênero (0,018 a 0,022), e a maior covariância fora da diagonal é entre nota média e proporção positiva (0,0195), coerente com a correlação de 0,922. Na escala original, as variâncias iam de 1,1×10⁻¹⁰ a 0,23 e não permitiam essa comparação.
+# - Escala [0, 1]: a atividade tem média 0,0048 e mediana 0,0022. Quase todos os usuários ficam perto de zero, porque o mais ativo tem 32.202 avaliações. Na escala comparável, as maiores variâncias são da proporção positiva (0,040) e das proporções de gênero (0,018 a 0,022), e a maior covariância fora da diagonal é entre nota média e proporção positiva (0,0195), coerente com a correlação de 0,922. Na escala original, as variâncias iam de 1,1×10⁻¹⁰ a 0,23 e não permitiam essa comparação.
 
 # %% [markdown]
 # #### Covariância e correlações no grão de filme
@@ -1164,11 +1164,11 @@ plt.show()
 #
 # Os coeficientes descritivos são complementados por testes de hipótese:
 #
-# - **(a)** significância e intervalo de confiança de 95% das correlações por usuário;
-# - **(b)** ANOVA de um fator e Kruskal-Wallis para a média por filme entre décadas, na mesma população da razão η;
-# - **(c)** qui-quadrado de independência entre cada gênero e os cinco grupos de nota.
+# - (a) significância e intervalo de confiança de 95% das correlações por usuário;
+# - (b) ANOVA de um fator e Kruskal-Wallis para a média por filme entre décadas, na mesma população da razão η;
+# - (c) qui-quadrado de independência entre cada gênero e os cinco grupos de nota.
 #
-# No teste (c), cada avaliação é contada uma vez por teste (avaliações do gênero contra as demais), o que respeita a independência mesmo com gêneros multirrótulo. Com milhões de observações, valores-p muito pequenos são esperados mesmo para diferenças irrelevantes. Por isso, a leitura usa também o tamanho de efeito: r, η² e V de Cramér.
+# No teste (c), cada avaliação é contada uma vez por teste (avaliações do gênero contra as demais), o que evita contar a mesma avaliação duas vezes num teste, mesmo com gêneros multirrótulo. As avaliações de um mesmo usuário, porém, não são independentes entre si, e o teste as trata como se fossem; por isso os valores-p saem otimistas. Como são 20 testes de gênero, vale também a correção para comparações múltiplas (Bonferroni: p < 0,05 / 20 = 0,0025). Com milhões de observações, valores-p muito pequenos são esperados mesmo para diferenças irrelevantes. Por isso, a leitura usa também o tamanho de efeito: r, η² e V de Cramér.
 
 # %%
 # [1.8-d] Testes estatísticos e tamanhos de efeito
@@ -1223,14 +1223,14 @@ plt.show()
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - **(a)** Todas as correlações testadas diferem de zero, com valor-p abaixo da precisão numérica e intervalos de confiança estreitos (por exemplo, r = 0,922, IC 95% de 0,922 a 0,923). Com 162.541 usuários, até r = −0,17 é significativo; a relevância depende do tamanho de r.
-# - **(b)** A ANOVA (F = 104,9) e o Kruskal-Wallis (H = 923,4) rejeitam a igualdade das médias por filme entre décadas (p ≈ 10⁻¹⁹⁰). O efeito é modesto (η² = 0,067).
-# - **(c)** Os 20 testes gênero × grupo de nota rejeitam a independência, mas os efeitos são pequenos:
+# - (a) Todas as correlações testadas diferem de zero, com valor-p abaixo da precisão numérica e intervalos de confiança estreitos (por exemplo, r = 0,922, IC 95% de 0,922 a 0,923). Com 162.541 usuários, até r = −0,17 é significativo; a relevância depende do tamanho de r.
+# - (b) A ANOVA (F = 104,9) e o Kruskal-Wallis (H = 923,4) rejeitam a igualdade das médias por filme entre décadas (p ≈ 10⁻¹⁹⁰). O efeito é modesto (η² = 0,067).
+# - (c) Os 20 testes gênero × grupo de nota rejeitam a independência, mas os efeitos são pequenos:
 #   - o maior V de Cramér é o de Drama (0,119);
 #   - Comedy, Crime e Horror ficam entre 0,06 e 0,08;
 #   - os demais, abaixo de 0,06.
 #
-# **Conclusão:** com milhões de avaliações, a significância estatística é quase automática. A interpretação deve se apoiar no tamanho de efeito. As diferenças de nota entre gêneros e décadas existem, mas são pequenas.
+# **Conclusão:** com milhões de avaliações, a significância estatística é quase automática. Todos os valores-p ficam muito abaixo do limiar de Bonferroni, mas, como as avaliações de um mesmo usuário não são independentes, eles são otimistas, e a interpretação deve se apoiar no tamanho de efeito. As diferenças de nota entre gêneros e décadas existem, mas são pequenas.
 
 # %% [markdown]
 # ### 1.9 Fechamento da seleção: o que a exploração indica para o pré-processamento

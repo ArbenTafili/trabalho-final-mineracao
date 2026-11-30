@@ -3,15 +3,16 @@
 Trabalho final da disciplina de Mineração de Dados, organizado pelo processo KDD (seleção → pré-processamento → transformação → mineração → interpretação) sobre o [MovieLens 25M](https://grouplens.org/datasets/movielens/25m/).
 
 - **P1:** agrupamento de usuários por perfil (proporções de gêneros, nota média etc.).
-- **P2:** regras de associação entre filmes, depois de P1.
+- **P2:** recomendação de filmes por padrões frequentes (A-Priori e regras de associação), dentro de cada perfil da P1.
 
-O notebook atual vai até a **seção 4 (Mineração: P1, agrupamento de usuários)**, desde a v11 (29/11/2026). P2 e a interpretação são as próximas etapas.
+O notebook vai da seleção à **seção 6 (interpretação)**: P1 na seção 4 e P2 na seção 5, desde 30/11/2026. O relatório curto está em `relatorio/` (gerado do notebook por `scripts/gerar_relatorio.py` e conferido por `scripts/conferir_relatorio.py`), e o roteiro da apresentação em `docs/roteiro_apresentacao.md`.
 
 ## Estrutura
 
 ```
 fonte/                fontes do notebook, um arquivo .py por seção  ← só aqui se edita
-notebook/             notebook montado, com as saídas da última execução no Colab
+notebook/             notebook montado, com as saídas da última execução completa
+relatorio/            relatório curto em PDF, gerado do notebook
 scripts/              montar, executar, baixar dados, dados sintéticos, números de controle, recorte do IMDb
 tests/                testes (estrutura e execução com dados sintéticos)
 analises/             medições exploratórias que embasam as decisões (fora do notebook)
@@ -133,7 +134,7 @@ Conferido em 18/11/2026 (v5): com os dados reais, as execuções com 8 e com 2 n
 
 ## Números de controle
 
-`scripts/numeros_controle.py` extrai 36 números que resumem a execução (31 das seções 1 a 3 e, desde a v11, 5 da entrada principal e da P1) (avaliações, usuários, IMAX, fusão e exclusão, preenchimento pelo IMDb, kNN, seleção de atributos, critérios do PCA, atípicos, Hopkins, grupos do perfil etc.) e compara duas execuções célula a célula. Na v10 executada em 26/11/2026: 24.998.518 avaliações nos dados tratados (das 25.000.095 originais), 162.541 usuários, 62.176 filmes no catálogo, IMAX retirado de 195 filmes (o único só com IMAX recebe gênero do IMDb), 7 cópias fundidas, 240 filmes sem gênero excluídos, 4.823 filmes com gênero do IMDb, acerto do kNN de 83,37% nos filmes com 10 ou mais avaliadores; vetor base com 19 atributos (limiar de 0,8), PCA em min-max com D2 = 6,17 e d′ = 7 (85,73%), broken-stick 3, e 1.156 usuários atípicos; vetor revisado com 17 grupos de gênero, desvio relativo por grupo, 32 atributos e PCA com 9 componentes (67,32%). Na v11 (29/11/2026), com as mesmas seções 1 a 3: entrada principal de P1 sem os desvios relativos (19 atributos, PCA com 7 componentes, 80,34%) e P1 com k = 6 (silhueta 0,1662).
+`scripts/numeros_controle.py` extrai 44 números que resumem a execução (31 das seções 1 a 3; 7 da entrada principal e da P1, incluindo o Monte Carlo e o ε² do ano da primeira avaliação; 6 da P2) (avaliações, usuários, IMAX, fusão e exclusão, preenchimento pelo IMDb, kNN, seleção de atributos, critérios do PCA, atípicos, Hopkins, grupos do perfil etc.) e compara duas execuções célula a célula. Na v10 executada em 26/11/2026: 24.998.518 avaliações nos dados tratados (das 25.000.095 originais), 162.541 usuários, 62.176 filmes no catálogo, IMAX retirado de 195 filmes (o único só com IMAX recebe gênero do IMDb), 7 cópias fundidas, 240 filmes sem gênero excluídos, 4.823 filmes com gênero do IMDb, acerto do kNN de 83,37% nos filmes com 10 ou mais avaliadores; vetor base com 19 atributos (limiar de 0,8), PCA em min-max com D2 = 6,17 e d′ = 7 (85,73%), broken-stick 3, e 1.156 usuários atípicos; vetor revisado com 17 grupos de gênero, desvio relativo por grupo, 32 atributos e PCA com 9 componentes (67,32%). Na v11 (29/11/2026), com as mesmas seções 1 a 3: entrada principal de P1 sem os desvios relativos (19 atributos, PCA com 7 componentes, 80,34%) e P1 com k = 6 (silhueta 0,1662).
 
 ## Dados e licença
 

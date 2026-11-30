@@ -55,15 +55,16 @@ def test_texto_nao_fala_de_versoes_nem_do_processo(notebook):
 
 
 def test_nenhuma_leitura_pendente(notebook):
-    pendentes = [c.source[:60] for c in notebook.cells if "LEITURA_PENDENTE" in c.source]
+    pendentes = [c.source[:60] for c in notebook.cells if "PENDENTE" in c.source]  # LEITURA_PENDENTE e números a preencher
     assert not pendentes, pendentes
 
 
-def test_notebook_termina_na_secao_4(notebook):
-    """P1 (seção 4) entrou em 29/11/2026; P2 e a interpretação ainda não."""
+def test_notebook_tem_as_seis_secoes(notebook):
+    """P1 (seção 4), P2 (seção 5) e interpretação (seção 6); nada além disso."""
     titulos = [c.source.splitlines()[0] for c in notebook.cells if c.cell_type == "markdown" and c.source.startswith("## ")]
-    assert any(t.startswith("## 4.") for t in titulos), titulos
-    assert not any(re.match(r"## [5-9]\.", t) for t in titulos), titulos
+    for secao in ("## 4.", "## 5.", "## 6."):
+        assert any(t.startswith(secao) for t in titulos), (secao, titulos)
+    assert not any(re.match(r"## [7-9]\.", t) for t in titulos), titulos
 
 
 @pytest.mark.lento
@@ -80,6 +81,7 @@ def test_executa_inteiro_com_dados_sinteticos(tmp_path_factory):
     assert valores["filmes com IMAX retirado do gênero"] not in ("—", "0")
     assert valores["filmes só com IMAX preenchidos pelo IMDb"] == "1 de 1"  # fica sem gênero e o IMDb preenche
     assert valores["k* da P1 (regra fixada)"] not in ("—",)  # a P1 roda até o fim e escolhe um k
+    assert valores["confiança mínima da P2"] not in ("—",)  # a P2 roda até o fim
     for nome in ("d′ do vetor base (⌈D2⌉)", "d′ do vetor base (broken-stick)", "d′ do vetor revisado (⌈D2⌉)"):
         assert valores[nome] != "—", nome
     assert valores["filmes com gênero do IMDb"] != "—"

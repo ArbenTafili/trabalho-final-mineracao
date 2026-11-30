@@ -367,6 +367,95 @@ A pedido do aluno ("dar uma validada em tudo com as mesas até aqui, antes de pr
 - **Leituras:** reescritas pela mesa. Voltam a explicação do Rand e do ARI e a do maior salto, e entram o elo com os atípicos (os 5 grupos da ligação simples são atípicos, contra 0,72% na amostra) e a correspondência grupo a grupo.
 - **Saídas:** as da execução do colega não foram usadas, porque ele rodou com outro recorte do IMDb (MD5 `6d2d1f4f…`; 241 filmes excluídos em vez de 240). O notebook foi executado de novo com o recorte registrado. A 4.3 tem os mesmos números nas duas execuções.
 
+## D10 — P2: recomendação por padrões frequentes (pré-registro, 30/11/2026)
+
+**Status:** pré-registrada em 30/11/2026, antes de qualquer medida de acerto. Desenho revisado pela mesa de 7, com a versão mínima aprovada. O aluno decidiu fazer a P2: "ele está escrito um ou outro, mas para fazer a P2 precisa da P1, então no final vamos usar ambos, porque queremos uma nota boa".
+
+1. **Dados:** avaliações tratadas da seção 2 (sem os 240 filmes da D6). Item = filme; transação = usuário; positiva = nota ≥ 4,0 (fixo, o mesmo limiar de `prop_positivas`). Relação `Baskets(userId, movieId)`.
+2. **Separação:** em cada usuário com 5 ou mais positivas, round(0,2·n) positivas sorteadas (semente 42) vão para o teste. Mineração, confiança e popularidade usam só o treino. Os usuários com menos de 5 positivas entram na mineração e ficam fora da avaliação.
+3. **A-Priori, como na aula:**
+   - `Baskets1` = filmes com suporte ≥ s (poda pela propriedade antimonotônica);
+   - pares com b1.item < b2.item, GROUP BY e HAVING ≥ s;
+   - trios só de candidatos cujos três pares são frequentes (k ≤ 3).
+4. **Contagem:** por matriz esparsa (XᵀX faz o papel do GROUP BY). A autojunção dos pares globais em Spark SQL, na forma da aula, tem de dar os mesmos pares (assert).
+5. **Suporte:** s = ⌈0,02·n⌉, com n = transações de treino, global e em cada grupo da P1 (n do grupo). O notebook imprime:
+   - itens, pares, candidatos e trios, antes e depois da poda;
+   - a cesta média por grupo;
+   - os filmes frequentes num grupo que não são frequentes no global;
+   - a parte do suporte global que vem do grupo dos muito ativos.
+6. **Regras:** X → y, com |X| ≤ 2 e y um filme; confiança = sup(X ∪ {y}) / sup(X). Confiança mínima: o maior valor de {0,5; 0,4; 0,3; 0,2} com que as regras de pares preenchem pelo menos 90% das vagas do top-10 em todos os métodos de regras (global e cada grupo), medido no treino; o mesmo valor para todos.
+7. **Recomendação, como classificação por regras:**
+   - disparam as regras com X ⊆ positivas de treino do usuário;
+   - voto = soma das confianças; candidatos = filmes sem avaliação no treino;
+   - top-10 por voto;
+   - vagas sem voto e empates vão para a regra default (popularidade no treino, global ou do grupo); por fim, movieId.
+8. **Métodos:**
+   - A: popularidade global;
+   - B: popularidade no grupo da P1;
+   - C: regras globais;
+   - D: regras por grupo.
+
+   Principal: regras de pares. Variante: pares e trios.
+9. **Medidas:**
+   - por usuário: precisão@10 (principal), revocação@10 (acertos / positivas de teste) e acerto (pelo menos um filme do teste no top-10);
+   - por método: cobertura (filmes distintos recomendados), fração das vagas preenchidas por regras e fração das recomendações entre os 20 filmes mais populares.
+10. **Comparações principais, pareadas por usuário:**
+    - D × C: os grupos da P1 ajudam?
+    - D × B: as regras superam a popularidade do grupo?
+
+    Para cada uma: IC de 95% por bootstrap (1.000 reamostragens de usuários, semente 42, percentil) da diferença média de precisão@10, Wilcoxon pareado bilateral e correção de Holm nas duas.
+11. **Decisão:**
+    - "melhor" se o IC exclui 0 e a diferença é ≥ 0,01 (um acerto a mais a cada 10 usuários);
+    - "empate prático" se o IC fica dentro de ±0,01;
+    - senão, "inconclusivo".
+
+    As outras comparações e os resultados por grupo são só descritivos.
+12. **Conferência à mão:** suporte e confiança de uma regra, contados direto nas transações; o top-10 de um usuário, regra a regra, contra o teste.
+13. **Extra declarado:** o lift (confiança dividida pelo suporte relativo de y), que não está na aula, só descritivo, fora do ranking.
+14. **Limitações:**
+    - a separação é aleatória, porque o `timestamp` é a data da avaliação (1.6-b);
+    - os grupos da P1 foram calculados com todas as avaliações, inclusive as de teste, o que favorece os métodos por grupo;
+    - há um sorteio só;
+    - as cestas têm tamanhos diferentes por grupo.
+15. **Fora:** padrões sequenciais (GSP).
+
+**Execução (30/11/2026, Mac, dados reais).** Desvio do item 6: nenhum valor da lista {0,5; 0,4; 0,3; 0,2} preencheu 90% das vagas em todos os métodos. Com 0,2, os grupos 0 e 2 ficaram em 89,9% e 85,3%. Ficou o menor valor da lista, 0,2, o mais próximo da regra. O notebook imprime esse desvio.
+
+**Revisão da mesa final (30/11/2026).** A mesa testou as funções da P2 contra força bruta em dados sintéticos (itens, pares, trios, top-10, desempates, medidas): zero diferenças. Não há vazamento do teste no suporte, na confiança, na popularidade nem na escolha da confiança. Mudanças aceitas:
+
+- **Memória (7 de 7):** as duas coletas de cerca de 12 milhões de linhas (5.2 e 5.5) passam a ser feitas partição a partição (`coletar_inteiros`), sem a lista de `Row` do `toPandas` sem Arrow, que custava cerca de 7 GB transitórios cada (o Colab gratuito tem cerca de 12,7 GB e não tem swap). Os resultados não mudam. O medidor do `executar_notebook.py` passa a usar o `footprint` do macOS, porque o RSS não conta memória comprimida nem em swap.
+- **Desvio declarado do item 9 (4 de 7 por declarar, 3 de 7 por corrigir o código):** os empates de voto são desfeitos pela popularidade na população em todos os métodos; o desenho previa a popularidade do grupo no método D. Empates exatos são raros, e mudar o código mexeria nos números do D. Está declarado na introdução da 5.6.
+- **Ressalva do vazamento P1 → P2 (6 de 7):** os grupos da P1 foram calculados com todas as avaliações, inclusive as de teste, o que pode favorecer B e D. As conclusões (topo, 5.7 e seção 6) passam a trazer a ressalva. A análise de sensibilidade (recalcular o perfil sem as positivas de teste, reatribuir ao centróide e repetir D × C) ficou fora desta entrega (3 de 7 a queriam).
+- **Controles:** cinco números de controle novos (precisão@10 de D e de C, decisões D × C e D × B, ε² do ano da primeira avaliação), 44 no total.
+
+## D11 — Complementos da P1 (pré-registro, 30/11/2026)
+
+**Status:** pré-registrada em 30/11/2026. O aluno pediu atenção maior à P1, com análises além do que o trabalho pede. Os complementos **não mudam a partição** nem o k\* da D9: só a testam e descrevem.
+
+1. **Teste de Monte Carlo no k\* (célula nova, sem mexer na varredura da 4.2):**
+   - 99 réplicas de 5.000 pontos de cada linha de base (nuvem normal com a mesma média e covariância; uniforme na caixa dos percentis 1 a 99), com sementes próprias (50.000 + r);
+   - k-médias com k\* = 6 e 10 inícios; silhueta nos mesmos pontos;
+   - p = (1 + réplicas com silhueta ≥ a dos usuários) / 100, com o ajuste dos usuários feito na amostra fixa, como na 4.2;
+   - z = (silhueta dos usuários − média das réplicas) / DP das réplicas.
+   - Rejeitar a nuvem normal não prova grupos naturais (marginais assimétricas também a rejeitam), e o texto diz isso.
+2. **Validação externa:** atributos que **não** entraram na formação dos grupos:
+   - fração de notas de meio ponto;
+   - ano da primeira avaliação;
+   - período de atividade (log10 de 1 + dias entre a primeira e a última avaliação).
+
+   Kruskal-Wallis entre os 6 grupos, com tamanho de efeito ε² = (H − k + 1) / (n − k). Leitura: < 0,01 desprezível; 0,01 a 0,06 pequeno; 0,06 a 0,14 médio; ≥ 0,14 grande.
+3. **Filmes característicos de cada grupo:** entre os filmes com avaliação positiva de pelo menos 5% dos usuários do grupo, os 5 de maior lift do grupo (suporte no grupo dividido pelo suporte em todos os usuários), com título, suporte no grupo e suporte global.
+4. **Dimensionalidade local depois do agrupamento, por usuário:**
+   - LID pelo estimador de máxima verossimilhança (Levina-Bickel, média de k = 10 a 20) para cada um dos 162.541 usuários, na entrada principal (vizinhos pela kd-tree);
+   - histograma com média e DP;
+   - resumo por grupo da P1 e por gênero dominante (mediana, IQR, n);
+   - Kruskal-Wallis com ε² entre os grupos.
+5. **DBSCAN na amostra fixa de 5.000 usuários:**
+   - minPts = 2·d′ = 14;
+   - eps = joelho da curva ordenada da distância ao 14º vizinho (o ponto mais distante da reta entre o primeiro e o último ponto);
+   - medidas: número de grupos, % de ruído, silhueta sem o ruído, ARI com o k-médias nos usuários que não são ruído;
+   - sensibilidade com eps × 0,8 e × 1,2, só descritiva.
+
 ## Pendências do aluno
 
 - **Filmes duplicados com títulos diferentes (revisão de 29/11/2026):** pelo TMDb, alguns filmes são o mesmo com outro título (Pokémon 3 e Spell of the Unown, Force Majeure, David Lynch: The Art Life e outros; 0,007% das avaliações). Declarar a limitação ou estender a regra de fusão da 2.2-a antes da P2 (3 × 2 na mesa 2).

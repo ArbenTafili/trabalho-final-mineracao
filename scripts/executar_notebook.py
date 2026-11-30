@@ -10,6 +10,8 @@ salvo mesmo assim e o script termina com erro. A execução final, a que vai par
 """
 import argparse
 import os
+import re
+import subprocess
 import sys
 import tempfile
 import threading
@@ -29,8 +31,23 @@ from montar_notebook import montar  # noqa: E402
 JAVA_BREW = Path("/opt/homebrew/opt/openjdk@21")
 
 
+def _footprint(processos):
+    """Soma do phys_footprint (bytes) dos processos, pelo `footprint` do macOS; None se falhar."""
+    args = ["footprint", "-f", "bytes"] + [a for p in processos for a in ("-p", str(p.pid))]
+    try:
+        saida = subprocess.run(args, capture_output=True, text=True, timeout=20).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    valores = [int(v) for v in re.findall(r"phys_footprint: (\d+) B", saida)]
+    return sum(valores) if valores else None
+
+
 class MedidorMemoria(threading.Thread):
-    """Soma a memória residente deste processo e de todos os descendentes (kernel e JVM do Spark)."""
+    """Soma a memória deste processo e de todos os descendentes (kernel e JVM do Spark).
+
+    No macOS usa o `footprint` (memória física do processo, incluindo a comprimida e a em swap), porque o RSS
+    subestima o uso quando o sistema comprime ou troca páginas; nos outros sistemas, o RSS.
+    """
 
     def __init__(self, intervalo=1.0):
         super().__init__(daemon=True)
@@ -39,12 +56,15 @@ class MedidorMemoria(threading.Thread):
     def run(self):
         eu = psutil.Process()
         while not self._parar.is_set():
-            total = 0
-            for p in [eu, *eu.children(recursive=True)]:
-                try:
-                    total += p.memory_info().rss
-                except psutil.Error:
-                    pass
+            processos = [eu, *eu.children(recursive=True)]
+            total = _footprint(processos) if sys.platform == "darwin" else None
+            if total is None:
+                total = 0
+                for p in processos:
+                    try:
+                        total += p.memory_info().rss
+                    except psutil.Error:
+                        pass
             self.pico = max(self.pico, total)
             self._parar.wait(self.intervalo)
 

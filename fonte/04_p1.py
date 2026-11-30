@@ -20,11 +20,11 @@
 #
 # **Regras fixadas antes:**
 #
-# - **k escolhido (k\*):** o de maior ganho de silhueta sobre a nuvem normal (silhueta dos usuários menos a média das réplicas normais), entre os k com estabilidade média de pelo menos 0,80 e todos os grupos com pelo menos 2% dos usuários. Se nenhum k cumprir as duas condições, fica o k mais estável.
-# - **Grupos naturais:** só se a silhueta dos usuários no k\* passar da maior silhueta das réplicas normais. Se não passar, P1 entrega uma segmentação útil para P2, e não grupos naturais.
-# - **Atípicos:** a partição principal usa todos os usuários; P1 é repetida no k\* sem os atípicos marcados no espaço da entrada, e as duas partições são comparadas pelo ARI nos usuários não atípicos.
-# - **Variantes:** a comparação é registrada e não troca a entrada principal.
-# - **Tamanho útil para P2:** grupos com pelo menos 2% dos usuários.
+# - k escolhido (k\*): o de maior ganho de silhueta sobre a nuvem normal (silhueta dos usuários menos a média das réplicas normais), entre os k com estabilidade média de pelo menos 0,80 e todos os grupos com pelo menos 2% dos usuários. Se nenhum k cumprir as duas condições, fica o k mais estável.
+# - Grupos naturais: só se a silhueta dos usuários no k\* passar da maior silhueta das réplicas normais. Se não passar, P1 entrega uma segmentação útil para P2, e não grupos naturais.
+# - Atípicos: a partição principal usa todos os usuários; P1 é repetida no k\* sem os atípicos marcados no espaço da entrada, e as duas partições são comparadas pelo ARI nos usuários não atípicos.
+# - Variantes: a comparação é registrada e não troca a entrada principal.
+# - Tamanho útil para P2: grupos com pelo menos 2% dos usuários.
 #
 # A célula abaixo define as funções e as confere à mão em exemplos pequenos: o índice Rand e o Jaccard nas partições PA = {x1, x3}, {x4}, {x2, x5} e PC = {x1, x4}, {x3}, {x2, x5}, e a silhueta de um objeto pela fórmula s = (b − a) / máx(a, b), em que a é a distância média aos objetos do próprio grupo e b a menor distância média aos objetos de outro grupo.
 
@@ -224,11 +224,11 @@ plt.show()
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - **WSS e BSS/TSS:** a WSS cai sem um cotovelo nítido, de 14.460 com k = 2 para 7.842 com k = 12, e a fração da variação explicada pelos grupos sobe de 19,9% para 56,6%. O cotovelo sozinho não escolhe k.
-# - **Silhueta contra os conjuntos nulos:** a silhueta dos usuários é baixa em todos os k (de 0,13 a 0,18). Com k = 2, fica abaixo da dos pontos uniformes (0,181 contra 0,203): dividir em dois é o que o k-médias faz até em dados sem estrutura. De k = 3 a 7 e de 9 a 12, os usuários ficam acima das duas linhas de base; em k = 8, ficam um pouco abaixo da média dos uniformes (0,138 contra 0,140). O ganho sobre a nuvem normal é maior de k = 4 a 7 (de 0,040 a 0,044) e cai a partir de k = 8.
-# - **Estabilidade:** o ARI entre as partições das duas metades fica acima de 0,93 de k = 2 a 7 e só cai abaixo do limiar de 0,80 em k = 8 (0,78). Em todos os k, o menor grupo tem mais de 2% dos usuários.
-# - **k\* = 6** pela regra fixada: maior ganho sobre a nuvem normal (0,0436), estabilidade de 0,961 e menor grupo com 13,0% dos usuários. Os ganhos de k = 4 (0,0431) e k = 5 (0,0412) ficam muito perto; a regra escolhe 6, mas a diferença entre 4, 5 e 6 está na terceira casa decimal.
-# - **Grupos além de uma nuvem única:** no k\*, a silhueta (0,167) passa da maior das 10 réplicas da nuvem normal (0,127) e da média dos uniformes (0,137). Pela regra, há grupos que uma nuvem única não explica, mas a separação é fraca: uma silhueta de 0,17 indica grupos que se tocam, como a 3.7-b já previa. A partição ajustada nos 162.541 usuários tem praticamente a mesma silhueta na amostra (0,166) que o ajuste feito só na amostra (0,167).
+# - WSS e BSS/TSS: a WSS cai sem um cotovelo nítido, de 14.460 com k = 2 para 7.842 com k = 12, e a fração da variação explicada pelos grupos sobe de 19,9% para 56,6%. O cotovelo sozinho não escolhe k.
+# - Silhueta contra os conjuntos nulos: a silhueta dos usuários é baixa em todos os k (de 0,13 a 0,18). Com k = 2, fica abaixo da dos pontos uniformes (0,181 contra 0,203): dividir em dois é o que o k-médias faz até em dados sem estrutura. De k = 3 a 7 e de 9 a 12, os usuários ficam acima das duas linhas de base; em k = 8, ficam um pouco abaixo da média dos uniformes (0,138 contra 0,140). O ganho sobre a nuvem normal é maior de k = 4 a 7 (de 0,040 a 0,044) e cai a partir de k = 8.
+# - Estabilidade: o ARI entre as partições das duas metades fica acima de 0,93 de k = 2 a 7 e só cai abaixo do limiar de 0,80 em k = 8 (0,78). Em todos os k, o menor grupo tem mais de 2% dos usuários.
+# - k\* = 6 pela regra fixada: maior ganho sobre a nuvem normal (0,0436), estabilidade de 0,961 e menor grupo com 13,0% dos usuários. Os ganhos de k = 4 (0,0431) e k = 5 (0,0412) ficam muito perto; a regra escolhe 6, mas a diferença entre 4, 5 e 6 está na terceira casa decimal.
+# - Grupos além de uma nuvem única: no k\*, a silhueta (0,167) passa da maior das 10 réplicas da nuvem normal (0,127) e da média dos uniformes (0,137). Pela regra, há grupos que uma nuvem única não explica, mas a separação é fraca: uma silhueta de 0,17 indica grupos que se tocam, como a 3.7-b já previa. A partição ajustada nos 162.541 usuários tem praticamente a mesma silhueta na amostra (0,166) que o ajuste feito só na amostra (0,167).
 #
 # **Consequência:** P1 segue com os 6 grupos do k-médias em todos os usuários. A separação fraca vale para toda a interpretação: os grupos são regiões de um núcleo contínuo, com fronteiras em que usuários de grupos vizinhos se parecem.
 
@@ -274,16 +274,65 @@ plt.show()
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - **Partição:** silhueta média de 0,166 (DP 0,112); 4,7% dos objetos têm silhueta negativa, ou seja, estão mais perto de outro grupo do que do seu.
-# - **Por grupo:** o grupo 4 é o mais compacto (0,219, nenhum objeto negativo), seguido do grupo 3 (0,183). Os grupos 0 e 5 se misturam mais com os vizinhos: 10,8% e 12,4% dos objetos negativos, com silhuetas médias de 0,103 e 0,155.
-# - **Tamanhos:** de 13,0% a 22,4% dos usuários, todos acima do mínimo de 2% para P2.
+# - Partição: silhueta média de 0,166 (DP 0,112); 4,7% dos objetos têm silhueta negativa, ou seja, estão mais perto de outro grupo do que do seu.
+# - Por grupo: o grupo 4 é o mais compacto (0,219, nenhum objeto negativo), seguido do grupo 3 (0,183). Os grupos 0 e 5 se misturam mais com os vizinhos: 10,8% e 12,4% dos objetos negativos, com silhuetas médias de 0,103 e 0,155.
+# - Tamanhos: de 13,0% a 22,4% dos usuários, todos acima do mínimo de 2% para P2.
 #
 # **Consequência:** os grupos 0 e 5 têm a borda mais misturada; na descrição (4.5) e em P2, os usuários desses grupos com silhueta negativa podem ser lidos como casos de fronteira.
 
 # %% [markdown]
+# #### Teste de Monte Carlo no k\*
+#
+# A comparação da 4.2 usa 10 réplicas de cada linha de base, o que dá um p de no máximo 1/11 ≈ 0,09. Para dar um p-valor à conclusão, o k\* escolhido é testado contra 99 réplicas novas de cada linha de base (sementes próprias), com o mesmo procedimento: k-médias com k\* grupos e 10 inícios nos 5.000 pontos, e a silhueta nos mesmos pontos. O p é a fração das 100 partições (as 99 réplicas e os usuários) com silhueta pelo menos igual à dos usuários: p = (1 + réplicas ≥ usuários) / 100. Rejeitar a nuvem normal mostra que os usuários não são uma nuvem única com a mesma covariância; não prova que os grupos sejam naturais, porque marginais assimétricas também a rejeitam. O teste não muda o k\*.
+
+# %%
+# [4.2-c] Teste de Monte Carlo no k*: silhueta dos usuários contra 99 réplicas de cada linha de base
+R_MONTE_CARLO = 99
+sil_usuarios_amostra = float(linha_k["silhueta (ajuste na amostra)"])
+linhas_mc, silhuetas_mc = [], {}
+for deslocamento, tipo in [(0, "normal"), (1000, "uniforme")]:
+    valores = np.array([silhueta_kmedias(conjuntos_nulos(X_p1_principal, tipo, len(idx_p1), 50_000 + deslocamento + r), k_estrela)
+                        for r in range(R_MONTE_CARLO)])
+    silhuetas_mc[tipo] = valores
+    p_mc = (1 + int((valores >= sil_usuarios_amostra).sum())) / (R_MONTE_CARLO + 1)
+    z_mc = (sil_usuarios_amostra - valores.mean()) / valores.std(ddof=1)
+    linhas_mc.append((tipo, R_MONTE_CARLO, valores.mean(), valores.std(ddof=1), valores.max(), sil_usuarios_amostra, z_mc, p_mc))
+tabela_mc = pd.DataFrame(linhas_mc, columns=["linha de base", "réplicas", "silhueta média", "DP", "máximo",
+                                             "silhueta dos usuários", "z", "p"])
+print(f"Teste de Monte Carlo no k* = {k_estrela} (amostra fixa de {len(idx_p1):,} pontos; 10 inícios do k-médias):")
+print(tabela_mc.round(4).to_string(index=False))
+p_normal = float(tabela_mc.loc[tabela_mc["linha de base"] == "normal", "p"].iloc[0])
+print(f"p contra a nuvem normal: {p_normal:.2f}")
+acima_todos = varredura_principal["silhueta (ajuste na amostra)"] > varredura_principal["nulo normal: máx"]
+print("k (de 2 a 12) em que a silhueta dos usuários passa da maior das 10 réplicas normais da 4.2:",
+      [int(k) for k in varredura_principal.loc[acima_todos, "k"]])
+
+fig, ax = plt.subplots(figsize=(11, 4.8))
+for tipo, cor in [("normal", "#7656a5"), ("uniforme", "#999999")]:
+    v = silhuetas_mc[tipo]
+    ax.hist(v, bins=20, color=cor, alpha=.6, label=f"nuvem {tipo}: μ = {v.mean():.3f}; DP = {v.std(ddof=1):.3f}")
+    ax.axvline(v.mean(), color=cor, lw=1.2)
+ax.axvline(sil_usuarios_amostra, color="crimson", lw=2, label=f"usuários: {sil_usuarios_amostra:.3f}")
+ax.set(title=f"Silhueta com k = {k_estrela} em 99 réplicas de cada linha de base × usuários (5.000 pontos)",
+       xlabel="silhueta média da partição", ylabel="réplicas")
+ax.legend(fontsize=8)
+ax.grid(alpha=.2)
+plt.tight_layout()
+plt.show()
+
+# %% [markdown]
+# **Leitura dos resultados.**
+#
+# - Contra a nuvem normal, as 99 réplicas têm silhueta média de 0,122 (DP 0,002) e máxima de 0,126. A dos usuários é 0,167, 23 desvios-padrão acima da média das réplicas. Nenhuma réplica a alcança, e p = 0,01, o menor valor possível com 99 réplicas.
+# - Contra os pontos uniformes, a média das réplicas é 0,137 e a máxima 0,143; de novo p = 0,01 (z = 18,3).
+# - Em todos os k de 2 a 12, a silhueta dos usuários passa da maior réplica normal da 4.2. A rejeição da nuvem normal vale em todos os k, não só no k\*.
+#
+# **Consequência:** a partição em 6 grupos tem uma estrutura que uma nuvem única com a mesma covariância não produz (p = 0,01). O teste não diz que os grupos são separados: a silhueta de 0,167 continua baixa.
+
+# %% [markdown]
 # ### 4.3 Agrupamento hierárquico e comparação das partições
 #
-# O agrupamento aglomerativo começa com cada usuário num grupo e, a cada passo, junta os dois grupos mais próximos. A distância entre grupos depende da ligação: **simples** (o par de objetos mais próximo), **completa** (o par mais distante) e **média** (a média de todos os pares). Ele precisa da matriz de distâncias, que guarda um valor para cada par de usuários, n(n − 1)/2 valores, e cresce com n²; a célula calcula o tamanho dela com todos os usuários e com a amostra fixa de 5.000, onde o hierárquico roda. O dendrograma é cortado de dois jeitos: no k\* do k-médias, para comparar as partições, e no maior salto entre fusões sucessivas (uma mudança grande de j para j − 1 grupos indica que j é um bom número de grupos), entre 2 e 12 grupos. As partições são comparadas pelo índice Rand, pelo Jaccard e pelo ARI, que desconta a concordância esperada ao acaso. Como o hierárquico só vê a amostra, o k-médias também é ajustado só na amostra, para conferir se a comparação muda.
+# O agrupamento aglomerativo começa com cada usuário num grupo e, a cada passo, junta os dois grupos mais próximos. A distância entre grupos depende da ligação: simples (o par de objetos mais próximo), completa (o par mais distante) e média (a média de todos os pares). Ele precisa da matriz de distâncias, que guarda um valor para cada par de usuários, n(n − 1)/2 valores, e cresce com n²; a célula calcula o tamanho dela com todos os usuários e com a amostra fixa de 5.000, onde o hierárquico roda. O dendrograma é cortado de dois jeitos: no k\* do k-médias, para comparar as partições, e no maior salto entre fusões sucessivas (uma mudança grande de j para j − 1 grupos indica que j é um bom número de grupos), entre 2 e 12 grupos. As partições são comparadas pelo índice Rand, pelo Jaccard e pelo ARI, que desconta a concordância esperada ao acaso. Como o hierárquico só vê a amostra, o k-médias também é ajustado só na amostra, para conferir se a comparação muda.
 
 # %%
 # [4.3] Hierárquico aglomerativo (ligação simples, completa e média) na amostra fixa e comparação com o k-médias
@@ -354,11 +403,11 @@ plt.show()
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - **Tamanho da matriz:** com os 162.541 usuários, seriam 13,2 bilhões de pares (98,4 GiB); na amostra, 12,5 milhões (95,3 MiB).
-# - **Amostra:** o k-médias ajustado só na amostra concorda com o ajustado em todos os usuários (ARI 0,937), e comparar o hierárquico com um ou com outro dá quase os mesmos índices (na ligação completa, ARI de 0,345 e 0,353). As diferenças abaixo não vêm de o k-médias ter visto todos os usuários.
-# - **Ligação simples e média:** em 6 grupos, um grupo fica com 99,9% (simples) e 99,3% (média) da amostra, e os outros 5 têm menos de 2% cada. Essas ligações separam alguns usuários isolados da borda e deixam o núcleo inteiro junto; a concordância com o k-médias é nula (ARI de 0,000).
-# - **Ligação completa:** é a única que divide o núcleo. Em 6 grupos, o maior tem 33,1% da amostra e nenhum fica abaixo de 2%, mas a silhueta é 0,092, com 27,5% dos objetos negativos, contra 0,166 e 4,7% no k-médias. A concordância com o k-médias é parcial: Rand 0,793, Jaccard 0,309 e ARI 0,345. O Rand é bem maior que os outros dois porque conta também os pares separados nas duas partições, que são a maioria com 6 grupos; o ARI desconta a concordância esperada ao acaso.
-# - **Maior salto:** nas três ligações, o maior salto entre 2 e 12 grupos indica 3 grupos. Na completa, esse salto (0,099) quase empata com o de 2 grupos (0,098), então o corte em 3 não é nítido. Com 3 grupos, a silhueta da completa cai para 0,077, e a concordância com o k-médias de 3 grupos é baixa (ARI 0,158; o k-médias com 3 grupos tem silhueta 0,170).
+# - Tamanho da matriz: com os 162.541 usuários, seriam 13,2 bilhões de pares (98,4 GiB); na amostra, 12,5 milhões (95,3 MiB).
+# - Amostra: o k-médias ajustado só na amostra concorda com o ajustado em todos os usuários (ARI 0,937), e comparar o hierárquico com um ou com outro dá quase os mesmos índices (na ligação completa, ARI de 0,345 e 0,353). As diferenças abaixo não vêm de o k-médias ter visto todos os usuários.
+# - Ligação simples e média: em 6 grupos, um grupo fica com 99,9% (simples) e 99,3% (média) da amostra, e os outros 5 têm menos de 2% cada. Essas ligações separam alguns usuários isolados da borda e deixam o núcleo inteiro junto; a concordância com o k-médias é nula (ARI de 0,000).
+# - Ligação completa: é a única que divide o núcleo. Em 6 grupos, o maior tem 33,1% da amostra e nenhum fica abaixo de 2%, mas a silhueta é 0,092, com 27,5% dos objetos negativos, contra 0,166 e 4,7% no k-médias. A concordância com o k-médias é parcial: Rand 0,793, Jaccard 0,309 e ARI 0,345. O Rand é bem maior que os outros dois porque conta também os pares separados nas duas partições, que são a maioria com 6 grupos; o ARI desconta a concordância esperada ao acaso.
+# - Maior salto: nas três ligações, o maior salto entre 2 e 12 grupos indica 3 grupos. Na completa, esse salto (0,099) quase empata com o de 2 grupos (0,098), então o corte em 3 não é nítido. Com 3 grupos, a silhueta da completa cai para 0,077, e a concordância com o k-médias de 3 grupos é baixa (ARI 0,158; o k-médias com 3 grupos tem silhueta 0,170).
 
 # %% [markdown]
 # #### Silhueta por grupo e correspondência com o k-médias
@@ -438,10 +487,58 @@ plt.show()
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - **Silhueta das ligações simples e média:** na simples, os 5 grupos pequenos são usuários sozinhos, todos atípicos da 3.8-b, contra 0,72% de atípicos na amostra; a silhueta de um grupo de um só usuário é 0 por definição. A silhueta de 0,341 vem do bloco de 99,9%: dentro dele, a distância média de cada usuário aos outros é a = 0,445, e ao grupo vizinho, que é um desses isolados, b = 0,687. Ela mede o quanto o bloco está longe dos isolados, e não uma divisão do núcleo. Na média, os 5 grupos pequenos somam 33 usuários, 27,3% deles atípicos (38 vezes a taxa da amostra), e no bloco de 99,3% a = 0,443 e b = 0,542.
-# - **Ligação completa, grupo a grupo:** dois grupos da completa correspondem a grupos do k-médias. Um, com 5,3% da amostra, fica 98,9% no grupo 5 (ação, aventura e ficção) e tem a maior silhueta (0,220); outro, com 22,2%, fica 71,2% no grupo 3 (suspense e crime). Os demais misturam grupos do k-médias, e dois deles têm silhueta perto de zero (0,021 e 0,020, com 41,5% e 40,4% dos objetos negativos). O grupo 0 do k-médias (notas variadas e baixas) não tem correspondente: seus usuários se espalham por cinco grupos da completa.
+# - Silhueta das ligações simples e média: na simples, os 5 grupos pequenos são usuários sozinhos, todos atípicos da 3.8-b, contra 0,72% de atípicos na amostra; a silhueta de um grupo de um só usuário é 0 por definição. A silhueta de 0,341 vem do bloco de 99,9%: dentro dele, a distância média de cada usuário aos outros é a = 0,445, e ao grupo vizinho, que é um desses isolados, b = 0,687. Ela mede o quanto o bloco está longe dos isolados, e não uma divisão do núcleo. Na média, os 5 grupos pequenos somam 33 usuários, 27,3% deles atípicos (38 vezes a taxa da amostra), e no bloco de 99,3% a = 0,443 e b = 0,542.
+# - Ligação completa, grupo a grupo: dois grupos da completa correspondem a grupos do k-médias. Um, com 5,3% da amostra, fica 98,9% no grupo 5 (ação, aventura e ficção) e tem a maior silhueta (0,220); outro, com 22,2%, fica 71,2% no grupo 3 (suspense e crime). Os demais misturam grupos do k-médias, e dois deles têm silhueta perto de zero (0,021 e 0,020, com 41,5% e 40,4% dos objetos negativos). O grupo 0 do k-médias (notas variadas e baixas) não tem correspondente: seus usuários se espalham por cinco grupos da completa.
 #
 # **Consequência:** o hierárquico confirma o quadro da 3.7: um núcleo denso, sem cortes naturais, e uma borda de usuários isolados, em boa parte os atípicos da 3.8-b. A ligação completa, a única que divide o núcleo, concorda só em parte com o k-médias e tem silhueta menor. A partição de P1 continua a do k-médias, que tem a maior silhueta entre as que dividem o núcleo e é estável (4.2).
+
+# %% [markdown]
+# #### DBSCAN: grupos por densidade
+#
+# O DBSCAN forma grupos de pontos com vizinhança densa (pelo menos minPts pontos num raio eps) e marca como ruído quem não está perto de nenhuma região densa. Não recebe o número de grupos. Com minPts = 2·d′ = 14, o raio eps é o joelho da curva ordenada da distância que cada usuário precisa para ter 14 pontos na vizinhança, contando ele mesmo: o ponto da curva mais distante da reta que liga o primeiro ao último ponto. A sensibilidade a eps (× 0,8 e × 1,2) é só descritiva. Roda na mesma amostra fixa de 5.000 usuários.
+
+# %%
+# [4.3-c] DBSCAN na amostra fixa: eps pelo joelho da curva de distâncias, ruído e comparação com o k-médias
+from sklearn.cluster import DBSCAN
+MIN_PTS = 2 * X_p1_principal.shape[1]
+dist_minpts = np.sort(NearestNeighbors(n_neighbors=MIN_PTS).fit(amostra_p1).kneighbors(amostra_p1)[0][:, -1])
+x_norm = np.linspace(0, 1, len(dist_minpts))
+y_norm = (dist_minpts - dist_minpts[0]) / (dist_minpts[-1] - dist_minpts[0])
+i_joelho = int(np.argmax(x_norm - y_norm))  # curva crescente e convexa: o joelho fica abaixo da diagonal
+eps_joelho = float(dist_minpts[i_joelho])
+linhas_db = []
+for fator in (0.8, 1.0, 1.2):
+    rotulos_db = DBSCAN(eps=eps_joelho * fator, min_samples=MIN_PTS).fit_predict(amostra_p1)
+    nao_ruido = rotulos_db >= 0
+    grupos_db = np.unique(rotulos_db[nao_ruido])
+    sil_db = (silhouette_samples(amostra_p1[nao_ruido], rotulos_db[nao_ruido]).mean() if len(grupos_db) > 1 else np.nan)
+    maior_db = 100 * np.bincount(rotulos_db[nao_ruido]).max() / n_amostra if nao_ruido.any() else np.nan
+    ari_db = adjusted_rand_score(grupos_amostra[nao_ruido], rotulos_db[nao_ruido]) if len(grupos_db) > 1 else np.nan
+    linhas_db.append((fator, eps_joelho * fator, len(grupos_db), 100 * (~nao_ruido).mean(), maior_db, sil_db, ari_db,
+                      100 * atipicos_amostra[~nao_ruido].mean() if (~nao_ruido).any() else np.nan))
+tabela_db = pd.DataFrame(linhas_db, columns=["fator de eps", "eps", "grupos", "% ruído", "maior grupo % da amostra",
+                                             "silhueta sem ruído", "ARI × k-médias (sem ruído)", "% atípicos no ruído"])
+print(f"DBSCAN com minPts = {MIN_PTS}; eps pelo joelho = {eps_joelho:.4f} (posição {i_joelho + 1:,} de {len(dist_minpts):,})")
+print(tabela_db.round(4).to_string(index=False))
+
+fig, ax = plt.subplots(figsize=(10, 4.5))
+ax.plot(np.arange(1, len(dist_minpts) + 1), dist_minpts, color="#4682a9")
+ax.axhline(eps_joelho, color="crimson", ls="--", label=f"eps no joelho = {eps_joelho:.3f}")
+ax.axvline(i_joelho + 1, color="crimson", ls=":", lw=1)
+ax.set(title=f"Distância para ter {MIN_PTS} pontos na vizinhança, em ordem crescente (amostra de {n_amostra:,})",
+       xlabel="usuários (ordenados)", ylabel="distância")
+ax.legend(fontsize=8)
+ax.grid(alpha=.2)
+plt.tight_layout()
+plt.show()
+
+# %% [markdown]
+# **Leitura dos resultados.**
+#
+# - O joelho da curva fica em eps = 0,207 (posição 4.555 de 5.000). Com esse raio, o DBSCAN encontra um grupo só, com 97,4% da amostra, e marca 2,6% como ruído. Desse ruído, cerca de 27% são atípicos da 3.8-b, contra 0,72% na amostra.
+# - Com eps 20% menor, o ruído sobe para 9,0%; com eps 20% maior, cai para 0,8%. Nos três raios, há um grupo só.
+#
+# **Consequência:** por densidade, não há regiões vazias separando grupos de usuários. Eles formam um núcleo contínuo, com uma borda rala onde ficam os atípicos, como já indicavam o Hopkins (3.7-b) e as ligações simples e média (4.3). Os grupos do k-médias dividem esse núcleo; não são aglomerados separados por vazios.
 
 # %% [markdown]
 # ### 4.4 Robustez: valores atípicos e outras entradas
@@ -492,8 +589,8 @@ for nome, tabela_var in varreduras_variantes.items():
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - **Atípicos:** sem os 1.070 atípicos da entrada principal, a partição quase não muda: ARI de 0,985 nos 161.471 demais usuários, e os centróides se deslocam no máximo 0,005, contra uma distância típica de 0,342 entre centróides. Os atípicos se espalham por todos os grupos (de 0,27% a 1,13% de cada um).
-# - **Outras entradas:** as três entradas chegam a k\* = 6 pela mesma regra. A principal tem o maior ganho sobre a nuvem normal (0,044) e a maior estabilidade (0,961). O revisado com os desvios relativos tem ganho parecido (0,042), mas é menos estável (0,814), e sua partição em 6 grupos concorda muito com a principal (ARI 0,914): os desvios relativos acrescentam ruído, mas quase não mudam os grupos. O vetor base tem o menor ganho (0,031) e uma partição bem diferente (ARI 0,306), porque não tem atividade, popularidade, época nem viés, e conta mais de uma vez os filmes com vários gêneros.
+# - Atípicos: sem os 1.070 atípicos da entrada principal, a partição quase não muda: ARI de 0,985 nos 161.471 demais usuários, e os centróides se deslocam no máximo 0,005, contra uma distância típica de 0,342 entre centróides. Os atípicos se espalham por todos os grupos (de 0,27% a 1,13% de cada um).
+# - Outras entradas: as três entradas chegam a k\* = 6 pela mesma regra. A principal tem o maior ganho sobre a nuvem normal (0,044) e a maior estabilidade (0,961). O revisado com os desvios relativos tem ganho parecido (0,042), mas é menos estável (0,814), e sua partição em 6 grupos concorda muito com a principal (ARI 0,914): os desvios relativos acrescentam ruído, mas quase não mudam os grupos. O vetor base tem o menor ganho (0,031) e uma partição bem diferente (ARI 0,306), porque não tem atividade, popularidade, época nem viés, e conta mais de uma vez os filmes com vários gêneros.
 #
 # **Consequência:** a partição é robusta aos atípicos e à presença dos desvios relativos, e a entrada principal fica a mesma. A diferença em relação ao vetor base mostra que os atributos derivados (sobretudo a atividade) mudam os grupos; isso é examinado em 4.5.
 
@@ -568,14 +665,72 @@ plt.show()
 # | 4 | 35.099 (21,6%) | muito ativos e ecléticos: atividade +1,40, diversidade +0,63, popularidade −0,60 (veem filmes menos populares) | 3,54 | 318 |
 # | 5 | 24.172 (14,9%) | ação, aventura e ficção: Adventure +1,56, Sci-Fi +1,27, Action +1,16 | 3,90 | 64 |
 #
-# - **O que separa os grupos (η²):** a atividade é o atributo mais explicado pelos grupos (0,548), seguida de Adventure (0,540), Drama (0,513), Action (0,476) e Comedy (0,412). Horror (0,038) e os gêneros raros (0,074) quase não separam os grupos.
-# - **Atividade:** o V de Cramér entre grupo e quintil de atividade é 0,396. O grupo 4 reúne quem avalia muito (mediana de 318 avaliações, contra 46 a 64 nos demais); nos outros cinco, a diferença é de gosto ou de forma de dar notas.
-# - **Desvios relativos:** as médias por grupo ficam perto de zero em todos (de −0,081 a +0,012) e não distinguem os perfis, o que é coerente com terem ficado fora da entrada.
-# - **Projeção:** no plano CP1 × CP2, os grupos ocupam regiões diferentes, mas se tocam nas fronteiras, como a silhueta indicava.
+# - O que separa os grupos (η²): a atividade é o atributo mais explicado pelos grupos (0,548), seguida de Adventure (0,540), Drama (0,513), Action (0,476) e Comedy (0,412). Horror (0,038) e os gêneros raros (0,074) quase não separam os grupos.
+# - Atividade: o V de Cramér entre grupo e quintil de atividade é 0,396. O grupo 4 reúne quem avalia muito (mediana de 318 avaliações, contra 46 a 64 nos demais); nos outros cinco, a diferença é de gosto ou de forma de dar notas.
+# - Desvios relativos: as médias por grupo ficam perto de zero em todos (de −0,081 a +0,012) e não distinguem os perfis, o que é coerente com terem ficado fora da entrada.
+# - Projeção: no plano CP1 × CP2, os grupos ocupam regiões diferentes, mas se tocam nas fronteiras, como a silhueta indicava.
 #
 # **Limitação:** um grupo é definido pela atividade, e não pelo gosto. Isso foi aceito ao incluir a atividade no vetor revisado, mas deve ser lembrado ao comparar os grupos em P2: quem está no grupo 4 tem muito mais filmes por transação.
 #
 # **Consequência:** os seis grupos têm perfis interpretáveis, cinco de gosto ou de forma de dar notas e um de atividade, e todos têm tamanho para P2.
+
+# %% [markdown]
+# #### Validação externa e filmes característicos de cada grupo
+#
+# Dois testes de que os grupos descrevem algo além dos atributos que os formaram:
+#
+# - Atributos que não entraram na formação: fração de notas de meio ponto, ano da primeira avaliação e período de atividade (log10 de 1 + dias entre a primeira e a última avaliação). Se os grupos diferem nesses atributos, eles capturam comportamento que a entrada não continha. O teste de Kruskal-Wallis compara os 6 grupos, e o tamanho de efeito é ε² = (H − k + 1) / (n − k): abaixo de 0,01 desprezível; de 0,01 a 0,06 pequeno; de 0,06 a 0,14 médio; 0,14 ou mais grande. (Um teste nos atributos de entrada seria circular: os grupos foram feitos para diferir neles.)
+# - Filmes característicos: entre os filmes com avaliação positiva (nota ≥ 4,0) de pelo menos 5% dos usuários do grupo, os 5 com maior lift do grupo: a fração do grupo que gostou do filme dividida pela fração de todos os usuários que gostaram. Esses filmes ajudam a nomear os perfis e antecipam as regras por grupo da P2.
+
+# %%
+# [4.5-b] Validação externa (atributos fora da entrada) e filmes característicos de cada grupo
+grupo_spark = spark.createDataFrame(pd.DataFrame({"userId": perfil_rev_pd["userId"].astype(int),
+                                                  "grupo_p1": grupo_p1.astype(int)}))
+externos = (ratings_clean.groupBy("userId").agg(
+        F.avg(((F.col("rating") * 2) % 2 == 1).cast("double")).alias("frac_meio_ponto"),
+        F.year(F.min("rating_datetime")).alias("ano_primeira_avaliacao"),
+        F.log10(1 + (F.max("timestamp") - F.min("timestamp")) / 86400).alias("log_dias_atividade"))
+    .toPandas().set_index("userId").reindex(perfil_rev_pd["userId"].to_numpy()))
+assert externos.notna().all().all()
+linhas_ext = []
+for atributo in externos.columns:
+    amostras_grupo = [externos[atributo].to_numpy()[grupo_p1 == g] for g in range(k_estrela)]
+    h_kw, p_kw = stats.kruskal(*amostras_grupo)
+    epsilon2 = (h_kw - k_estrela + 1) / (len(grupo_p1) - k_estrela)
+    linhas_ext.append((atributo, *[float(np.median(a)) for a in amostras_grupo], h_kw, p_kw, epsilon2))
+tabela_ext = pd.DataFrame(linhas_ext, columns=["atributo"] + [f"mediana grupo {g}" for g in range(k_estrela)] + ["H", "p", "ε²"])
+print("Atributos que não entraram na formação dos grupos: mediana por grupo, Kruskal-Wallis e ε²")
+print(tabela_ext.round(4).to_string(index=False))
+for atributo, entrada in [("ano_primeira_avaliacao", "ano_medio_lancamento"), ("log_dias_atividade", "atividade_log")]:
+    rho = stats.spearmanr(externos[atributo].to_numpy(), perfil_rev_pd[entrada].to_numpy()).statistic
+    print(f"{atributo} × {entrada} (atributo da entrada): Spearman {rho:.3f}")
+
+positivas_grupo = (ratings_clean.filter(F.col("rating") >= 4.0).join(F.broadcast(grupo_spark), "userId")
+                   .groupBy("grupo_p1", "movieId").count().toPandas())
+usuarios_grupo = pd.Series(np.bincount(grupo_p1, minlength=k_estrela))
+positivas_total = positivas_grupo.groupby("movieId")["count"].sum()
+positivas_grupo["sup_grupo"] = positivas_grupo["count"] / positivas_grupo["grupo_p1"].map(usuarios_grupo)
+positivas_grupo["sup_global"] = positivas_grupo["movieId"].map(positivas_total) / len(grupo_p1)
+positivas_grupo["lift"] = positivas_grupo["sup_grupo"] / positivas_grupo["sup_global"]
+titulos = movies_clean.select("movieId", "title").toPandas().set_index("movieId")["title"]
+print("\nFilmes característicos (avaliação positiva de pelo menos 5% do grupo; maior lift do grupo):")
+for g in range(k_estrela):
+    top = (positivas_grupo[(positivas_grupo["grupo_p1"] == g) & (positivas_grupo["sup_grupo"] >= 0.05)]
+           .sort_values(["lift", "movieId"], ascending=[False, True]).head(5))
+    print(f"  grupo {g}: " + "; ".join(f"{titulos[m]} (lift {l:.2f}; {100 * s:.1f}% do grupo, {100 * sg:.1f}% de todos)"
+                                      for m, l, s, sg in zip(top["movieId"], top["lift"], top["sup_grupo"], top["sup_global"])))
+
+# %% [markdown]
+# **Leitura dos resultados.**
+#
+# - Os grupos diferem nos três atributos que não entraram na formação. Pelas faixas fixadas, o efeito é médio no ano da primeira avaliação (ε² = 0,093) e na fração de notas de meio ponto (0,061), e grande no período de atividade (0,238).
+# - O ano da primeira avaliação mostra gerações de usuários. A mediana é 2015 no grupo 5 (ação, aventura e ficção), mas 2002 e 2003 nos grupos 1 (drama) e 2 (comédia e romance). Como as notas de meio ponto só existem desde 2003 (1.6-b), a mediana da fração de meio ponto é 0 nesses dois grupos, contra 0,35 e 0,40 nos grupos 5 e 4.
+# - No grupo 4, a mediana do período de atividade é de cerca de 113 dias (log10 de 1 + dias = 2,06); nos outros grupos, menos de um dia.
+# - Os filmes característicos combinam com os perfis. No grupo 5, são filmes da Marvel de 2013 a 2017 (lift de 3,3 a 3,5), coerentes com a entrada recente. No grupo 1, dramas de autor dos anos 1990 (Secrets & Lies; A Liberdade é Azul e A Fraternidade é Vermelha, da trilogia das Cores). No grupo 2, comédias românticas dos anos 1990. No grupo 3, suspenses dos anos 1990 (Outbreak, Crimson Tide). No grupo 4, filmes pouco populares (lift de 3,6 a 3,8, com avaliação positiva de 1,4% a 1,8% de todos os usuários). No grupo 0, nenhum dos filmes com avaliação positiva de pelo menos 5% do grupo tem lift acima de 1 (o maior é 0,71): o grupo gosta de menos filmes que a média, como indica a nota média baixa (3,30).
+#
+# **Limitação:** dois dos três atributos acompanham atributos da entrada: o período de atividade acompanha o número de avaliações (Spearman 0,654), e o ano da primeira avaliação acompanha o ano médio de lançamento dos filmes avaliados (Spearman 0,551). A fração de meio ponto é o mais externo dos três, com efeito médio (ε² = 0,061). A época de entrada mistura gosto e catálogo disponível: quem chegou em 2015 viu os lançamentos de 2015.
+#
+# **Consequência:** os grupos diferem também em atributos que não entraram na formação, sobretudo na forma de dar notas (meio ponto). A diferença na época de entrada é real, mas em parte repete o ano médio dos filmes, que entrou na formação.
 
 # %% [markdown]
 # ### 4.6 Dimensionalidade dentro dos grupos
@@ -608,10 +763,56 @@ print(tabela_dentro.round(3).to_string(index=False))
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - **Dimensão de correlação:** dentro de cada grupo, D2 vai de 5,08 (grupo 3) a 5,28 (grupo 4), um pouco acima dos subconjuntos sorteados do mesmo tamanho (de 4,96 a 5,07). Todos ficam com ⌈D2⌉ = 6, como os sorteados. O D2 medido em 2.000 usuários fica abaixo do medido em 5.000 (6,41), porque a estimativa depende do tamanho da amostra; por isso a comparação é com sorteados do mesmo tamanho.
-# - **Concentração de distâncias:** a variância relativa cai de 0,339 nos sorteados para 0,314 a 0,329 dentro dos grupos: dentro de um grupo, as distâncias ficam mais parecidas entre si.
+# - Dimensão de correlação: dentro de cada grupo, D2 vai de 5,08 (grupo 3) a 5,28 (grupo 4), um pouco acima dos subconjuntos sorteados do mesmo tamanho (de 4,96 a 5,07). Todos ficam com ⌈D2⌉ = 6, como os sorteados. O D2 medido em 2.000 usuários fica abaixo do medido em 5.000 (6,41), porque a estimativa depende do tamanho da amostra; por isso a comparação é com sorteados do mesmo tamanho.
+# - Concentração de distâncias: a variância relativa cai de 0,339 nos sorteados para 0,314 a 0,329 dentro dos grupos: dentro de um grupo, as distâncias ficam mais parecidas entre si.
 #
 # **Consequência:** o agrupamento tira a variação entre perfis, que é a estrutura de escala grande, e deixa em cada grupo uma nuvem mais homogênea, sem dimensão menor. Os grupos não são subespaços mais simples, e sim partes do mesmo núcleo. Antes do agrupamento (3.5-c), os públicos de cada gênero também não pediam outro número de componentes; depois, os grupos também não.
+
+# %% [markdown]
+# #### Dimensionalidade local de cada usuário
+#
+# A 4.6 mede a dimensão dentro de cada grupo como um todo. Aqui a medida é local, de cada usuário: o estimador de máxima verossimilhança de Levina e Bickel com os k = 10 a 20 vizinhos mais próximos na entrada principal (média das 11 estimativas), calculado para os 162.541 usuários com a kd-tree da 3.9. O resultado é resumido por grupo da P1 e por gênero dominante (mediana, intervalo interquartil e n), e os grupos são comparados pelo Kruskal-Wallis com ε².
+
+# %%
+# [4.6-b] Dimensionalidade intrínseca local (MLE de Levina-Bickel) de cada usuário, por grupo e por gênero dominante
+K1_LID, K2_LID = 10, 20
+dist_lid = NearestNeighbors(n_neighbors=K2_LID + 1, algorithm="kd_tree").fit(X_p1_principal).kneighbors(X_p1_principal)[0][:, 1:]
+dist_lid = np.maximum(dist_lid, 1e-12)
+estimativas_lid = [(k - 1) / np.maximum(np.log(dist_lid[:, [k - 1]] / dist_lid[:, :k - 1]).sum(axis=1), 1e-12)
+                   for k in range(K1_LID, K2_LID + 1)]
+lid_usuario = np.mean(estimativas_lid, axis=0)
+del dist_lid
+perfil_rev_pd["lid_local"] = lid_usuario
+
+
+def resumo_lid(chave):
+    return (pd.DataFrame({"chave": chave, "lid": lid_usuario}).groupby("chave")["lid"]
+            .agg(n="size", mediana="median", q1=lambda s: s.quantile(.25), q3=lambda s: s.quantile(.75)))
+
+
+print(f"LID local (k = {K1_LID} a {K2_LID}) nos {len(lid_usuario):,} usuários: média {lid_usuario.mean():.2f}; "
+      f"DP {lid_usuario.std(ddof=1):.2f}; mediana {np.median(lid_usuario):.2f}")
+print("\nPor grupo da P1:")
+print(resumo_lid(grupo_p1).round(2).to_string())
+h_lid, p_lid = stats.kruskal(*[lid_usuario[grupo_p1 == g] for g in range(k_estrela)])
+print(f"Kruskal-Wallis entre os grupos: H = {h_lid:.1f}; p = {p_lid:.3g}; ε² = {(h_lid - k_estrela + 1) / (len(lid_usuario) - k_estrela):.4f}")
+print("\nPor gênero dominante (grupos do perfil com pelo menos 1.000 usuários):")
+por_genero = resumo_lid(perfil_rev_pd["genero_dominante"].to_numpy())
+print(por_genero[por_genero["n"] >= 1000].sort_values("mediana").round(2).to_string())
+
+fig, ax = plt.subplots(figsize=(10, 4.5))
+histograma_media_dp(ax, lid_usuario, "Dimensionalidade intrínseca local por usuário (MLE, k = 10 a 20)", cor="#397461",
+                    rotulo_x="LID local")
+plt.tight_layout()
+plt.show()
+
+# %% [markdown]
+# **Leitura dos resultados.**
+#
+# - Nos 162.541 usuários, a dimensão local tem média de 7,42 (DP 2,12) e mediana de 7,07. Como a entrada tem 7 componentes, 7 é o teto; os valores acima vêm do viés do estimador com poucos vizinhos. Em volta de cada usuário, os dados ocupam as 7 direções.
+# - Por grupo, as medianas vão de 6,97 (grupo 5) a 7,12 (grupo 0). O Kruskal-Wallis dá p < 0,001 por causa do tamanho da amostra, mas o efeito é desprezível (ε² = 0,0005). Por gênero dominante, as medianas vão de 6,83 (Adventure) a 7,10 (Drama).
+#
+# **Consequência:** a dimensão local é a mesma em todos os grupos. O agrupamento separa regiões do núcleo, mas a estrutura em volta de cada usuário é igual em todas elas, como a 4.6 já mostrava para cada grupo inteiro.
 
 # %% [markdown]
 # ### 4.7 Resultado de P1 e entrada de P2
@@ -624,10 +825,26 @@ print(tabela_dentro.round(3).to_string(index=False))
 #
 # **Resultados desta execução:**
 #
-# - **k-médias:** 6 grupos, escolhidos pela regra fixada antes (maior ganho de silhueta sobre uma nuvem normal com a mesma covariância, entre os k estáveis e com grupos de pelo menos 2%). Silhueta de 0,167, contra 0,127 na maior réplica da nuvem normal; estabilidade de 0,961 entre metades dos usuários.
-# - **Hierárquico:** as ligações simples e média só separam usuários isolados, em boa parte atípicos; a completa divide o núcleo, com silhueta menor (0,092 contra 0,166), e concorda em parte com o k-médias (Rand 0,793; Jaccard 0,309; ARI 0,345).
-# - **Robustez:** a partição quase não muda sem os atípicos (ARI 0,985) nem com os desvios relativos (ARI 0,914); com o vetor base, os grupos são outros (ARI 0,306).
-# - **Grupos:** notas variadas e baixas (13,6%), drama (14,5%), comédia e romance (13,0%), suspense e crime (22,4%), muito ativos e ecléticos (21,6%) e ação, aventura e ficção (14,9%).
-# - **Dimensão dentro dos grupos:** a mesma dos sorteados (⌈D2⌉ = 6), com distâncias um pouco mais concentradas.
+# - k-médias: 6 grupos, escolhidos pela regra fixada antes (maior ganho de silhueta sobre uma nuvem normal com a mesma covariância, entre os k estáveis e com grupos de pelo menos 2%). Silhueta de 0,167, contra 0,127 na maior réplica da nuvem normal; estabilidade de 0,961 entre metades dos usuários.
+# - Hierárquico: as ligações simples e média só separam usuários isolados, em boa parte atípicos; a completa divide o núcleo, com silhueta menor (0,092 contra 0,166), e concorda em parte com o k-médias (Rand 0,793; Jaccard 0,309; ARI 0,345).
+# - Robustez: a partição quase não muda sem os atípicos (ARI 0,985) nem com os desvios relativos (ARI 0,914); com o vetor base, os grupos são outros (ARI 0,306).
+# - Grupos: notas variadas e baixas (13,6%), drama (14,5%), comédia e romance (13,0%), suspense e crime (22,4%), muito ativos e ecléticos (21,6%) e ação, aventura e ficção (14,9%).
+# - Dimensão dentro dos grupos: a mesma dos sorteados (⌈D2⌉ = 6), com distâncias um pouco mais concentradas; a dimensão local de cada usuário também não muda entre os grupos (ε² = 0,0005).
+# - Teste de Monte Carlo: p = 0,01 contra a nuvem normal e contra pontos uniformes (99 réplicas de cada).
+# - DBSCAN: um grupo só, com 2,6% de ruído; não há regiões vazias entre os perfis.
+# - Validação externa: os grupos diferem em atributos que não entraram na formação; parte dos perfis é a época em que o usuário entrou na plataforma (grupo 5 em 2015; grupos 1 e 2 em 2002 e 2003).
 #
-# **Consequência para P2:** cada grupo tem de 21.190 a 36.455 usuários, todos acima do mínimo de 2%, e P2 minera as regras dentro de cada grupo e na população geral, para comparar. Como a separação entre os grupos é fraca, diferenças entre as regras de dois grupos devem ser lidas como diferenças de ênfase, e não de populações separadas. O grupo 4 tem muito mais avaliações por usuário, o que aumenta o número de itens por transação e deve ser considerado ao escolher o suporte mínimo de cada grupo.
+# **Consequência para P2:** cada grupo tem de 21.190 a 36.455 usuários, todos acima do mínimo de 2%, e P2 minera as regras dentro de cada grupo e na população geral, para comparar. Como a separação entre os grupos é fraca, diferenças entre as regras de dois grupos devem ser lidas como diferenças de ênfase, e não de populações separadas. O grupo 4 tem muito mais avaliações por usuário; com o mesmo suporte relativo de 2%, ele gera muito mais filmes e pares frequentes que os outros (5.4).
+
+# %%
+# [4.7] Carga: perfil por usuário com o grupo de P1, gravado em Parquet e relido com conferência
+colunas_carga = ["userId", "grupo_p1", "n_avaliacoes", "nota_media"] + sem_dprel + ["genero_dominante", "atipico_rev_sem_dp", "lid_local"]
+perfil_carga = perfil_rev_pd[colunas_carga].copy()
+perfil_carga["atipico_rev_sem_dp"] = perfil_carga["atipico_rev_sem_dp"].astype(bool)
+spark.createDataFrame(perfil_carga).write.mode("overwrite").parquet(str(PASTA_CARGA / "perfil_usuarios"))
+perfil_relido = spark.read.parquet(str(PASTA_CARGA / "perfil_usuarios"))
+assert perfil_relido.count() == len(perfil_carga)
+contagem_grupos = perfil_relido.groupBy("grupo_p1").count().toPandas().set_index("grupo_p1")["count"].sort_index()
+assert (contagem_grupos.to_numpy() == np.bincount(grupo_p1)).all()
+print(f"Carga em {PASTA_CARGA}/perfil_usuarios (Parquet): {perfil_relido.count():,} usuários, {len(colunas_carga)} colunas; "
+      "usuários por grupo conferidos na releitura:", contagem_grupos.to_dict())

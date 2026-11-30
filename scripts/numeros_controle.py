@@ -50,6 +50,14 @@ CONTROLES = [
     ("k* da P1 (regra fixada)", r"k\* pela regra fixada: (\d+)"),
     ("silhueta da partição final", r"Silhueta da partição final \(k = \d+\): ([\d.]+)"),
     ("ARI k-médias × hierárquico (média)", r"ARI k-médias × hierárquico \(ligação média, corte no k\*\): ([-\d.]+)"),
+    ("p de Monte Carlo contra a nuvem normal", r"p contra a nuvem normal: ([\d.]+)"),
+    ("pares frequentes da população (P2)", r"Autojunção em Spark SQL sobre Baskets1: ([\d,]+) pares frequentes"),
+    ("confiança mínima da P2", r"Confiança mínima (?:pela regra fixada|usada \(desvio da regra fixada\)): ([\d.]+)"),
+    ("precisão@10 do método D", r"D: regras do grupo\s+([\d.]+)"),
+    ("precisão@10 do método C", r"C: regras da população\s+([\d.]+)"),
+    ("decisão D × C", r"D × C(?:\s+\S+){5}\s+(\S+)"),
+    ("decisão D × B", r"D × B(?:\s+\S+){5}\s+(\S+)"),
+    ("ε² do ano da primeira avaliação", r"ano_primeira_avaliacao(?:\s+\S+){8}\s+(\S+)"),
 ]
 
 

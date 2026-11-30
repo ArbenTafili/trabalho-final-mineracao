@@ -3,16 +3,16 @@
 #
 # A transformação prepara a representação que P1 usará:
 #
-# - **3.1** — construção do perfil por usuário: as avaliações são convertidas em proporções, e o desvio-padrão da nota é medido em cada gênero;
-# - **3.2** — seleção de características;
-# - **3.3** — normalização;
-# - **3.4** — transformação de características por PCA e escolha de d′ por quatro critérios;
-# - **3.5** — efeito da dimensionalidade sobre as distâncias e dimensionalidade intrínseca, global e no público de cada gênero;
-# - **3.6** — visualização do espaço transformado;
-# - **3.7** — preparação para o agrupamento: valores atípicos e tendência de agrupamento;
-# - **3.8** — vetor revisado: atributos derivados, proporções fracionárias e limite de gêneros;
-# - **3.9** — solução indexada para buscas por similaridade;
-# - **3.10** — resultado da transformação e entrada de P1.
+# - 3.1: construção do perfil por usuário: as avaliações são convertidas em proporções, e o desvio-padrão da nota é medido em cada gênero;
+# - 3.2: seleção de características;
+# - 3.3: normalização;
+# - 3.4: transformação de características por PCA e escolha de d′ por quatro critérios;
+# - 3.5: efeito da dimensionalidade sobre as distâncias e dimensionalidade intrínseca, global e no público de cada gênero;
+# - 3.6: visualização do espaço transformado;
+# - 3.7: preparação para o agrupamento: valores atípicos e tendência de agrupamento;
+# - 3.8: vetor revisado: atributos derivados, proporções fracionárias e limite de gêneros;
+# - 3.9: solução indexada para buscas por similaridade;
+# - 3.10: resultado da transformação e entrada de P1.
 #
 # Todas as células usam os dados tratados da Seção 2.
 #
@@ -110,20 +110,20 @@ print(resumo_perfil.round(4).to_string())
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - **Volume:** o número de avaliações por usuário tem assimetria de 16,3 (média 153,8, mediana 71); a participação no total herda a mesma forma.
-# - **Nota:** a nota média tem assimetria −0,56 (média 3,68); o DP da nota é zero para 0,15% dos usuários, que deram sempre a mesma nota.
-# - **Gêneros comuns** (Drama, Comedy, Action, Thriller): distribuições próximas de simétricas, com menos de 0,4% de zeros.
-# - **Gêneros raros:** a maioria dos usuários tem proporção zero em Documentary (62,8%) e Film-Noir (58,3%), e uma parte grande, em Western (32,3%) e Musical (22,4%). A cauda dos poucos usuários que avaliam esses gêneros explica os valores z extremos de 3.3.
-# - **Desvio-padrão da nota por gênero (em verde):** a média vai de 0,63 (Film-Noir) a 0,93 (Comedy), sempre abaixo ou igual ao desvio geral médio (0,93). Isso é esperado, e não um comportamento: o desvio dentro de uma parte das notas tende a ser menor que o do conjunto, o desvio calculado com poucas notas tende a sair menor, e cada gênero só conta quem tem 2 ou mais avaliações nele. Os valores zero, de quem deu a mesma nota a todos os filmes do gênero, chegam a 6,6% de todos os usuários em Animation e 6,3% em War e Musical; entre os que têm o desvio, a fração é maior nos gêneros raros (13,8% em Film-Noir e 13,3% em Documentary, contra 9,1% em Animation). A distribuição é assimétrica à direita (assimetria de 0,42 a 1,25).
+# - Volume: o número de avaliações por usuário tem assimetria de 16,3 (média 153,8, mediana 71); a participação no total herda a mesma forma.
+# - Nota: a nota média tem assimetria −0,56 (média 3,68); o DP da nota é zero para 0,15% dos usuários, que deram sempre a mesma nota.
+# - Gêneros comuns (Drama, Comedy, Action, Thriller): distribuições próximas de simétricas, com menos de 0,4% de zeros.
+# - Gêneros raros: a maioria dos usuários tem proporção zero em Documentary (62,8%) e Film-Noir (58,3%), e uma parte grande, em Western (32,3%) e Musical (22,4%). A cauda dos poucos usuários que avaliam esses gêneros explica os valores z extremos de 3.3.
+# - Desvio-padrão da nota por gênero (em verde): a média vai de 0,63 (Film-Noir) a 0,93 (Comedy), sempre abaixo ou igual ao desvio geral médio (0,93). Isso é esperado, e não um comportamento: o desvio dentro de uma parte das notas tende a ser menor que o do conjunto, o desvio calculado com poucas notas tende a sair menor, e cada gênero só conta quem tem 2 ou mais avaliações nele. Os valores zero, de quem deu a mesma nota a todos os filmes do gênero, chegam a 6,6% de todos os usuários em Animation e 6,3% em War e Musical; entre os que têm o desvio, a fração é maior nos gêneros raros (13,8% em Film-Noir e 13,3% em Documentary, contra 9,1% em Animation). A distribuição é assimétrica à direita (assimetria de 0,42 a 1,25).
 #
 # **Consequência:** os gêneros raros pedem tratamento próprio. O vetor revisado (3.8) os agrupa, e a atividade entra em escala logarítmica. O desvio por gênero falta para muitos usuários nos gêneros raros e é instável com poucas avaliações; por isso entra no vetor revisado numa forma relativa e definida para todos (3.8).
 
 # %% [markdown]
 # ### 3.2 Seleção de características
 #
-# O trabalho usa a abordagem de **filtro**, porque ela independe do método de aprendizado. *Wrappers* e *embedded* dependem de um algoritmo e acrescentariam um segundo viés.
+# O trabalho usa a abordagem de filtro, porque ela independe do método de aprendizado. *Wrappers* e *embedded* dependem de um algoritmo e acrescentariam um segundo viés.
 #
-# O CFS procura atributos correlacionados com a classe e pouco correlacionados entre si. Sem classe, só a segunda parte se aplica: os pares são ordenados pelo valor absoluto da correlação, em ordem decrescente. Fisher e ReliefF exigem classes. Depois de P1, eles podem usar os grupos encontrados como classe, mas para **descrever** quais atributos separam os grupos, não para escolher a entrada.
+# O CFS procura atributos correlacionados com a classe e pouco correlacionados entre si. Sem classe, só a segunda parte se aplica: os pares são ordenados pelo valor absoluto da correlação, em ordem decrescente. Fisher e ReliefF exigem classes. Depois de P1, eles podem usar os grupos encontrados como classe, mas para descrever quais atributos separam os grupos, não para escolher a entrada.
 #
 # **Critério registrado:** |Pearson| e |Spearman| ≥ 0,8 indicam redundância forte. O limiar é uma escolha explícita do projeto. Dois atributos têm decisão própria, registrada no código: `prop_positivas`, que repete a nota média e depende do limiar de nota positiva (4,0), e `prop_avaliacoes_total`, que mede atividade, e não gosto. A atividade entra no vetor revisado em escala logarítmica (3.8). No z-score, a assimetria de `prop_avaliacoes_total` dominaria a distância (3.3); em min-max, ao contrário, ela quase não pesaria. Nos demais pares redundantes, a regra é automática: sai o atributo com maior |Pearson| médio com os demais, porque é o que mais repete o resto do perfil.
 #
@@ -185,8 +185,8 @@ plt.show()
 #
 # A escala muda o peso de cada atributo na distância e no erro do PCA. Duas opções são comparadas:
 #
-# - **Padronização z-score:** subtrai a média e divide pelo desvio-padrão. Todos os atributos passam a ter a mesma variância, então gêneros raros com pouca variação são ampliados.
-# - **Re-escala min-max:** leva cada atributo para [0, 1] e preserva diferenças de variância entre atributos.
+# - Padronização z-score: subtrai a média e divide pelo desvio-padrão. Todos os atributos passam a ter a mesma variância, então gêneros raros com pouca variação são ampliados.
+# - Re-escala min-max: leva cada atributo para [0, 1] e preserva diferenças de variância entre atributos.
 #
 # A coluna `peso_var` mostra a variância do atributo dividida pela soma das variâncias. Ela indica a participação média do atributo na distância euclidiana ao quadrado entre dois usuários.
 #
@@ -226,14 +226,14 @@ print("Usuários com |z| > 10 por atributo:", extremos[extremos > 0].to_dict())
 # %% [markdown]
 # ### 3.4 PCA e escolha de d′
 #
-# O PCA é aplicado à matriz min-max. Cada atributo é centralizado na média, e os componentes são os autovetores da matriz de covariância, ordenados pelos autovalores. Os autovalores **em escala** (cada um dividido pela soma de todos) dizem que fração da variância total cada componente guarda e somam 1.
+# O PCA é aplicado à matriz min-max. Cada atributo é centralizado na média, e os componentes são os autovetores da matriz de covariância, ordenados pelos autovalores. Os autovalores em escala (cada um dividido pela soma de todos) dizem que fração da variância total cada componente guarda e somam 1.
 #
 # O número de componentes d′ é escolhido por quatro critérios, de três tipos:
 #
-# - **gráfico:** scree plot com a variância acumulada; d′ é o menor número de componentes que soma 80% da variância (limiar registrado);
-# - **estatístico, broken-stick:** compara cada autovalor em escala com o esperado se a variância fosse repartida ao acaso (distribuição broken-stick) e retém os componentes iniciais que ficam acima da curva. Se autovalores do fim também ficarem acima, isso é registrado à parte: no fim, a curva tende a zero mais depressa que os autovalores de atributos fracos e quase independentes, e esses cruzamentos não indicam estrutura. A regra de reter até o último autovalor acima da curva só difere desta quando o fim cruza a curva, e o resultado das duas é impresso;
-# - **estatístico, Kaiser-Guttman:** retém os autovalores maiores ou iguais à média dos autovalores, que é o limiar unitário em escala;
-# - **dimensão intrínseca:** estimada pela distribuição das distâncias entre usuários, sem depender dos eixos do PCA. A dimensão de correlação (fractal) D2 é a inclinação de log C(r) × log r, em que C(r) é a fração dos pares de usuários a uma distância de até r. O ρ-score é μ² / (2σ²), com μ e σ a média e o desvio-padrão das distâncias. Em cada estimador, d′ = ⌈D⌉.
+# - gráfico: scree plot com a variância acumulada; d′ é o menor número de componentes que soma 80% da variância (limiar registrado);
+# - estatístico, broken-stick: compara cada autovalor em escala com o esperado se a variância fosse repartida ao acaso (distribuição broken-stick) e retém os componentes iniciais que ficam acima da curva. Se autovalores do fim também ficarem acima, isso é registrado à parte: no fim, a curva tende a zero mais depressa que os autovalores de atributos fracos e quase independentes, e esses cruzamentos não indicam estrutura. A regra de reter até o último autovalor acima da curva só difere desta quando o fim cruza a curva, e o resultado das duas é impresso;
+# - estatístico, Kaiser-Guttman: retém os autovalores maiores ou iguais à média dos autovalores, que é o limiar unitário em escala;
+# - dimensão intrínseca: estimada pela distribuição das distâncias entre usuários, sem depender dos eixos do PCA. A dimensão de correlação (fractal) D2 é a inclinação de log C(r) × log r, em que C(r) é a fração dos pares de usuários a uma distância de até r. O ρ-score é μ² / (2σ²), com μ e σ a média e o desvio-padrão das distâncias. Em cada estimador, d′ = ⌈D⌉.
 #
 # **Regra fixada antes da execução:** o PCA principal usa d′ = ⌈D2⌉, porque a dimensão intrínseca mede a estrutura dos dados, e não só a variância dos eixos. O broken-stick, o mais compacto, é a alternativa nas seções seguintes. Os quatro critérios são comparados nas distâncias (3.5), e a escolha final entre os espaços é de P1.
 
@@ -386,8 +386,8 @@ print(f"Alternativa compacta (broken-stick): {X_p1_pca_bs.shape}; variância ret
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - **Autovalores:** os três primeiros componentes guardam 33,36%, 20,70% e 10,85% da variância (64,91% juntos), e só eles ficam acima da curva broken-stick, o terceiro por pouco (10,85% contra 10,78%). Do 4º em diante, todos ficam abaixo, inclusive no fim: com min-max e covariância, os últimos autovalores não voltam a cruzar a curva.
-# - **d′ de cada critério:**
+# - Autovalores: os três primeiros componentes guardam 33,36%, 20,70% e 10,85% da variância (64,91% juntos), e só eles ficam acima da curva broken-stick, o terceiro por pouco (10,85% contra 10,78%). Do 4º em diante, todos ficam abaixo, inclusive no fim: com min-max e covariância, os últimos autovalores não voltam a cruzar a curva.
+# - d′ de cada critério:
 #
 #   | Critério | d′ | variância retida |
 #   |---|---:|---:|
@@ -398,8 +398,8 @@ print(f"Alternativa compacta (broken-stick): {X_p1_pca_bs.shape}; variância ret
 #   | dimensão intrínseca: D2 = 6,17 | 7 | 85,73% |
 #
 #   No Kaiser-Guttman, o 4º autovalor vale 1,43 vez a média, e o 5º, 0,97. O ρ-score varia de 3,87 a 4,14 entre as 5 amostras; a mediana (3,95) dá 4, mas uma amostra isolada poderia dar 5.
-# - **Sensibilidade de D2:** a semente da amostra muda D2 em no máximo 0,08. A faixa de raios do ajuste muda mais: 6,9 com raios menores (quantis de 0,032% a 10%) e 5,5 com raios maiores (0,32% a 32%), ou seja, ⌈D2⌉ entre 6 e 7. Em raios pequenos, o ruído acrescenta dimensões; em raios grandes, o limite do domínio [0, 1] as reduz. A faixa registrada fica no meio. No gráfico, os pontos de log C(r) × log r formam uma curva suave, mais inclinada nos raios pequenos e menos nos grandes; por isso D2 depende da faixa, como mostra a tabela de sensibilidade.
-# - **Componentes do PCA principal (7):**
+# - Sensibilidade de D2: a semente da amostra muda D2 em no máximo 0,08. A faixa de raios do ajuste muda mais: 6,9 com raios menores (quantis de 0,032% a 10%) e 5,5 com raios maiores (0,32% a 32%), ou seja, ⌈D2⌉ entre 6 e 7. Em raios pequenos, o ruído acrescenta dimensões; em raios grandes, o limite do domínio [0, 1] as reduz. A faixa registrada fica no meio. No gráfico, os pontos de log C(r) × log r formam uma curva suave, mais inclinada nos raios pequenos e menos nos grandes; por isso D2 depende da faixa, como mostra a tabela de sensibilidade.
+# - Componentes do PCA principal (7):
 #   - CP1 (33,4%): Action, Adventure e Sci-Fi contra Drama;
 #   - CP2 (20,7%): Comedy contra Drama, Thriller e Crime;
 #   - CP3 (10,8%): desvio-padrão da nota contra nota média, ou seja, quem varia mais as notas contra quem dá notas altas;
@@ -415,8 +415,8 @@ print(f"Alternativa compacta (broken-stick): {X_p1_pca_bs.shape}; variância ret
 #
 # Em alta dimensionalidade, as distâncias tendem a se concentrar: a menor e a maior ficam proporcionalmente próximas, o que prejudica métodos baseados em distância. Como P1 usará distâncias entre usuários, a célula mede a distribuição de pares de distância em uma amostra fixa de 2.000 usuários, na matriz min-max e no PCA com o d′ de cada critério de 3.4 (critérios que dão o mesmo d′ dividem o espaço). As medidas usadas são:
 #
-# - **Contraste relativo** = (máx − mín) / mín;
-# - **Variância relativa** = desvio-padrão / média das distâncias.
+# - Contraste relativo = (máx − mín) / mín;
+# - Variância relativa = desvio-padrão / média das distâncias.
 #
 # Valores menores indicam mais concentração.
 
@@ -475,8 +475,8 @@ plt.show()
 # | PCA: 80% da variância | 6 | 73,95 | 0,4065 |
 # | PCA: dimensão intrínseca D2 | 7 | 72,23 | 0,3905 |
 #
-# - **Ordem:** quanto menos componentes, menos concentradas as distâncias: a variância relativa sobe de 0,355 no min-max para 0,475 com 3 componentes. No gráfico, a curva do min-max (laranja) é a mais estreita em torno da média, e as curvas do PCA se alargam à medida que d′ diminui.
-# - **Contraste relativo:** depende só do par mais próximo e do mais distante. Com 3 componentes, o par mais próximo fica quase idêntico (distância 0,0026), e o contraste chega a 651; por isso a variância relativa, que usa todos os pares, é a medida principal.
+# - Ordem: quanto menos componentes, menos concentradas as distâncias: a variância relativa sobe de 0,355 no min-max para 0,475 com 3 componentes. No gráfico, a curva do min-max (laranja) é a mais estreita em torno da média, e as curvas do PCA se alargam à medida que d′ diminui.
+# - Contraste relativo: depende só do par mais próximo e do mais distante. Com 3 componentes, o par mais próximo fica quase idêntico (distância 0,0026), e o contraste chega a 651; por isso a variância relativa, que usa todos os pares, é a medida principal.
 #
 # **Consequência:** cada critério troca nitidez das distâncias por informação. O PCA do broken-stick separa melhor perto de longe, mas descarta 35% da variância; o PCA principal (7 componentes) guarda 85,73% e concentra um pouco menos as distâncias que o min-max.
 
@@ -515,8 +515,8 @@ print(tabela_id.round(2).to_string(index=False))
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - **Min-max (19 atributos):** D2 = 6,17, ρ-score = 3,95 e MLE = 11,94 (de 11,41 a 12,70, conforme k). Os três medem em escalas diferentes: o ρ-score usa a dispersão de todas as distâncias, D2 os raios pequenos e médios, e o MLE os 10 a 20 vizinhos mais próximos, onde a variação fina entre usuários acrescenta dimensões. Todos ficam bem abaixo dos 19 atributos.
-# - **Espaços PCA:** as estimativas caem com d′. No PCA principal (7), D2 = 4,89 e MLE = 7,23; no do broken-stick (3), D2 = 2,83 e MLE = 3,30. O PCA com 7 componentes guarda a maior parte da estrutura de escala média, mas a estrutura fina medida pelo MLE cai de 11,9 para 7,2: parte da variação local fica nos componentes descartados.
+# - Min-max (19 atributos): D2 = 6,17, ρ-score = 3,95 e MLE = 11,94 (de 11,41 a 12,70, conforme k). Os três medem em escalas diferentes: o ρ-score usa a dispersão de todas as distâncias, D2 os raios pequenos e médios, e o MLE os 10 a 20 vizinhos mais próximos, onde a variação fina entre usuários acrescenta dimensões. Todos ficam bem abaixo dos 19 atributos.
+# - Espaços PCA: as estimativas caem com d′. No PCA principal (7), D2 = 4,89 e MLE = 7,23; no do broken-stick (3), D2 = 2,83 e MLE = 3,30. O PCA com 7 componentes guarda a maior parte da estrutura de escala média, mas a estrutura fina medida pelo MLE cai de 11,9 para 7,2: parte da variação local fica nos componentes descartados.
 #
 # **Consequência:** a dimensão intrínseca global confirma que os dados não cabem em 2 ou 3 dimensões. O PCA principal tem ⌈D2⌉ = 7 componentes por construção, mas, medida dentro dele, a dimensão de correlação cai de 6,17 para 4,89 e o MLE de 11,94 para 7,23: ele guarda a estrutura de escala média, não toda. A regra dá o número mínimo de componentes que a dimensão intrínseca pede, e não um número que a preserve inteira.
 
@@ -525,11 +525,11 @@ print(tabela_id.round(2).to_string(index=False))
 #
 # A dimensionalidade intrínseca global resume todos os usuários. A local pergunta se o público de um gênero precisa de mais ou menos componentes que o conjunto. O desenho evita três armadilhas:
 #
-# - **definição do público:** os 10% de usuários com maior proporção de avaliações no gênero. Assim, todo público tem o mesmo tamanho, e um usuário pode estar em mais de um. O gênero dominante não serve, porque deixa Drama com mais da metade dos usuários e gêneros pequenos com poucas dezenas;
-# - **tamanho e atividade:** as estimativas dependem do número de pontos e da atividade (quem avalia pouco tem proporções mais ruidosas). Cada estimativa usa 2.000 usuários do público, um quinto em cada quintil de atividade da população, repetida em 5 amostras;
-# - **efeito de qualquer seleção:** escolher os 10% mais altos num atributo já muda a dimensão. Duas referências medem isso: usuários sorteados entre todos e um placebo, os 10% de maior nota média, que não tem relação com gênero.
+# - definição do público: os 10% de usuários com maior proporção de avaliações no gênero. Assim, todo público tem o mesmo tamanho, e um usuário pode estar em mais de um. O gênero dominante não serve, porque deixa Drama com mais da metade dos usuários e gêneros pequenos com poucas dezenas;
+# - tamanho e atividade: as estimativas dependem do número de pontos e da atividade (quem avalia pouco tem proporções mais ruidosas). Cada estimativa usa 2.000 usuários do público, um quinto em cada quintil de atividade da população, repetida em 5 amostras;
+# - efeito de qualquer seleção: escolher os 10% mais altos num atributo já muda a dimensão. Duas referências medem isso: usuários sorteados entre todos e um placebo, os 10% de maior nota média, que não tem relação com gênero.
 #
-# A régua é a mesma para todos: a matriz min-max global de 3.3. Em cada amostra: D2, MLE, d′ = ⌈D2⌉ e a fração da variância no primeiro componente de um PCA feito dentro da amostra. **Regra fixada antes:** um gênero só precisa de outro número de componentes se a faixa do seu ⌈D2⌉ entre as amostras não se sobrepõe à dos usuários sorteados e a diferença de D2 para os sorteados passa da do placebo.
+# A régua é a mesma para todos: a matriz min-max global de 3.3. Em cada amostra: D2, MLE, d′ = ⌈D2⌉ e a fração da variância no primeiro componente de um PCA feito dentro da amostra. Regra fixada antes: um gênero só precisa de outro número de componentes se a faixa do seu ⌈D2⌉ entre as amostras não se sobrepõe à dos usuários sorteados e a diferença de D2 para os sorteados passa da do placebo.
 
 # %%
 # [3.5-c] Dimensionalidade intrínseca local: o público de cada gênero, com amostras pareadas por atividade
@@ -600,10 +600,10 @@ plt.show()
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - **Número de componentes:** o público de 17 dos 18 gêneros precisa de 7 componentes (d′ = ⌈D2⌉) nas 5 amostras, como os usuários sorteados. Western fica com 6 na mediana (de 6 a 7; D2 de 5,92 a 6,03), como o placebo, que fica com 6 nas 5 amostras. Pela regra fixada, **nenhum gênero precisa de outro número de componentes**: a faixa de Western se sobrepõe à dos sorteados, e a diferença de D2 dele (−0,23) é menor que a do placebo (−0,36).
-# - **Tamanho das diferenças:** D2 vai de 5,97 (Western) a 6,57 (Mystery), contra 6,20 nos usuários sorteados (6,12 a 6,27 entre as amostras); no gráfico, 16 dos 18 públicos ficam um pouco à direita dessa faixa, Film-Noir fica na borda (6,27) e Western, à esquerda. O placebo, os 10% de maior nota média, muda D2 em −0,36. As diferenças entre gêneros (de −0,23 a +0,37) têm o tamanho do efeito do placebo: escolher 10% dos usuários pela nota média muda D2 tanto quanto escolhê-los pelo gênero.
-# - **Forma:** a fração da variância no primeiro componente vai de 27,0% (Mystery), 27,4% (Sci-Fi) e 27,6% (Romance) a 35,0% (War), 35,7% (Drama) e 37,5% (Adventure), contra 34,0% nos sorteados. Com a mesma régua usada em D2, o placebo muda essa fração em +5,2 pontos (39,2%). Só Mystery, Sci-Fi, Romance, Documentary e Horror se afastam dos sorteados mais que isso (de −5,7 a −7,0 pontos), todos no sentido de uma variação espalhada por mais direções; Adventure (+3,5), Drama (+1,7) e War (+1,0) ficam dentro do efeito do placebo. Essa coluna é a mediana das 5 amostras.
-# - **Atividade:** a mediana de avaliações vai de 38 (Thriller) a 79 (Horror). O pareamento por quintil de atividade evita que essa diferença apareça como diferença de dimensão.
+# - Número de componentes: o público de 17 dos 18 gêneros precisa de 7 componentes (d′ = ⌈D2⌉) nas 5 amostras, como os usuários sorteados. Western fica com 6 na mediana (de 6 a 7; D2 de 5,92 a 6,03), como o placebo, que fica com 6 nas 5 amostras. Pela regra fixada, nenhum gênero precisa de outro número de componentes: a faixa de Western se sobrepõe à dos sorteados, e a diferença de D2 dele (−0,23) é menor que a do placebo (−0,36).
+# - Tamanho das diferenças: D2 vai de 5,97 (Western) a 6,57 (Mystery), contra 6,20 nos usuários sorteados (6,12 a 6,27 entre as amostras); no gráfico, 16 dos 18 públicos ficam um pouco à direita dessa faixa, Film-Noir fica na borda (6,27) e Western, à esquerda. O placebo, os 10% de maior nota média, muda D2 em −0,36. As diferenças entre gêneros (de −0,23 a +0,37) têm o tamanho do efeito do placebo: escolher 10% dos usuários pela nota média muda D2 tanto quanto escolhê-los pelo gênero.
+# - Forma: a fração da variância no primeiro componente vai de 27,0% (Mystery), 27,4% (Sci-Fi) e 27,6% (Romance) a 35,0% (War), 35,7% (Drama) e 37,5% (Adventure), contra 34,0% nos sorteados. Com a mesma régua usada em D2, o placebo muda essa fração em +5,2 pontos (39,2%). Só Mystery, Sci-Fi, Romance, Documentary e Horror se afastam dos sorteados mais que isso (de −5,7 a −7,0 pontos), todos no sentido de uma variação espalhada por mais direções; Adventure (+3,5), Drama (+1,7) e War (+1,0) ficam dentro do efeito do placebo. Essa coluna é a mediana das 5 amostras.
+# - Atividade: a mediana de avaliações vai de 38 (Thriller) a 79 (Horror). O pareamento por quintil de atividade evita que essa diferença apareça como diferença de dimensão.
 #
 # **Consequência:** para o número de componentes, a análise local confirma o d′ = 7 global: não é preciso um d′ por gênero. A forma separa só alguns públicos (Mystery, Sci-Fi, Romance, Documentary e Horror, com a variação mais espalhada); a caracterização dos gêneros vem, depois de P1, dos grupos. A análise usa a matriz min-max do vetor base, e o resultado não se transfere automaticamente para outra entrada. A versão "depois do agrupamento", com a dimensão dentro de cada grupo de P1 comparada com subconjuntos sorteados do mesmo tamanho, entra na validação de P1.
 
@@ -612,10 +612,10 @@ plt.show()
 #
 # Projeções 2D de uma amostra fixa de usuários:
 #
-# - **PCA:** os dois primeiros componentes;
-# - **MDS:** preserva as distâncias entre pares, calculado em 500 usuários por custo computacional;
-# - **t-SNE:** preserva vizinhanças locais, aplicado sobre o PCA principal e sobre a alternativa do broken-stick;
-# - **coordenadas paralelas:** os atributos do vetor base em min-max, em 100 usuários, para que as linhas possam ser seguidas.
+# - PCA: os dois primeiros componentes;
+# - MDS: preserva as distâncias entre pares, calculado em 500 usuários por custo computacional;
+# - t-SNE: preserva vizinhanças locais, aplicado sobre o PCA principal e sobre a alternativa do broken-stick;
+# - coordenadas paralelas: os atributos do vetor base em min-max, em 100 usuários, para que as linhas possam ser seguidas.
 #
 # Antes de P1 não há grupos. Por isso, a cor indica o grupo da nota média do usuário, só como referência visual.
 
@@ -666,9 +666,9 @@ plt.show()
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - **Projeções 2D:** PCA, MDS e t-SNE mostram uma nuvem contínua de usuários, sem grupos isolados. O t-SNE sobre o PCA do broken-stick (3 componentes) forma filamentos dentro da nuvem, efeito comum do t-SNE em poucas dimensões, mas também sem grupos separados.
-# - **Nota média:** a cor não organiza a estrutura principal. Nos dois t-SNE, as médias mais altas (amarelo) ficam mais na borda, e há manchas locais de médias perto de 3 no interior.
-# - **Coordenadas paralelas (100 usuários, min-max):** as linhas se separam sobretudo na nota média e nas proporções de Comedy, Drama e Thriller; nos gêneros raros (Documentary, Film-Noir, Western), quase todas ficam perto de 0. Os usuários de média alta (amarelo) começam no alto do primeiro eixo, mas se misturam aos demais nos eixos de gênero.
+# - Projeções 2D: PCA, MDS e t-SNE mostram uma nuvem contínua de usuários, sem grupos isolados. O t-SNE sobre o PCA do broken-stick (3 componentes) forma filamentos dentro da nuvem, efeito comum do t-SNE em poucas dimensões, mas também sem grupos separados.
+# - Nota média: a cor não organiza a estrutura principal. Nos dois t-SNE, as médias mais altas (amarelo) ficam mais na borda, e há manchas locais de médias perto de 3 no interior.
+# - Coordenadas paralelas (100 usuários, min-max): as linhas se separam sobretudo na nota média e nas proporções de Comedy, Drama e Thriller; nos gêneros raros (Documentary, Film-Noir, Western), quase todas ficam perto de 0. Os usuários de média alta (amarelo) começam no alto do primeiro eixo, mas se misturam aos demais nos eixos de gênero.
 #
 # **Consequência:** espera-se que um agrupamento produza regiões de um contínuo, definidas principalmente pela composição de gêneros, e não grupos naturalmente separados.
 
@@ -679,11 +679,11 @@ plt.show()
 #
 # **Valores atípicos.** O k-means e outros métodos baseados em médias são sensíveis a objetos muito afastados, que deslocam os centróides. Atípicos podem ser objetos legítimos, e não erros: aqui seriam usuários com gosto muito concentrado em poucos gêneros. Três critérios são calculados:
 #
-# - **(a) univariado:** |z| > 3 em cada atributo padronizado;
-# - **(b) multivariado:** distância de Mahalanobis ao centro no espaço PCA principal, comparada ao quantil 0,999 da χ² com d′ graus de liberdade (referência sob normalidade multivariada);
-# - **(c) vizinhança:** distância ao 10º vizinho mais próximo acima do percentil 99.
+# - (a) univariado: |z| > 3 em cada atributo padronizado;
+# - (b) multivariado: distância de Mahalanobis ao centro no espaço PCA principal, comparada ao quantil 0,999 da χ² com d′ graus de liberdade (referência sob normalidade multivariada);
+# - (c) vizinhança: distância ao 10º vizinho mais próximo acima do percentil 99.
 #
-# Um usuário é marcado como atípico quando está longe do centro (b) **e** isolado dos vizinhos (c). Quem está longe do centro, mas tem vizinhos próximos, pode formar um grupo de nicho e não é marcado. Nenhum usuário é removido: a marcação `atipico` permite comparar P1 com e sem esses usuários.
+# Um usuário é marcado como atípico quando está longe do centro (b) e isolado dos vizinhos (c). Quem está longe do centro, mas tem vizinhos próximos, pode formar um grupo de nicho e não é marcado. Nenhum usuário é removido: a marcação `atipico` permite comparar P1 com e sem esses usuários.
 
 # %%
 # [3.7-a] Valores atípicos no espaço do perfil: |z| por atributo, Mahalanobis e distância ao 10º vizinho
@@ -766,13 +766,13 @@ plt.show()
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - **(a) |z| > 3:** 28.962 usuários (17,82%) passam do limite em pelo menos um atributo. Nos dez atributos com mais casos, a fração vai de 1,19% a 1,86% (Animation, Sci-Fi, Horror, Musical e Fantasy lideram), bem acima dos 0,27% esperados numa normal. As proporções de gêneros raros são muito assimétricas: 12,0 em Documentary e 9,6 em Film-Noir. Com caudas tão longas, a regra univariada marca a cauda de cada atributo, não casos isolados, e não serve sozinha como critério.
-# - **(b) Mahalanobis:** no PCA principal (7 componentes), 3.899 usuários (2,40%) passam do quantil 0,999 da χ² com 7 graus de liberdade (24,32), cerca de 24 vezes os 163 esperados sob normalidade. A nuvem de usuários tem caudas mais pesadas que uma normal multivariada.
-# - **(c) Vizinhança:** o limite do percentil 99 (0,211) é 2,4 vezes a mediana da distância ao 10º vizinho (0,088).
-# - **Atípicos marcados:** 1.156 usuários (0,71%) estão longe do centro e isolados ao mesmo tempo. Outros 2.743 estão longe do centro, mas têm vizinhos próximos (possíveis nichos), e só 470 estão isolados perto do centro.
-# - **Quem são:** o atributo mais extremo é, em geral, um gênero de frequência média ou a nota: Horror (214 usuários), Animation (150), desvio-padrão da nota (145), Sci-Fi (125) e nota média (85). Eles avaliam menos filmes (mediana de 30 contra 71) e dão notas um pouco mais altas (mediana da média 3,78 contra 3,70). Com poucas avaliações, poucos filmes de um gênero bastam para gerar uma proporção extrema.
-# - **Efeito da escala:** no z-score (3.3), os gêneros raros têm os valores mais extremos (até 47,1 desvios-padrão em Documentary); no min-max, quase não pesam (de 0,25% a 0,38% da variância), e nenhum aparece entre os dez atributos mais extremos dos atípicos. Os atípicos são os usuários extremos em gêneros de peso médio e na forma de dar notas.
-# - **Gráfico:** no plano CP1 × CP2 os atípicos se espalham pela borda, mas também se sobrepõem ao centro, porque se afastam também nos componentes 3 a 7, que carregam a nota, Horror, Sci-Fi e Animation.
+# - (a) |z| > 3: 28.962 usuários (17,82%) passam do limite em pelo menos um atributo. Nos dez atributos com mais casos, a fração vai de 1,19% a 1,86% (Animation, Sci-Fi, Horror, Musical e Fantasy lideram), bem acima dos 0,27% esperados numa normal. As proporções de gêneros raros são muito assimétricas: 12,0 em Documentary e 9,6 em Film-Noir. Com caudas tão longas, a regra univariada marca a cauda de cada atributo, não casos isolados, e não serve sozinha como critério.
+# - (b) Mahalanobis: no PCA principal (7 componentes), 3.899 usuários (2,40%) passam do quantil 0,999 da χ² com 7 graus de liberdade (24,32), cerca de 24 vezes os 163 esperados sob normalidade. A nuvem de usuários tem caudas mais pesadas que uma normal multivariada.
+# - (c) Vizinhança: o limite do percentil 99 (0,211) é 2,4 vezes a mediana da distância ao 10º vizinho (0,088).
+# - Atípicos marcados: 1.156 usuários (0,71%) estão longe do centro e isolados ao mesmo tempo. Outros 2.743 estão longe do centro, mas têm vizinhos próximos (possíveis nichos), e só 470 estão isolados perto do centro.
+# - Quem são: o atributo mais extremo é, em geral, um gênero de frequência média ou a nota: Horror (214 usuários), Animation (150), desvio-padrão da nota (145), Sci-Fi (125) e nota média (85). Eles avaliam menos filmes (mediana de 30 contra 71) e dão notas um pouco mais altas (mediana da média 3,78 contra 3,70). Com poucas avaliações, poucos filmes de um gênero bastam para gerar uma proporção extrema.
+# - Efeito da escala: no z-score (3.3), os gêneros raros têm os valores mais extremos (até 47,1 desvios-padrão em Documentary); no min-max, quase não pesam (de 0,25% a 0,38% da variância), e nenhum aparece entre os dez atributos mais extremos dos atípicos. Os atípicos são os usuários extremos em gêneros de peso médio e na forma de dar notas.
+# - Gráfico: no plano CP1 × CP2 os atípicos se espalham pela borda, mas também se sobrepõem ao centro, porque se afastam também nos componentes 3 a 7, que carregam a nota, Horror, Sci-Fi e Animation.
 #
 # **Limitação:** os limiares (quantil 0,999 e percentil 99) são escolhas registradas, e a referência χ² supõe normalidade, que os dados não seguem.
 #
@@ -783,9 +783,9 @@ plt.show()
 #
 # Um algoritmo de agrupamento sempre devolve grupos, mesmo em dados sem estrutura. A estatística de Hopkins verifica, antes de P1, se os usuários se distribuem de forma diferente de pontos uniformes no mesmo domínio:
 #
-# - **u:** distância de um ponto uniforme ao usuário real mais próximo;
-# - **w:** distância de um usuário real sorteado ao seu vizinho real mais próximo;
-# - **H = Σu / (Σu + Σw):** H ≈ 0,5 indica dados indistinguíveis de pontos uniformes; H próximo de 1 indica dados concentrados em regiões.
+# - u: distância de um ponto uniforme ao usuário real mais próximo;
+# - w: distância de um usuário real sorteado ao seu vizinho real mais próximo;
+# - H = Σu / (Σu + Σw): H ≈ 0,5 indica dados indistinguíveis de pontos uniformes; H próximo de 1 indica dados concentrados em regiões.
 #
 # O cálculo usa 1.000 pontos por repetição e 10 repetições, no PCA principal, na matriz min-max e no PCA do broken-stick, com e sem os atípicos. Como os valores extremos alargam o domínio mín–máx e inflam H, o domínio dos percentis 1–99 é usado como versão robusta. Um controle com dados uniformes de mesmo tamanho deve dar H ≈ 0,5.
 #
@@ -873,11 +873,11 @@ plt.show()
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - **Controle:** com dados uniformes, H = 0,500 nos três espaços, o que confirma o cálculo.
-# - **Controle mais exigente:** uma nuvem normal com a mesma média e a mesma covariância dos usuários, que não tem grupos, já dá H = 0,588 no PCA principal, 0,664 no min-max e 0,603 no PCA do broken-stick (domínio dos percentis 1–99). O que os usuários têm a mais que essa nuvem é 0,090, 0,087 e 0,051.
-# - **Domínio mín–máx:** H = 0,895 no PCA principal (7), 0,926 no min-max (19) e 0,946 no PCA do broken-stick (3). Esses valores são inflados pelos extremos, que alargam o domínio dos pontos uniformes: sem os 1.156 atípicos, caem para 0,881, 0,925 e 0,936.
-# - **Domínio robusto (percentis 1–99):** H = 0,678 no PCA principal, 0,752 no min-max e 0,654 no PCA do broken-stick; sem os atípicos, 0,674, 0,748 e 0,654. O desvio-padrão entre repetições é no máximo 0,012.
-# - **Distâncias:** no histograma, a distância de um usuário ao vizinho real mais próximo (w) fica, em geral, abaixo da distância de um ponto uniforme ao usuário mais próximo (u), mas as duas distribuições se sobrepõem em parte.
+# - Controle: com dados uniformes, H = 0,500 nos três espaços, o que confirma o cálculo.
+# - Controle mais exigente: uma nuvem normal com a mesma média e a mesma covariância dos usuários, que não tem grupos, já dá H = 0,588 no PCA principal, 0,664 no min-max e 0,603 no PCA do broken-stick (domínio dos percentis 1–99). O que os usuários têm a mais que essa nuvem é 0,090, 0,087 e 0,051.
+# - Domínio mín–máx: H = 0,895 no PCA principal (7), 0,926 no min-max (19) e 0,946 no PCA do broken-stick (3). Esses valores são inflados pelos extremos, que alargam o domínio dos pontos uniformes: sem os 1.156 atípicos, caem para 0,881, 0,925 e 0,936.
+# - Domínio robusto (percentis 1–99): H = 0,678 no PCA principal, 0,752 no min-max e 0,654 no PCA do broken-stick; sem os atípicos, 0,674, 0,748 e 0,654. O desvio-padrão entre repetições é no máximo 0,012.
+# - Distâncias: no histograma, a distância de um usuário ao vizinho real mais próximo (w) fica, em geral, abaixo da distância de um ponto uniforme ao usuário mais próximo (u), mas as duas distribuições se sobrepõem em parte.
 #
 # **Interpretação:** os usuários estão mais concentrados do que pontos uniformes, e isso não é efeito dos atípicos, porque retirá-los quase não muda o H robusto. Mas o controle uniforme é fraco: uma nuvem única com um centro denso, sem grupos, já fica acima de 0,5 (0,588 a 0,664 na nuvem normal), e o excesso dos usuários sobre ela é pequeno. O valor de H também depende do número de dimensões do espaço, então os espaços não se ordenam pelo H, e um limiar fixo de tendência clara não vale para todos. Junto com as projeções de 3.6, o quadro é de um núcleo denso com caudas, e não de grupos naturalmente separados.
 #
@@ -894,12 +894,12 @@ plt.show()
 #
 # O vetor revisado mantém a lógica de proporções com denominador explícito e acrescenta:
 #
-# - **grupos do perfil:** Animation e Children formam um grupo só, `Animation/Children`, porque têm o mesmo público em grande parte. Os rótulos dos dados não mudam: a junção vale só neste vetor. O IMAX já saiu na limpeza (2.2), por ser formato de exibição;
-# - **proporção fracionária:** cada avaliação distribui peso 1/k entre os k grupos do filme, e o vetor de gêneros soma 1;
-# - **limite de gêneros:** grupos com menos de 2% das avaliações formam o grupo `raros`;
-# - **atributos derivados:** viés do usuário (nota menos a média do filme), atividade em escala log, popularidade média e ano médio dos filmes avaliados, e diversidade de gêneros (entropia normalizada);
-# - **desvio-padrão da nota em cada grupo, na forma relativa:** quanto o usuário varia mais ou menos as notas naquele grupo do que no geral, `dprel_<grupo>` = n / (n + 5) · (desvio no grupo − desvio geral), com n as avaliações do usuário no grupo, e 0 com menos de 2 avaliações. O fator n / (n + 5) puxa para 0 quem tem poucas avaliações no grupo, porque um desvio calculado com 2 ou 3 notas é instável. A forma relativa evita repetir o desvio geral: o desvio bruto por gênero, completado com o desvio geral onde falta, fica muito correlacionado com `nota_dp`. Os grupos são os 12 mantidos e `raros`, que têm mais avaliações por usuário que os gêneros isolados;
-# - **gênero dominante:** atributo categórico, usado só para descrever.
+# - grupos do perfil: Animation e Children formam um grupo só, `Animation/Children`, porque têm o mesmo público em grande parte. Os rótulos dos dados não mudam: a junção vale só neste vetor. O IMAX já saiu na limpeza (2.2), por ser formato de exibição;
+# - proporção fracionária: cada avaliação distribui peso 1/k entre os k grupos do filme, e o vetor de gêneros soma 1;
+# - limite de gêneros: grupos com menos de 2% das avaliações formam o grupo `raros`;
+# - atributos derivados: viés do usuário (nota menos a média do filme), atividade em escala log, popularidade média e ano médio dos filmes avaliados, e diversidade de gêneros (entropia normalizada);
+# - desvio-padrão da nota em cada grupo, na forma relativa: quanto o usuário varia mais ou menos as notas naquele grupo do que no geral, `dprel_<grupo>` = n / (n + 5) · (desvio no grupo − desvio geral), com n as avaliações do usuário no grupo, e 0 com menos de 2 avaliações. O fator n / (n + 5) puxa para 0 quem tem poucas avaliações no grupo, porque um desvio calculado com 2 ou 3 notas é instável. A forma relativa evita repetir o desvio geral: o desvio bruto por gênero, completado com o desvio geral onde falta, fica muito correlacionado com `nota_dp`. Os grupos são os 12 mantidos e `raros`, que têm mais avaliações por usuário que os gêneros isolados;
+# - gênero dominante: atributo categórico, usado só para descrever.
 #
 # A seleção por filtro usa o mesmo limiar de 3.2: em cada par redundante, sai o atributo com maior |Pearson| médio com os demais.
 
@@ -1112,21 +1112,21 @@ plt.show()
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - **Grupos do perfil:** 17 grupos (os 18 gêneros, com Animation e Children juntos). Participação fracionária: Drama 20,8%, Comedy 17,1%, Action 9,6%, Thriller 9,2%, Adventure 7,3% e Romance 6,8% lideram. Doze grupos ficam acima do limite de 2%.
-# - **Animation/Children:** com 3,34%, o grupo fica acima do limite. Contado uma vez só por filme, o grupo tem menos peso do que Animation e Children teriam somados: o peso que iria duas vezes para o mesmo público passa aos outros gêneros do filme. No exemplo, cada avaliação de Toy Story dava 1/5 a cada um dos 5 gêneros e passa a dar 1/4 a cada um dos 4 grupos.
-# - **Sobreposição:** 77,6% das avaliações de Animation são de filmes também Children, mas só 59,6% das de Children são de filmes também Animation, e o Jaccard nos filmes é 0,21. Os dois não são equivalentes, mas a correlação entre usuários (Pearson 0,823; Spearman 0,804) passa do limiar de 0,8, e por isso `prop_children` sai do vetor base (3.2). Aqui, em vez de descartar um dos dois, a junção guarda os dois públicos num grupo só: é uma escolha de taxonomia.
-# - **IMAX:** já saiu na limpeza (2.2). A fração que ele levaria vai para os outros gêneros do filme, e o único filme só com IMAX recebeu gênero do IMDb (2.2-b); todo filme tem pelo menos um grupo.
-# - **Gêneros raros:** War, Musical, Documentary, Western e Film-Noir somam 5,27% das avaliações e formam o grupo `raros`.
-# - **Sensibilidade do limite:** com 1,5%, só War muda de lado (fica sozinho); com 2,5%, só Mystery (vai para `raros`). Nenhum outro grupo muda entre 1,5% e 2,5%, e o limite fica em 2%.
-# - **Atributos derivados:**
+# - Grupos do perfil: 17 grupos (os 18 gêneros, com Animation e Children juntos). Participação fracionária: Drama 20,8%, Comedy 17,1%, Action 9,6%, Thriller 9,2%, Adventure 7,3% e Romance 6,8% lideram. Doze grupos ficam acima do limite de 2%.
+# - Animation/Children: com 3,34%, o grupo fica acima do limite. Contado uma vez só por filme, o grupo tem menos peso do que Animation e Children teriam somados: o peso que iria duas vezes para o mesmo público passa aos outros gêneros do filme. No exemplo, cada avaliação de Toy Story dava 1/5 a cada um dos 5 gêneros e passa a dar 1/4 a cada um dos 4 grupos.
+# - Sobreposição: 77,6% das avaliações de Animation são de filmes também Children, mas só 59,6% das de Children são de filmes também Animation, e o Jaccard nos filmes é 0,21. Os dois não são equivalentes, mas a correlação entre usuários (Pearson 0,823; Spearman 0,804) passa do limiar de 0,8, e por isso `prop_children` sai do vetor base (3.2). Aqui, em vez de descartar um dos dois, a junção guarda os dois públicos num grupo só: é uma escolha de taxonomia.
+# - IMAX: já saiu na limpeza (2.2). A fração que ele levaria vai para os outros gêneros do filme, e o único filme só com IMAX recebeu gênero do IMDb (2.2-b); todo filme tem pelo menos um grupo.
+# - Gêneros raros: War, Musical, Documentary, Western e Film-Noir somam 5,27% das avaliações e formam o grupo `raros`.
+# - Sensibilidade do limite: com 1,5%, só War muda de lado (fica sozinho); com 2,5%, só Mystery (vai para `raros`). Nenhum outro grupo muda entre 1,5% e 2,5%, e o limite fica em 2%.
+# - Atributos derivados:
 #   - viés do usuário: média 0,08 e DP 0,44 (de −3,42 a 2,44). Em média, os usuários dão notas próximas da média de cada filme, mas alguns são sistematicamente rigorosos ou generosos;
 #   - atividade em log: média 1,92 (cerca de 83 avaliações), DP 0,44;
 #   - popularidade média: 4,04, ou seja, o filme típico visto por um usuário tem cerca de 11 mil avaliações;
 #   - ano médio dos filmes vistos: 1994, com DP de 7,3 anos;
 #   - diversidade de gêneros: 0,80, com DP 0,06.
-# - **Desvio relativo por grupo:** o desvio no grupo existe (2 ou mais avaliações) para 71,2% dos usuários em Horror, 83,6% em Mystery, 83,8% em Animation/Children, 93,6% em `raros` e mais de 89% nos demais grupos; nos outros casos, o atributo vale 0. Na conferência, o usuário 1 tem 53 notas de Drama, desvio de 1,0477 no grupo e 1,0042 no geral: 53/58 × 0,0435 = 0,0397.
-# - **Redundância:** o par mais associado é nota média × viés do usuário (Pearson 0,903; Spearman 0,881), que passa do limiar de 0,8. Sai `nota_media`, que tem o maior |Pearson| médio com os demais; o viés guarda o rigor do usuário sem o efeito dos filmes que ele escolheu. Os desvios relativos não são redundantes com nada. O vetor revisado tem 32 atributos: 6 de nota e de comportamento (desvio-padrão geral da nota, viés, atividade, popularidade, ano médio e diversidade), 13 proporções fracionárias e 13 desvios relativos.
-# - **Gênero dominante:** Drama em 54,3% dos usuários, Comedy em 28,0% e Action em 8,2%.
+# - Desvio relativo por grupo: o desvio no grupo existe (2 ou mais avaliações) para 71,2% dos usuários em Horror, 83,6% em Mystery, 83,8% em Animation/Children, 93,6% em `raros` e mais de 89% nos demais grupos; nos outros casos, o atributo vale 0. Na conferência, o usuário 1 tem 53 notas de Drama, desvio de 1,0477 no grupo e 1,0042 no geral: 53/58 × 0,0435 = 0,0397.
+# - Redundância: o par mais associado é nota média × viés do usuário (Pearson 0,903; Spearman 0,881), que passa do limiar de 0,8. Sai `nota_media`, que tem o maior |Pearson| médio com os demais; o viés guarda o rigor do usuário sem o efeito dos filmes que ele escolheu. Os desvios relativos não são redundantes com nada. O vetor revisado tem 32 atributos: 6 de nota e de comportamento (desvio-padrão geral da nota, viés, atividade, popularidade, ano médio e diversidade), 13 proporções fracionárias e 13 desvios relativos.
+# - Gênero dominante: Drama em 54,3% dos usuários, Comedy em 28,0% e Action em 8,2%.
 #
 # **Limitação:** o limite de 2% e os grupos são escolhas registradas. A animação adulta (anime, por exemplo) entra no grupo de animação e infantil, porque só 21% dos filmes têm os dois gêneros; os rótulos dos dados continuam separados.
 
@@ -1174,7 +1174,7 @@ def atipicos_no_espaco(X):
 
 perfil_rev_pd["atipico_rev"] = atipicos_no_espaco(X_rev_pca)
 
-# Entrada principal de P1 (D9): o mesmo vetor revisado sem os desvios relativos por grupo, com os mesmos critérios.
+# Entrada principal de P1: o mesmo vetor revisado sem os desvios relativos por grupo, com os mesmos critérios.
 sem_dprel = [a for a in atributos_rev if a not in cols_dprel]
 X_rev_sem_dp = pd.DataFrame(MinMaxScaler().fit_transform(perfil_rev_pd[sem_dprel].astype(float)), columns=sem_dprel,
                             index=perfil_pd.index)
@@ -1254,9 +1254,9 @@ plt.show()
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - **Critérios no vetor revisado (32 atributos):** broken-stick 4 componentes (48,10% da variância), Kaiser-Guttman 8 (64,29%), ρ-score 7,88 → 8, D2 = 8,25 → 9 (67,32%) e 80% da variância → 14. Pela regra fixada, o PCA principal tem 9 componentes, e o do broken-stick, 4.
-# - **O fim do scree plot volta a cruzar a curva broken-stick neste vetor:** os autovalores 24 a 31 ficam acima da curva, e a regra do último acima daria 31 componentes, quase todos. A causa são os 13 desvios relativos: colunas fracas e quase independentes (no mapa de correlação, o bloco de baixo à direita é quase todo neutro), que formam um piso de autovalores pequenos e parecidos, enquanto a curva broken-stick cai para perto de zero. Esses cruzamentos não indicam estrutura, e por isso a regra usa os componentes iniciais acima da curva. O último autovalor é zero porque as 13 proporções fracionárias somam 1.
-# - **Componentes do PCA revisado:**
+# - Critérios no vetor revisado (32 atributos): broken-stick 4 componentes (48,10% da variância), Kaiser-Guttman 8 (64,29%), ρ-score 7,88 → 8, D2 = 8,25 → 9 (67,32%) e 80% da variância → 14. Pela regra fixada, o PCA principal tem 9 componentes, e o do broken-stick, 4.
+# - O fim do scree plot volta a cruzar a curva broken-stick neste vetor: os autovalores 24 a 31 ficam acima da curva, e a regra do último acima daria 31 componentes, quase todos. A causa são os 13 desvios relativos: colunas fracas e quase independentes (no mapa de correlação, o bloco de baixo à direita é quase todo neutro), que formam um piso de autovalores pequenos e parecidos, enquanto a curva broken-stick cai para perto de zero. Esses cruzamentos não indicam estrutura, e por isso a regra usa os componentes iniciais acima da curva. O último autovalor é zero porque as 13 proporções fracionárias somam 1.
+# - Componentes do PCA revisado:
 #   - CP1 (18,4%): Adventure, Action e Sci-Fi contra Drama;
 #   - CP2 (11,4%): atividade, contra popularidade dos filmes vistos;
 #   - CP3 (10,5%): Thriller, Crime e atividade contra Comedy;
@@ -1264,7 +1264,7 @@ plt.show()
 #   - CP5 (5,1%): Comedy e Thriller contra Drama;
 #   - CP6 (3,9%) e CP7 (3,8%): os desvios relativos (variar mais as notas em aventura, ficção e fantasia; em fantasia e raros, contra mistério e suspense);
 #   - CP8 (3,5%) e CP9 (3,0%): ano médio dos filmes vistos.
-# - **Comparação** (mesmas amostras):
+# - Comparação (mesmas amostras):
 #
 #   | | base, min-max | base, PCA 7 | base, PCA 3 | revisado, min-max | revisado, PCA 9 | revisado, PCA 4 | revisado sem desvios, min-max | revisado sem desvios, PCA 7 |
 #   |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -1275,9 +1275,9 @@ plt.show()
 #   | Hopkins (1–99) | 0,752 | 0,678 | 0,654 | 0,692 | 0,656 | 0,671 | 0,762 | 0,681 |
 #   | atípicos | — | 1.156 | 612 | — | 1.348 | 603 | — | 1.070 |
 #
-# - **Atípicos:** 1.348 no vetor revisado, contra 1.156 no base; só 377 são atípicos nos dois (Jaccard 0,18). No revisado, o atributo mais extremo é Horror (128 usuários) ou um desvio relativo (Comedy 78, Thriller 77, Drama 76).
-# - **Vetor revisado sem os desvios relativos (entrada principal de P1):** 19 atributos, D2 = 6,41 e d′ = 7, que guardam 80,34% da variância (o broken-stick dá 4, o Kaiser-Guttman 5 e o ρ-score 6). Os componentes: CP1 (25,1%) Adventure, Action e Sci-Fi contra Drama; CP2 (15,5%) atividade; CP3 (14,0%) Thriller, Crime e atividade contra Adventure; CP4 (10,3%) desvio-padrão da nota contra viés; CP5 (6,7%) Comedy contra Drama; CP6 (4,7%) e CP7 (4,1%) ano médio dos filmes vistos. Com os desvios relativos, são 9 componentes para 67,32%, distâncias mais concentradas (0,310 contra 0,344), Hopkins 0,656 (contra 0,681) e 1.348 atípicos (contra 1.070); as duas marcas de atípicos coincidem pouco (Jaccard 0,301).
-# - **Quanto dos desvios relativos é sinal:** fora do notebook (`analises/confiabilidade_desvio_relativo.py`), as avaliações de cada usuário foram sorteadas em duas metades, e cada atributo foi calculado nas duas. A concordância entre as metades, corrigida para o total de avaliações (Spearman-Brown), é de 0,17 a 0,31 nos desvios relativos, contra 0,48 a 0,84 nas proporções fracionárias e 0,84 no desvio-padrão geral da nota: a maior parte da variação dos desvios relativos entre usuários é ruído de amostragem, porque muitos usuários têm poucas notas em cada grupo.
+# - Atípicos: 1.348 no vetor revisado, contra 1.156 no base; só 377 são atípicos nos dois (Jaccard 0,18). No revisado, o atributo mais extremo é Horror (128 usuários) ou um desvio relativo (Comedy 78, Thriller 77, Drama 76).
+# - Vetor revisado sem os desvios relativos (entrada principal de P1): 19 atributos, D2 = 6,41 e d′ = 7, que guardam 80,34% da variância (o broken-stick dá 4, o Kaiser-Guttman 5 e o ρ-score 6). Os componentes: CP1 (25,1%) Adventure, Action e Sci-Fi contra Drama; CP2 (15,5%) atividade; CP3 (14,0%) Thriller, Crime e atividade contra Adventure; CP4 (10,3%) desvio-padrão da nota contra viés; CP5 (6,7%) Comedy contra Drama; CP6 (4,7%) e CP7 (4,1%) ano médio dos filmes vistos. Com os desvios relativos, são 9 componentes para 67,32%, distâncias mais concentradas (0,310 contra 0,344), Hopkins 0,656 (contra 0,681) e 1.348 atípicos (contra 1.070); as duas marcas de atípicos coincidem pouco (Jaccard 0,301).
+# - Quanto dos desvios relativos é sinal: fora do notebook (`analises/confiabilidade_desvio_relativo.py`), as avaliações de cada usuário foram sorteadas em duas metades, e cada atributo foi calculado nas duas. A concordância entre as metades, corrigida para o total de avaliações (Spearman-Brown), é de 0,17 a 0,31 nos desvios relativos, contra 0,48 a 0,84 nas proporções fracionárias e 0,84 no desvio-padrão geral da nota: a maior parte da variação dos desvios relativos entre usuários é ruído de amostragem, porque muitos usuários têm poucas notas em cada grupo.
 #
 # **Interpretação:** o vetor revisado ganha representação: proporções que somam 1, atividade, popularidade, época e a forma como o usuário varia as notas em cada grupo. Mas os desvios relativos acrescentam muitas direções fracas: o vetor precisa de mais componentes para guardar menos variância, e as distâncias ficam mais concentradas. Sem os desvios relativos, o vetor revisado guarda 80,34% em 7 componentes, perto dos 85,73% do PCA do vetor base. O vetor base em min-max tem o Hopkins mais alto (0,752), mas, como o H depende do número de dimensões (3.7-b), isso não ordena os espaços.
 #
@@ -1288,10 +1288,10 @@ plt.show()
 #
 # P1 depende de buscas por similaridade: o DBSCAN faz buscas por abrangência (todos os vizinhos dentro de um raio), a escolha desse raio usa a distância ao k-ésimo vizinho, e o kNN busca os k mais próximos. Com 162.541 usuários, a varredura linear compara cada consulta com todos os objetos. A célula compara, nos seis espaços candidatos (PCA principal, matriz min-max e PCA do broken-stick, nos dois vetores):
 #
-# - **varredura linear:** referência exata;
-# - **kd-tree e ball-tree:** índices exatos por particionamento do espaço;
-# - **pivôs:** pela desigualdade triangular, |d(q,p) − d(o,p)| ≤ d(q,o). Se esse limite inferior passa do raio, o objeto é descartado sem que a distância seja calculada. Os pivôs são escolhidos por variância máxima das distâncias e por seleção incremental;
-# - **HNSW:** índice aproximado baseado em grafo, avaliado pelo recall (fração dos 10 vizinhos verdadeiros recuperados).
+# - varredura linear: referência exata;
+# - kd-tree e ball-tree: índices exatos por particionamento do espaço;
+# - pivôs: pela desigualdade triangular, |d(q,p) − d(o,p)| ≤ d(q,o). Se esse limite inferior passa do raio, o objeto é descartado sem que a distância seja calculada. Os pivôs são escolhidos por variância máxima das distâncias e por seleção incremental;
+# - HNSW: índice aproximado baseado em grafo, avaliado pelo recall (fração dos 10 vizinhos verdadeiros recuperados).
 #
 # Os tempos dependem da máquina, então a comparação vale entre métodos na mesma execução. A fração de distâncias evitadas pelos pivôs não depende da máquina.
 
@@ -1423,12 +1423,12 @@ plt.show()
 #
 # Os tempos são desta execução, no Google Colab gratuito; dependem da máquina, e as frações de distâncias evitadas não.
 #
-# - **PCA de 7 dimensões (vetor base e entrada principal de P1):** a kd-tree é o índice exato mais rápido nas buscas kNN: 0,28 e 0,33 s para 1.000 buscas, contra 1,10 e 1,28 s da varredura linear. A ball-tree é mais lenta que a varredura (2,8 a 3,7 s).
-# - **PCA do vetor revisado com os desvios relativos (9 dimensões):** a kd-tree quase empata com a varredura (0,70 s contra 0,83 s nas buscas kNN).
-# - **PCA do broken-stick (3 e 4 dimensões):** é onde os índices mais ganham: a kd-tree faz as 1.000 buscas kNN em 0,015 a 0,030 s, contra 0,73 a 0,74 s da varredura.
-# - **Espaços min-max (19 e 32 atributos):** as árvores ficam muito mais lentas que a varredura linear (no vetor revisado, kd-tree 20,2 s e ball-tree 23,1 s, contra 1,0 s). É o efeito da dimensionalidade: os particionamentos deixam de descartar regiões.
-# - **HNSW:** 1.000 buscas em 0,015 a 0,064 s com efSearch = 16, com recall@10 de 0,99 ou mais, exceto no min-max revisado (0,958; 0,993 com efSearch = 64). O custo fica na construção (7 a 15 s).
-# - **Pivôs:** com 16 pivôs de seleção incremental, a busca por abrangência descarta 99,8% das distâncias na entrada principal, 99,6% no PCA base, 99,2% no PCA revisado com os desvios e 99,98% a 99,99% nos espaços do broken-stick, contra 95,3% no min-max base e só 67,1% no min-max revisado, de 32 atributos. Na maioria dos casos, a seleção incremental supera a de variância máxima (com 8 pivôs no min-max revisado, 60,2% contra 50,0%).
+# - PCA de 7 dimensões (vetor base e entrada principal de P1): a kd-tree é o índice exato mais rápido nas buscas kNN: 0,28 e 0,33 s para 1.000 buscas, contra 1,10 e 1,28 s da varredura linear. A ball-tree é mais lenta que a varredura (2,8 a 3,7 s).
+# - PCA do vetor revisado com os desvios relativos (9 dimensões): a kd-tree quase empata com a varredura (0,70 s contra 0,83 s nas buscas kNN).
+# - PCA do broken-stick (3 e 4 dimensões): é onde os índices mais ganham: a kd-tree faz as 1.000 buscas kNN em 0,015 a 0,030 s, contra 0,73 a 0,74 s da varredura.
+# - Espaços min-max (19 e 32 atributos): as árvores ficam muito mais lentas que a varredura linear (no vetor revisado, kd-tree 20,2 s e ball-tree 23,1 s, contra 1,0 s). É o efeito da dimensionalidade: os particionamentos deixam de descartar regiões.
+# - HNSW: 1.000 buscas em 0,015 a 0,064 s com efSearch = 16, com recall@10 de 0,99 ou mais, exceto no min-max revisado (0,958; 0,993 com efSearch = 64). O custo fica na construção (7 a 15 s).
+# - Pivôs: com 16 pivôs de seleção incremental, a busca por abrangência descarta 99,8% das distâncias na entrada principal, 99,6% no PCA base, 99,2% no PCA revisado com os desvios e 99,98% a 99,99% nos espaços do broken-stick, contra 95,3% no min-max base e só 67,1% no min-max revisado, de 32 atributos. Na maioria dos casos, a seleção incremental supera a de variância máxima (com 8 pivôs no min-max revisado, 60,2% contra 50,0%).
 #
 # **Limitação:** os tempos dependem da máquina e vêm de uma medição só; numa máquina mais rápida, a vantagem da kd-tree sobre a varredura pode sumir. A fração de distâncias evitadas não depende da máquina, mas também não mede tempo: os pivôs ainda calculam um limite por objeto, e numa distância euclidiana, que é barata, o ganho de tempo deles não foi medido.
 #
@@ -1448,16 +1448,16 @@ plt.show()
 # | `perfil_rev_pd` | atributos derivados, proporções fracionárias, desvios relativos por grupo, gênero dominante, `atipico_rev` (1.348 usuários) e `atipico_rev_sem_dp` (1.070) | descrever os grupos e marcar os atípicos de cada entrada |
 # | `X_rev_minmax` | 32 atributos do vetor revisado, em min-max | entrada alternativa interpretável |
 # | `X_rev_pca` | 9 componentes do vetor revisado com os desvios relativos (D2 = 8,25; 67,32%) | variante (4.4) |
-# | `X_rev_sem_dp_pca` | 7 componentes do vetor revisado sem os desvios relativos (D2 = 6,41; 80,34%) | **entrada principal de P1** |
+# | `X_rev_sem_dp_pca` | 7 componentes do vetor revisado sem os desvios relativos (D2 = 6,41; 80,34%) | entrada principal de P1 |
 #
 # **Resultados desta execução:**
 #
-# - **Pré-processamento que chega aqui:** o IMAX saiu da lista de gêneros na limpeza (2.2), e o perfil tem 18 gêneros.
-# - **Perfil:** além das proporções, o desvio-padrão da nota em cada gênero, que existe para 21,7% (Documentary) a 99,9% (Drama) dos usuários.
-# - **Seleção de características (limiar 0,8):** saem `prop_positivas` (decisão própria) e `prop_children`, redundante com `prop_animation` (Pearson 0,823; Spearman 0,804); o vetor base tem 19 atributos.
-# - **Escalas:** o min-max passa a ser a base do PCA. No z-score, os gêneros raros chegam a 47,1 desvios-padrão (Documentary); no min-max, os gêneros frequentes pesam mais na distância (Action 12,62%, contra 0,25% de Documentary).
-# - **PCA (min-max, covariância), d′ por critério:** broken-stick 3 (64,91%), Kaiser-Guttman 4 (72,46%), ρ-score 4, 80% da variância 6 (82,07%) e dimensão de correlação D2 = 6,17 → 7 (85,73%). Pela regra fixada, o PCA principal tem 7 componentes. Os dois primeiros explicam 54,06% e opõem ação, aventura e ficção a drama (CP1) e comédia a drama, suspense e crime (CP2).
-# - **Concentração de distâncias** (2.000 usuários, distância euclidiana):
+# - Pré-processamento que chega aqui: o IMAX saiu da lista de gêneros na limpeza (2.2), e o perfil tem 18 gêneros.
+# - Perfil: além das proporções, o desvio-padrão da nota em cada gênero, que existe para 21,7% (Documentary) a 99,9% (Drama) dos usuários.
+# - Seleção de características (limiar 0,8): saem `prop_positivas` (decisão própria) e `prop_children`, redundante com `prop_animation` (Pearson 0,823; Spearman 0,804); o vetor base tem 19 atributos.
+# - Escalas: o min-max passa a ser a base do PCA. No z-score, os gêneros raros chegam a 47,1 desvios-padrão (Documentary); no min-max, os gêneros frequentes pesam mais na distância (Action 12,62%, contra 0,25% de Documentary).
+# - PCA (min-max, covariância), d′ por critério: broken-stick 3 (64,91%), Kaiser-Guttman 4 (72,46%), ρ-score 4, 80% da variância 6 (82,07%) e dimensão de correlação D2 = 6,17 → 7 (85,73%). Pela regra fixada, o PCA principal tem 7 componentes. Os dois primeiros explicam 54,06% e opõem ação, aventura e ficção a drama (CP1) e comédia a drama, suspense e crime (CP2).
+# - Concentração de distâncias (2.000 usuários, distância euclidiana):
 #
 #   | Espaço | Contraste relativo | Variância relativa |
 #   |---|---:|---:|
@@ -1469,10 +1469,10 @@ plt.show()
 #
 #   Quanto menos componentes, menos concentradas as distâncias, e mais variância descartada.
 #
-# - **Dimensionalidade intrínseca:** no min-max, D2 = 6,17, ρ-score = 3,95 e MLE = 11,94. Por gênero (3.5-c), nenhum público precisa de outro número de componentes: 17 dos 18 ficam com 7, como os usuários sorteados, e Western fica com 6 na mediana (de 6 a 7), dentro da regra. As diferenças de D2 entre gêneros têm o tamanho do efeito do placebo (os 10% de maior nota média); na forma, só Mystery, Sci-Fi, Romance, Documentary e Horror se afastam mais que o placebo, com a variação espalhada por mais direções.
-# - **Valores atípicos:** 1.156 usuários (0,71%) estão longe do centro e isolados; em geral, são extremos em Horror, Animation ou na forma de dar notas, com poucas avaliações. Foram mantidos e marcados.
-# - **Tendência de agrupamento:** estatística de Hopkins de 0,678 (PCA principal), 0,752 (min-max) e 0,654 (PCA do broken-stick) no domínio robusto, contra 0,500 nos dados uniformes de controle. Uma nuvem normal com a mesma covariância, sem grupos, já dá 0,588, 0,664 e 0,603: os usuários são mais concentrados que dados uniformes, mas o excesso sobre uma nuvem única é pequeno (de 0,05 a 0,09), e o H não ordena espaços com números diferentes de dimensões.
-# - **Vetor revisado (3.8):** proporções fracionárias, Animation e Children num grupo só, gêneros raros agrupados, cinco atributos derivados e o desvio relativo da nota em cada grupo; sai `nota_media`, redundante com o viés. Com 32 atributos, o PCA principal tem 9 componentes (67,32%); o broken-stick dá 4, e o fim do scree plot volta a cruzar a curva por causa dos desvios relativos. Os desvios relativos são em boa parte ruído de amostragem: a concordância entre metades das avaliações de cada usuário vai de 0,17 a 0,31, contra 0,48 a 0,84 nas proporções. Sem eles, o mesmo vetor tem 19 atributos e 7 componentes com 80,34%, distâncias menos concentradas e Hopkins um pouco maior.
-# - **Solução indexada (3.9):** na entrada principal e no PCA do vetor base (7 dimensões), a kd-tree faz 1.000 buscas kNN em cerca de 0,3 s, contra 1,1 a 1,3 s da varredura linear no Colab gratuito; no PCA revisado com os desvios, de 9 dimensões, as duas quase empatam (0,70 s contra 0,83 s). Com 16 pivôs, as buscas por abrangência descartam 99,8% (entrada principal), 99,6% (base) e 99,2% (revisado com os desvios) das distâncias, e, nos espaços PCA, o HNSW responde em centésimos de segundo com recall de 0,99 ou mais. Nos espaços min-max, as árvores ficam muito mais lentas que a varredura (até 23 s contra 1 s com 32 atributos).
+# - Dimensionalidade intrínseca: no min-max, D2 = 6,17, ρ-score = 3,95 e MLE = 11,94. Por gênero (3.5-c), nenhum público precisa de outro número de componentes: 17 dos 18 ficam com 7, como os usuários sorteados, e Western fica com 6 na mediana (de 6 a 7), dentro da regra. As diferenças de D2 entre gêneros têm o tamanho do efeito do placebo (os 10% de maior nota média); na forma, só Mystery, Sci-Fi, Romance, Documentary e Horror se afastam mais que o placebo, com a variação espalhada por mais direções.
+# - Valores atípicos: 1.156 usuários (0,71%) estão longe do centro e isolados; em geral, são extremos em Horror, Animation ou na forma de dar notas, com poucas avaliações. Foram mantidos e marcados.
+# - Tendência de agrupamento: estatística de Hopkins de 0,678 (PCA principal), 0,752 (min-max) e 0,654 (PCA do broken-stick) no domínio robusto, contra 0,500 nos dados uniformes de controle. Uma nuvem normal com a mesma covariância, sem grupos, já dá 0,588, 0,664 e 0,603: os usuários são mais concentrados que dados uniformes, mas o excesso sobre uma nuvem única é pequeno (de 0,05 a 0,09), e o H não ordena espaços com números diferentes de dimensões.
+# - Vetor revisado (3.8): proporções fracionárias, Animation e Children num grupo só, gêneros raros agrupados, cinco atributos derivados e o desvio relativo da nota em cada grupo; sai `nota_media`, redundante com o viés. Com 32 atributos, o PCA principal tem 9 componentes (67,32%); o broken-stick dá 4, e o fim do scree plot volta a cruzar a curva por causa dos desvios relativos. Os desvios relativos são em boa parte ruído de amostragem: a concordância entre metades das avaliações de cada usuário vai de 0,17 a 0,31, contra 0,48 a 0,84 nas proporções. Sem eles, o mesmo vetor tem 19 atributos e 7 componentes com 80,34%, distâncias menos concentradas e Hopkins um pouco maior.
+# - Solução indexada (3.9): na entrada principal e no PCA do vetor base (7 dimensões), a kd-tree faz 1.000 buscas kNN em cerca de 0,3 s, contra 1,1 a 1,3 s da varredura linear no Colab gratuito; no PCA revisado com os desvios, de 9 dimensões, as duas quase empatam (0,70 s contra 0,83 s). Com 16 pivôs, as buscas por abrangência descartam 99,8% (entrada principal), 99,6% (base) e 99,2% (revisado com os desvios) das distâncias, e, nos espaços PCA, o HNSW responde em centésimos de segundo com recall de 0,99 ou mais. Nos espaços min-max, as árvores ficam muito mais lentas que a varredura (até 23 s contra 1 s com 32 atributos).
 #
 # **Consequência para P1:** a entrada principal é `X_rev_sem_dp_pca`, o PCA do vetor revisado sem os desvios relativos: proporções que somam 1, sem contagem dupla de gêneros, com atividade, popularidade, época e a forma de dar notas (desvio-padrão e viés), em 7 componentes que guardam 80,34% da variância. O PCA do vetor revisado com os desvios (9 componentes) e o do vetor base (7) são comparados em 4.4. P1 é executado com e sem os usuários atípicos marcados no espaço da entrada (`atipico_rev_sem_dp`), e seus índices são comparados com os de partições de dados de controle no mesmo espaço: uniformes e uma nuvem única com a mesma covariância.
