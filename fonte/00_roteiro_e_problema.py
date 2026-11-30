@@ -21,7 +21,7 @@
 #
 # > **Cinco grupos de nota:** 0,5 e 1,0 → grupo 1; 1,5 e 2,0 → 2; 2,5 e 3,0 → 3; 3,5 e 4,0 → 4; 4,5 e 5,0 → 5. Histogramas e resumos mostram média e desvio-padrão, e cada proporção declara seu denominador.
 #
-# **Execução:** notebook executado integralmente com os dados reais em 29/11/2026, num Mac com processador M1 Pro, com as 54 células de código concluídas sem erro. Os dados são o MovieLens 25M do arquivo oficial do GroupLens; as contagens conferem com a documentação oficial (25.000.095 avaliações, 162.541 usuários, 62.423 filmes). Os 31 números de controle das seções 1 a 3 são os mesmos de uma execução no Google Colab (26/11/2026).
+# **Execução:** notebook executado integralmente no Google Colab em 29/11/2026, em segundo plano com `jupyter nbconvert` na máquina do Colab, com as 55 células de código concluídas sem erro. Os dados são o MovieLens 25M, obtido de uma cópia hospedada no Hugging Face; as contagens conferem com a documentação oficial (25.000.095 avaliações, 162.541 usuários, 62.423 filmes). Os 36 números de controle são os mesmos de uma execução num Mac com o arquivo oficial do GroupLens.
 
 # %% [markdown]
 # ## 0. Problema e tarefa de mineração

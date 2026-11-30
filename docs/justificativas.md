@@ -851,7 +851,7 @@ Os métodos comparados:
 
 **Por quê.**
 - P1 depende de buscas por similaridade: o DBSCAN busca todos os vizinhos dentro de um raio, a escolha desse raio usa a distância ao k-ésimo vizinho, e o kNN busca os k mais próximos. Com 162.541 usuários, a varredura linear compara cada consulta com todos.
-- No PCA de 7 dimensões (vetor base e, desde a v11, a entrada principal), a kd-tree fez 1.000 buscas kNN em 0,28 s, contra 0,74 s da varredura, no Colab gratuito (v10); no Mac (v11), as duas empatam em cerca de 0,06 s. No PCA revisado com os desvios (9 dimensões), a kd-tree perde nas duas máquinas.
+- No PCA de 7 dimensões (vetor base e, desde a v11, a entrada principal), a kd-tree faz 1.000 buscas kNN em 0,28 a 0,33 s, contra 1,10 a 1,28 s da varredura, no Colab gratuito (v11); num Mac M1 Pro, as duas empatam em cerca de 0,06 s. No PCA revisado com os desvios (9 dimensões), a kd-tree quase empata com a varredura no Colab (0,70 s contra 0,83 s) e perde no Mac.
 - Com 16 pivôs de seleção incremental, a busca por abrangência descarta 99,8% das distâncias na entrada principal de P1, 99,6% no PCA base, 99,2% no PCA revisado e 99,98% a 99,99% nos espaços do broken-stick, contra 95,3% no min-max base e 67,1% no min-max revisado. Essa fração não depende da máquina, mas também não mede tempo: os pivôs ainda calculam um limite por objeto.
 - O HNSW faz 1.000 buscas em 0,01 a 0,06 s com efSearch = 16 e recall@10 de 0,99 ou mais, exceto no min-max revisado (0,958; 0,993 com efSearch = 64).
 
@@ -913,7 +913,7 @@ Os métodos comparados:
 
 **Onde está a evidência.** 4.1 a 4.7; pré-registro na D9 (`docs/decisoes.md`); `execucoes/real_v11.ipynb`.
 
-**Status.** Implementada na v11 (29/11/2026), executada com os dados reais no Mac.
+**Status.** Implementada na v11 (29/11/2026); executada com os dados reais no Mac e no Colab, com os mesmos 36 números de controle. A auditoria do hierárquico (4.3-b) veio do colega de dupla, em versão reduzida pela mesa.
 
 <a id="d26"></a>
 

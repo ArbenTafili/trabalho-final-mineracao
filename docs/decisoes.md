@@ -342,7 +342,7 @@ A pedido do aluno ("dar uma validada em tudo com as mesas até aqui, antes de pr
 - o critério de 90% impresso na 3.4;
 - a entrada principal nova com nome e marca de atípicos próprios (3.8-b, 3.9 e 3.10).
 
-**Resultado (v11, execução com os dados reais no Mac, 29/11/2026).** As seções 1 a 3 dão os mesmos 31 números de controle da v10.
+**Resultado (v11, 29/11/2026; execução com os dados reais no Mac e no Colab, com os mesmos 36 números de controle).** As seções 1 a 3 dão os mesmos 31 números de controle da v10.
 - **k\* = 6** pela regra: ganho de silhueta sobre a nuvem normal de 0,0436 (k = 4: 0,0431; k = 5: 0,0412), estabilidade 0,961, menor grupo com 13,0%. Silhueta 0,167 contra 0,127 na maior réplica normal: pela regra, há grupos além de uma nuvem única, com separação fraca.
 - **Hierárquico:** simples e média isolam poucos usuários (um grupo com 99% da amostra); completa divide o núcleo (Rand 0,793, Jaccard 0,309, ARI 0,345 com o k-médias); o maior salto indica 3 grupos nas três ligações.
 - **Robustez:** sem atípicos, ARI 0,985; as variantes também chegam a k\* = 6 (com desvios: ganho 0,042, estabilidade 0,814, ARI 0,914 com a principal; base: ganho 0,031, ARI 0,306).
