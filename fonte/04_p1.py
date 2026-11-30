@@ -32,6 +32,7 @@
 # [4.1] Funções de P1 e conferência à mão (Rand, Jaccard, silhueta, WSS + BSS = TSS)
 from itertools import combinations
 from scipy.cluster.hierarchy import linkage, fcluster, dendrogram
+from scipy.spatial.distance import pdist, squareform
 from scipy.special import comb
 from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_samples, adjusted_rand_score
@@ -282,452 +283,165 @@ plt.show()
 # %% [markdown]
 # ### 4.3 Agrupamento hierárquico e comparação das partições
 #
-# O agrupamento aglomerativo começa com cada usuário num grupo unitário e, a cada passo, une os dois grupos mais próximos segundo a distância euclidiana. A distância entre grupos segue três critérios de ligação: **simples** (menor distância entre pares de objetos), **completa** (maior distância) e **média** (média das distâncias entre todos os pares). Como a matriz completa de distâncias entre todos os usuários tem complexidade $O(n^2)$ em memória e tempo, o hierárquico é executado na amostra fixa de 5.000 usuários (`idx_p1`). Cada dendrograma recebe dois cortes: em $k^*$ (para confronto direto com o k-médias) e no maior salto entre fusões sucessivas no intervalo de 2 a 12 grupos. Para controlar o efeito do tamanho amostral, as partições hierárquicas são comparadas tanto ao k-médias ajustado em todos os usuários quanto ao k-médias ajustado na própria amostra fixa de 5.000 usuários, usando índice Rand, Jaccard e ARI.
+# O agrupamento aglomerativo começa com cada usuário num grupo e, a cada passo, junta os dois grupos mais próximos. A distância entre grupos depende da ligação: **simples** (o par de objetos mais próximo), **completa** (o par mais distante) e **média** (a média de todos os pares). Ele precisa da matriz de distâncias, que guarda um valor para cada par de usuários, n(n − 1)/2 valores, e cresce com n²; a célula calcula o tamanho dela com todos os usuários e com a amostra fixa de 5.000, onde o hierárquico roda. O dendrograma é cortado de dois jeitos: no k\* do k-médias, para comparar as partições, e no maior salto entre fusões sucessivas (uma mudança grande de j para j − 1 grupos indica que j é um bom número de grupos), entre 2 e 12 grupos. As partições são comparadas pelo índice Rand, pelo Jaccard e pelo ARI, que desconta a concordância esperada ao acaso. Como o hierárquico só vê a amostra, o k-médias também é ajustado só na amostra, para conferir se a comparação muda.
 
 # %%
-# [4.3] Hierárquico aglomerativo (simples, completa e média), linhas de base e dendrogramas
-import time
-from scipy.spatial.distance import pdist, squareform
-
+# [4.3] Hierárquico aglomerativo (ligação simples, completa e média) na amostra fixa e comparação com o k-médias
 amostra_p1 = X_p1_principal[idx_p1]
-n_amostra = len(amostra_p1)
-n_total = len(X_p1_principal)
+n_amostra, n_total = len(amostra_p1), len(X_p1_principal)
+pares_total, pares_amostra = n_total * (n_total - 1) // 2, n_amostra * (n_amostra - 1) // 2
+print(f"Matriz de distâncias (um valor por par, n(n − 1)/2): {pares_total:,} pares com todos os usuários "
+      f"({pares_total * 8 / 1024 ** 3:.1f} GiB em float64); {pares_amostra:,} pares na amostra fixa "
+      f"({pares_amostra * 8 / 1024 ** 2:.1f} MiB)")
 
-pares_total = n_total * (n_total - 1) // 2
-gib_total = pares_total * 8 / (1024 ** 3)
-pares_amostra = n_amostra * (n_amostra - 1) // 2
-mib_amostra = pares_amostra * 8 / (1024 ** 2)
-print(f"Complexidade O(n²): matriz completa ({n_total:,} usuários) exige {pares_total:,} pares "
-      f"({gib_total:.1f} GiB em float64, inviável em memória); amostra fixa ({n_amostra:,} usuários) "
-      f"exige {pares_amostra:,} pares ({mib_amostra:.1f} MiB, tratável).")
+# O hierárquico só vê a amostra; o k-médias também é ajustado só nela, para conferir se a comparação muda.
+grupos_km_amostra = kmedias(amostra_p1, k_estrela).labels_
+print(f"k-médias (k = {k_estrela}) ajustado só na amostra × ajustado em todos os usuários: "
+      f"ARI = {adjusted_rand_score(grupos_amostra, grupos_km_amostra):.4f}")
 
-# Linha de base controlada: k-médias ajustado diretamente na amostra fixa
-t0 = time.perf_counter()
-modelo_km_amostra = kmedias(amostra_p1, k_estrela)
-t_km_amostra = time.perf_counter() - t0
-grupos_km_amostra = modelo_km_amostra.labels_
-sil_km_amostra = silhouette_samples(amostra_p1, grupos_km_amostra)
-rand_km, jac_km = rand_jaccard(grupos_amostra, grupos_km_amostra)
-ari_km = float(adjusted_rand_score(grupos_amostra, grupos_km_amostra))
-print(f"Linha de base k-médias (k = {k_estrela}) na amostra de {n_amostra:,}:")
-print(f"  ajuste em todos ({n_total:,}): silhueta = {sil_objetos.mean():.4f} | % negativos = {100 * (sil_objetos < 0).mean():.2f}%")
-print(f"  ajuste na amostra ({n_amostra:,}): silhueta = {sil_km_amostra.mean():.4f} | % negativos = {100 * (sil_km_amostra < 0).mean():.2f}% | tempo = {t_km_amostra:.3f} s")
-print(f"  concordância todos × amostra: Rand = {rand_km:.4f} | Jaccard = {jac_km:.4f} | ARI = {ari_km:.4f}")
-
-hierarquias, tempos_hier = {}, {}
-saltos_hier, alturas_hier, j_salto_hier = {}, {}, {}
-particoes_hier, silhuetas_hier, linhas_hier = {}, {}, []
-
+hierarquias, particoes_hier, silhuetas_hier, saltos_hier, j_salto_hier, linhas_hier = {}, {}, {}, {}, {}, []
 for ligacao, metodo in [("simples", "single"), ("completa", "complete"), ("média", "average")]:
-    t0 = time.perf_counter()
     Z = linkage(amostra_p1, method=metodo, metric="euclidean")
-    t_lig = time.perf_counter() - t0
     hierarquias[ligacao] = Z
-    tempos_hier[ligacao] = t_lig
-
-    # Linha t de Z deixa n − 1 − t grupos; o salto para j grupos é a altura da fusão j → j − 1 menos a de j + 1 → j.
-    saltos = {j: float(Z[n_amostra - j, 2] - Z[n_amostra - j - 1, 2]) for j in K_VALORES}
-    alturas_fusao = {j: float(Z[n_amostra - j, 2]) for j in K_VALORES}
-    saltos_hier[ligacao] = saltos
-    alturas_hier[ligacao] = alturas_fusao
-    j_salto = max(saltos, key=saltos.get)
-    j_salto_hier[ligacao] = j_salto
-
-    for corte, j in [("k* do k-médias", k_estrela), ("maior salto", j_salto)]:
+    # Linha t de Z deixa n − 1 − t grupos; o salto para j grupos é a altura da fusão j → j − 1 menos a da fusão j + 1 → j.
+    saltos_hier[ligacao] = {j: float(Z[n_amostra - j, 2] - Z[n_amostra - j - 1, 2]) for j in K_VALORES}
+    j_salto_hier[ligacao] = max(saltos_hier[ligacao], key=saltos_hier[ligacao].get)
+    for corte, j in [("k* do k-médias", k_estrela), ("maior salto", j_salto_hier[ligacao])]:
         rotulos = fcluster(Z, t=j, criterion="maxclust") - 1
-        particoes_hier[(ligacao, corte)] = rotulos
         tamanhos = np.bincount(rotulos)
         sil_vals = silhouette_samples(amostra_p1, rotulos) if len(tamanhos) > 1 else np.full(n_amostra, np.nan)
-        silhuetas_hier[(ligacao, corte)] = sil_vals
-        sil_media = float(np.nanmean(sil_vals))
-        pct_neg = float(100 * np.mean(sil_vals < 0)) if len(tamanhos) > 1 else np.nan
-        rand_todos, jac_todos = rand_jaccard(rotulos, grupos_amostra)
-        ari_todos = float(adjusted_rand_score(rotulos, grupos_amostra))
-        rand_am, jac_am = rand_jaccard(rotulos, grupos_km_amostra)
-        ari_am = float(adjusted_rand_score(rotulos, grupos_km_amostra))
-        n_pequenos = int((100 * tamanhos / n_amostra < MENOR_GRUPO_UTIL).sum())
-        linhas_hier.append((
-            ligacao, corte, len(tamanhos), t_lig,
-            100 * tamanhos.max() / n_amostra, 100 * tamanhos.min() / n_amostra,
-            n_pequenos, sil_media, pct_neg,
-            rand_todos, jac_todos, ari_todos,
-            rand_am, jac_am, ari_am,
-        ))
-
-tabela_hier = pd.DataFrame(linhas_hier, columns=[
-    "ligação", "corte", "grupos", "tempo (s)", "maior grupo %", "menor grupo %",
-    "grupos < 2%", "silhueta", "% neg.",
-    "Rand (todos)", "Jaccard (todos)", "ARI (todos)",
-    "Rand (amostra)", "Jaccard (amostra)", "ARI (amostra)",
-])
-print(f"\nResumo das partições hierárquicas na amostra fixa ({n_amostra:,} usuários):")
+        particoes_hier[(ligacao, corte)], silhuetas_hier[(ligacao, corte)] = rotulos, sil_vals
+        rand, jac = rand_jaccard(rotulos, grupos_amostra)
+        linhas_hier.append((ligacao, corte, len(tamanhos), 100 * tamanhos.max() / n_amostra, 100 * tamanhos.min() / n_amostra,
+                            int((tamanhos < 0.02 * n_amostra).sum()), np.nanmean(sil_vals), 100 * np.mean(sil_vals < 0),
+                            rand, jac, adjusted_rand_score(rotulos, grupos_amostra),
+                            adjusted_rand_score(rotulos, grupos_km_amostra)))
+tabela_hier = pd.DataFrame(linhas_hier, columns=["ligação", "corte", "grupos", "maior grupo %", "menor grupo %",
+                                                 "grupos com menos de 2%", "silhueta", "% negativos", "Rand × k-médias",
+                                                 "Jaccard × k-médias", "ARI × k-médias", "ARI × k-médias da amostra"])
+print(f"\nHierárquico na amostra fixa de {n_amostra:,} usuários; comparação com a partição do k-médias (k = {k_estrela}) "
+      "nos mesmos usuários")
 print(tabela_hier.round(4).to_string(index=False))
-
-tabela_saltos = pd.DataFrame(
-    {lig: [saltos_hier[lig][j] for j in K_VALORES] for lig in hierarquias},
-    index=K_VALORES,
-)
-tabela_saltos.index.name = "j"
-print("\nSaltos entre alturas de fusão sucessivas (de j para j − 1 grupos):")
+print(f"Referência: k-médias com k = {k_estrela}, silhueta {sil_objetos.mean():.4f} ({100 * (sil_objetos < 0).mean():.2f}% "
+      "negativos) na mesma amostra")
+tabela_saltos = pd.DataFrame(saltos_hier).rename_axis("j grupos")
+print("\nSalto entre fusões sucessivas (altura da fusão de j para j − 1 grupos menos a de j + 1 para j):")
 print(tabela_saltos.round(4).to_string())
-print("Maior salto em 2..12 por ligação:", {lig: int(j) for lig, j in j_salto_hier.items()})
-
-js_salto_distintos = sorted({j for j in j_salto_hier.values() if j != k_estrela})
-if js_salto_distintos:
-    linhas_mesmo_k = []
-    for j_alvo in js_salto_distintos:
-        km_j_todos = modelos_principal[j_alvo].labels_[idx_p1]
-        km_j_am = kmedias(amostra_p1, j_alvo).labels_
-        sil_j_todos = float(silhouette_samples(amostra_p1, km_j_todos).mean())
-        sil_j_am = float(silhouette_samples(amostra_p1, km_j_am).mean())
-        for ligacao, j_lig in j_salto_hier.items():
-            if j_lig != j_alvo:
-                continue
-            rot_salto = particoes_hier[(ligacao, "maior salto")]
-            sil_h = float(np.nanmean(silhuetas_hier[(ligacao, "maior salto")]))
-            r_t, j_t = rand_jaccard(rot_salto, km_j_todos)
-            a_t = float(adjusted_rand_score(rot_salto, km_j_todos))
-            r_a, j_a = rand_jaccard(rot_salto, km_j_am)
-            a_a = float(adjusted_rand_score(rot_salto, km_j_am))
-            linhas_mesmo_k.append((
-                ligacao, j_alvo, sil_h, sil_j_todos, sil_j_am,
-                r_t, j_t, a_t, r_a, j_a, a_a,
-            ))
-    tabela_mesmo_k = pd.DataFrame(linhas_mesmo_k, columns=[
-        "ligação", "k (salto)", "silhueta hier.", "silhueta km (todos)", "silhueta km (amostra)",
-        "Rand (todos)", "Jaccard (todos)", "ARI (todos)",
-        "Rand (amostra)", "Jaccard (amostra)", "ARI (amostra)",
-    ])
-    print("\nComparação controlada no mesmo k do maior salto (k-médias com o mesmo número de grupos):")
-    print(tabela_mesmo_k.round(4).to_string(index=False))
-
+print("Maior salto entre 2 e 12 grupos:", {lig: int(j) for lig, j in j_salto_hier.items()})
+j_completa = j_salto_hier["completa"]
+if j_completa != k_estrela:
+    km_mesmo_k = modelos_principal[j_completa].labels_[idx_p1]
+    print(f"Ligação completa com {j_completa} grupos × k-médias com {j_completa} grupos: "
+          f"ARI = {adjusted_rand_score(particoes_hier[('completa', 'maior salto')], km_mesmo_k):.4f}; "
+          f"silhueta do k-médias com {j_completa} grupos = {silhouette_samples(amostra_p1, km_mesmo_k).mean():.4f}")
 linha_media = tabela_hier[(tabela_hier["ligação"] == "média") & (tabela_hier["corte"] == "k* do k-médias")].iloc[0]
-print(f"ARI k-médias × hierárquico (ligação média, corte no k*): {linha_media['ARI (todos)']:.4f}")
+print(f"ARI k-médias × hierárquico (ligação média, corte no k*): {linha_media['ARI × k-médias']:.4f}")
 
-fig, axes = plt.subplots(1, 3, figsize=(22, 6))
+fig, axes = plt.subplots(1, 3, figsize=(22, 5.5))
 for ax, (ligacao, Z) in zip(axes, hierarquias.items()):
-    j_salto = j_salto_hier[ligacao]
-    h_k = (Z[n_amostra - k_estrela, 2] + Z[n_amostra - k_estrela - 1, 2]) / 2
-    h_salto = (Z[n_amostra - j_salto, 2] + Z[n_amostra - j_salto - 1, 2]) / 2
-    dendrogram(Z, truncate_mode="lastp", p=30, ax=ax, no_labels=True, color_threshold=h_k)
-    ax.axhline(h_k, color="crimson", ls="--", lw=1.6, label=f"corte k* = {k_estrela} (d = {h_k:.2f})")
-    if j_salto != k_estrela:
-        ax.axhline(h_salto, color="#1f4e79", ls="-.", lw=1.6, label=f"maior salto: k = {j_salto} (d = {h_salto:.2f})")
-    else:
-        ax.axhline(h_salto, color="#1f4e79", ls=":", lw=1.8, label=f"maior salto = k* ({j_salto}, d = {h_salto:.2f})")
-    ax.set(
-        title=f"Dendrograma, ligação {ligacao} (últimas 30 fusões; n = {n_amostra:,})",
-        xlabel="grupos (as folhas reúnem múltiplos usuários)",
-        ylabel="distância de fusão",
-    )
-    ax.legend(loc="upper right", fontsize=8)
+    altura = lambda j: (Z[n_amostra - j, 2] + Z[n_amostra - j - 1, 2]) / 2
+    dendrogram(Z, truncate_mode="lastp", p=30, ax=ax, no_labels=True, color_threshold=altura(k_estrela))
+    ax.axhline(altura(k_estrela), color="crimson", ls="--", label=f"corte em {k_estrela} grupos (k*)")
+    if j_salto_hier[ligacao] != k_estrela:
+        ax.axhline(altura(j_salto_hier[ligacao]), color="#1f4e79", ls="-.",
+                   label=f"maior salto: {j_salto_hier[ligacao]} grupos")
+    ax.set(title=f"Dendrograma, ligação {ligacao} (últimas 30 fusões; amostra de {n_amostra:,})",
+           xlabel="grupos (as folhas juntam vários usuários)", ylabel="distância entre os grupos fundidos")
+    ax.legend(fontsize=8)
 plt.tight_layout()
 plt.show()
 
 # %% [markdown]
-# **Leitura dos resultados (comparação global e dendrogramas).**
+# **Leitura dos resultados.**
 #
-# - **Complexidade e tempo:** a matriz completa de 162.541 usuários exigiria 13,21 bilhões de pares (98,4 GiB em `float64`), inviável em memória; na amostra fixa de 5.000 usuários, são 12,50 milhões de pares (95,3 MiB). Cada ligação executa em menos de 0,2 s na amostra (simples 0,08 s; completa 0,17 s; média 0,17 s), próxima ao k-médias na amostra (0,13 s), mas com crescimento quadrático $O(n^2)$.
-# - **Controle amostral do k-médias:** na amostra fixa, o k-médias ajustado só na amostra (silhueta 0,1668; 4,5% negativos) concorda fortemente com o ajustado em todos os usuários (silhueta 0,1662; 4,7% negativos): Rand 0,9816, Jaccard 0,9008 e ARI 0,9366. As diferenças frente ao hierárquico vêm do método, e não da amostra.
-# - **Ligação simples e média:** em $k^* = 6$, concentram 99,90% e 99,34% da amostra em um único grupo, deixando os outros 5 abaixo do mínimo útil de 2% (menor grupo de 0,02% e 0,04%). A concordância com o k-médias é nula contra as duas linhas de base (ARI 0,0001 na simples e −0,0001 na média).
-# - **Ligação completa:** é a única que particiona o núcleo sem grupos abaixo de 2% (tamanhos de 5,30% a 33,14% em $k^* = 6$), mas com silhueta menor (0,0922 contra 0,1662 e 0,1668 no k-médias) e 27,5% de objetos negativos (contra 4,7%). A concordância com o k-médias é parcial e semelhante nas duas referências: Rand 0,7929 / 0,7955, Jaccard 0,3090 / 0,3145 e ARI 0,3450 / 0,3530 (todos / amostra).
-# - **Corte pelo maior salto:** nas três ligações, o maior salto em 2..12 indica $k = 3$ (saltos de 0,049 na simples, 0,099 na completa e 0,055 na média), sem descontinuidade isolada na completa (0,0988 em $j = 3$ contra 0,0979 em $j = 2$ e 0,0659 em $j = 6$). Na completa, $k = 3$ reduz a silhueta para 0,0769 (27,8% negativos) e baixa a concordância tanto contra o k-médias em $k^* = 6$ (ARI 0,2062 / 0,2103) quanto na comparação controlada no mesmo $k = 3$ (ARI 0,1584 / 0,1544; k-médias em $k = 3$ tem silhueta 0,1695 / 0,1700).
+# - **Tamanho da matriz:** com os 162.541 usuários, seriam 13,2 bilhões de pares (98,4 GiB); na amostra, 12,5 milhões (95,3 MiB).
+# - **Amostra:** o k-médias ajustado só na amostra concorda com o ajustado em todos os usuários (ARI 0,937), e comparar o hierárquico com um ou com outro dá quase os mesmos índices (na ligação completa, ARI de 0,345 e 0,353). As diferenças abaixo não vêm de o k-médias ter visto todos os usuários.
+# - **Ligação simples e média:** em 6 grupos, um grupo fica com 99,9% (simples) e 99,3% (média) da amostra, e os outros 5 têm menos de 2% cada. Essas ligações separam alguns usuários isolados da borda e deixam o núcleo inteiro junto; a concordância com o k-médias é nula (ARI de 0,000).
+# - **Ligação completa:** é a única que divide o núcleo. Em 6 grupos, o maior tem 33,1% da amostra e nenhum fica abaixo de 2%, mas a silhueta é 0,092, com 27,5% dos objetos negativos, contra 0,166 e 4,7% no k-médias. A concordância com o k-médias é parcial: Rand 0,793, Jaccard 0,309 e ARI 0,345. O Rand é bem maior que os outros dois porque conta também os pares separados nas duas partições, que são a maioria com 6 grupos; o ARI desconta a concordância esperada ao acaso.
+# - **Maior salto:** nas três ligações, o maior salto entre 2 e 12 grupos indica 3 grupos. Na completa, esse salto (0,099) quase empata com o de 2 grupos (0,098), então o corte em 3 não é nítido. Com 3 grupos, a silhueta da completa cai para 0,077, e a concordância com o k-médias de 3 grupos é baixa (ARI 0,158; o k-médias com 3 grupos tem silhueta 0,170).
 
 # %% [markdown]
-# #### Auditoria da estrutura hierárquica, silhueta por grupo e perfis
+# #### Silhueta por grupo e correspondência com o k-médias
 #
-# A silhueta média global pode mascarar partições degeneradas quando poucos usuários isolados ficam separados de um bloco dominante único. A célula a seguir detalha tamanhos, silhuetas e sobreposição com os atípicos de 3.8-b em cada grupo, decompõe exatamente as distâncias intra-grupo ($a$) e ao grupo mais próximo ($b$) para explicar o mecanismo por trás das silhuetas médias e verifica se os níveis da ligação completa revelam estrutura de perfis complementar à do k-médias.
+# A silhueta da partição é uma média e pode esconder uma partição em que quase todos ficam num bloco e poucos usuários isolados formam os outros grupos. A célula mostra, para o corte no k\*, o tamanho, a silhueta e a fração de atípicos (marcados em 3.8-b) de cada grupo; decompõe a silhueta do maior grupo em a (distância média aos outros membros do grupo) e b (distância média ao grupo vizinho mais próximo), conferindo a conta contra a da biblioteca; e cruza os grupos da ligação completa com os do k-médias.
 
 # %%
-# [4.3-b] Auditoria por grupo: silhuetas, partições degeneradas, níveis hierárquicos e perfis
+# [4.3-b] Silhueta por grupo, atípicos e correspondência entre a ligação completa e o k-médias (corte no k*)
 atipicos_amostra = perfil_rev_pd["atipico_rev_sem_dp"].to_numpy()[idx_p1]
-
-# Parte A — Tamanhos, silhuetas e sobreposição com atípicos por grupo
-perfis_sil_hier = {}
-for (ligacao, corte), rot in particoes_hier.items():
-    sils = silhuetas_hier[(ligacao, corte)]
-    linhas_g = []
-    for g in np.unique(rot):
-        m = rot == g
-        n_g = int(m.sum())
-        s_g = sils[m]
-        linhas_g.append({
-            "ligação": ligacao,
-            "corte": corte,
-            "grupo": int(g),
-            "usuários": n_g,
-            "% da amostra": 100 * n_g / n_amostra,
-            "silhueta média": float(np.nanmean(s_g)) if n_g > 0 else np.nan,
-            "DP": float(np.std(s_g, ddof=1)) if n_g >= 2 else np.nan,
-            "mín": float(np.min(s_g)),
-            "máx": float(np.max(s_g)),
-            "% negativos": float(100 * np.mean(s_g < 0)),
-            "% atípicos (3.8-b)": float(100 * np.mean(atipicos_amostra[m])),
-        })
-    perfis_sil_hier[(ligacao, corte)] = pd.DataFrame(linhas_g).sort_values("usuários", ascending=False).reset_index(drop=True)
-
-tabela_grupos_k = pd.concat(
-    [perfis_sil_hier[(lig, "k* do k-médias")] for lig in hierarquias],
-    ignore_index=True,
-)
-print(f"Auditoria por grupo no corte k* = {k_estrela} (ordenado por tamanho dentro de cada ligação):")
-print(tabela_grupos_k.round(4).to_string(index=False))
-
-tabela_grupos_salto = pd.concat(
-    [perfis_sil_hier[(lig, "maior salto")] for lig in hierarquias],
-    ignore_index=True,
-)
-print("\nAuditoria por grupo no corte de maior salto:")
-print(tabela_grupos_salto.round(4).to_string(index=False))
+print(f"Atípicos da 3.8-b na amostra fixa: {int(atipicos_amostra.sum())} de {n_amostra:,} ({100 * atipicos_amostra.mean():.2f}%)")
+linhas_grupo = []
+for ligacao in hierarquias:
+    rotulos, sils = particoes_hier[(ligacao, "k* do k-médias")], silhuetas_hier[(ligacao, "k* do k-médias")]
+    for g in np.unique(rotulos):
+        m = rotulos == g
+        linhas_grupo.append((ligacao, int(g), int(m.sum()), 100 * m.mean(), float(sils[m].mean()),
+                             100 * float(np.mean(sils[m] < 0)), 100 * float(atipicos_amostra[m].mean())))
+tabela_grupos_hier = (pd.DataFrame(linhas_grupo, columns=["ligação", "grupo", "usuários", "% da amostra", "silhueta média",
+                                                          "% negativos", "% atípicos"])
+                      .sort_values(["ligação", "usuários"], ascending=[True, False]))
+print(f"\nGrupos de cada ligação no corte em {k_estrela} grupos:")
+print(tabela_grupos_hier.round(4).to_string(index=False))
 
 
-# Parte B — Decomposição exata de a e b na matriz de distâncias
-def decompor_silhueta(D_mat, rotulos):
-    """Decompõe a_i (intra-grupo) e b_i (grupo vizinho mais próximo) e contrasta grupo dominante vs. menores."""
-    n = len(rotulos)
-    unicos, inv = np.unique(rotulos, return_inverse=True)
-    k_ef = len(unicos)
-    tamanhos = np.bincount(inv)
-    medias_cluster = np.empty((n, k_ef), dtype=float)
-    a_vals = np.zeros(n, dtype=float)
-    for c in range(k_ef):
-        m = inv == c
-        n_c = int(tamanhos[c])
-        media_c = D_mat[:, m].mean(axis=1)
-        medias_cluster[:, c] = media_c
-        if n_c > 1:
-            a_vals[m] = (media_c[m] * n_c) / (n_c - 1)
-        medias_cluster[m, c] = np.inf
-    b_vals = medias_cluster.min(axis=1) if k_ef > 1 else np.full(n, np.nan)
-    denom = np.maximum(a_vals, b_vals)
-    s_vals = np.where((tamanhos[inv] > 1) & (denom > 0), (b_vals - a_vals) / denom, 0.0)
-
-    dom = int(np.argmax(tamanhos))
-    m_dom = inv == dom
-    m_menores = ~m_dom
-    m_peq = (100 * tamanhos[inv] / n) < MENOR_GRUPO_UTIL
-    n_peq_users = int(m_peq.sum())
-    return {
-        "grupos": k_ef,
-        "unitários (n=1)": int((tamanhos == 1).sum()),
-        "usuários em < 2%": n_peq_users,
-        "% atípicos nos < 2%": float(100 * atipicos_amostra[m_peq].mean()) if n_peq_users > 0 else np.nan,
-        "dom. %": float(100 * tamanhos[dom] / n),
-        "dom. a médio": float(a_vals[m_dom].mean()),
-        "dom. b médio": float(b_vals[m_dom].mean()),
-        "dom. silhueta": float(s_vals[m_dom].mean()),
-        "menores a médio": float(a_vals[m_menores].mean()) if m_menores.any() else np.nan,
-        "menores b médio": float(b_vals[m_menores].mean()) if m_menores.any() else np.nan,
-        "menores silhueta": float(s_vals[m_menores].mean()) if m_menores.any() else np.nan,
-        "silhueta global": float(s_vals.mean()),
-    }
+def decompor_silhueta(D, rotulos):
+    """a = distância média aos outros membros do grupo; b = menor distância média a outro grupo; s = (b − a) / máx(a, b)."""
+    grupos, inverso = np.unique(rotulos, return_inverse=True)
+    tamanhos = np.bincount(inverso)
+    medias = np.column_stack([D[:, inverso == c].mean(axis=1) for c in range(len(grupos))])
+    proprio = medias[np.arange(len(rotulos)), inverso]
+    a = np.where(tamanhos[inverso] > 1, proprio * tamanhos[inverso] / np.maximum(tamanhos[inverso] - 1, 1), 0.0)
+    medias[np.arange(len(rotulos)), inverso] = np.inf
+    b = medias.min(axis=1)
+    s = np.where(tamanhos[inverso] > 1, (b - a) / np.maximum(a, b), 0.0)  # grupo de um só usuário: silhueta 0
+    assert np.allclose(s, silhouette_samples(D, rotulos, metric="precomputed"))
+    maior = inverso == np.argmax(tamanhos)
+    return maior, a, b, s
 
 
-D = squareform(pdist(amostra_p1, metric="euclidean"))
+D_amostra = squareform(pdist(amostra_p1))
 linhas_decomp = []
-for (ligacao, corte), rot in particoes_hier.items():
-    res = decompor_silhueta(D, rot)
-    ref_sil = float(np.nanmean(silhuetas_hier[(ligacao, corte)]))
-    if not np.isnan(ref_sil):
-        assert np.isclose(res["silhueta global"], ref_sil, atol=1e-6)
-    res["partição"] = f"{ligacao} ({corte})"
-    linhas_decomp.append(res)
-for nome_km, rot_km, sil_ref in [
-    ("k-médias (todos, k*)", grupos_amostra, sil_objetos),
-    ("k-médias (amostra, k*)", grupos_km_amostra, sil_km_amostra),
-]:
-    res = decompor_silhueta(D, rot_km)
-    assert np.isclose(res["silhueta global"], float(np.mean(sil_ref)), atol=1e-6)
-    res["partição"] = nome_km
-    linhas_decomp.append(res)
-del D
+for nome, rotulos in [("simples", particoes_hier[("simples", "k* do k-médias")]),
+                      ("média", particoes_hier[("média", "k* do k-médias")]),
+                      ("k-médias", grupos_amostra)]:
+    maior, a, b, s = decompor_silhueta(D_amostra, rotulos)
+    linhas_decomp.append((nome, 100 * maior.mean(), a[maior].mean(), b[maior].mean(), s.mean(), int((~maior).sum()),
+                          100 * atipicos_amostra[~maior].mean()))
+del D_amostra
+print("\nDecomposição da silhueta no maior grupo (a, b e silhueta conferidos contra a biblioteca):")
+print(pd.DataFrame(linhas_decomp, columns=["partição", "maior grupo %", "a médio no maior grupo", "b médio no maior grupo",
+                                           "silhueta da partição", "usuários fora do maior grupo",
+                                           "% atípicos fora do maior grupo"]).round(4).to_string(index=False))
 
-cols_decomp = [
-    "partição", "grupos", "unitários (n=1)", "usuários em < 2%", "% atípicos nos < 2%",
-    "dom. %", "dom. a médio", "dom. b médio", "dom. silhueta",
-    "menores a médio", "menores b médio", "menores silhueta", "silhueta global",
-]
-tabela_decomp = pd.DataFrame(linhas_decomp)[cols_decomp]
-print("\nDecomposição quantitativa da silhueta (grupo dominante vs. grupos menores):")
-print(tabela_decomp.round(4).to_string(index=False))
+contingencia = pd.crosstab(pd.Series(particoes_hier[("completa", "k* do k-médias")], name="ligação completa"),
+                           pd.Series(grupos_amostra, name="k-médias"))
+print(f"\nLigação completa ({k_estrela} grupos) × k-médias ({k_estrela} grupos), usuários da amostra:")
+print(contingencia.to_string())
+for g, linha in contingencia.iterrows():
+    print(f"  completa {g} ({100 * linha.sum() / n_amostra:.1f}% da amostra): {100 * linha.max() / linha.sum():.1f}% "
+          f"no grupo {int(linha.idxmax())} do k-médias")
 
-# Parte C — Estrutura hierárquica e perfis na ligação completa
-rot_comp_k = particoes_hier[("completa", "k* do k-médias")]
-rot_comp_salto = particoes_hier[("completa", "maior salto")]
-j_salto_comp = j_salto_hier["completa"]
-
-tab_aninhamento = pd.crosstab(
-    pd.Series(rot_comp_salto, name=f"salto (k={j_salto_comp})"),
-    pd.Series(rot_comp_k, name=f"completa (k={k_estrela})"),
-)
-print(f"\nAninhamento hierárquico na ligação completa (salto k={j_salto_comp} × k*={k_estrela}):")
-print(tab_aninhamento.to_string())
-
-tab_comp_k_km = pd.crosstab(
-    pd.Series(rot_comp_k, name=f"completa (k={k_estrela})"),
-    pd.Series(grupos_amostra, name=f"k-médias (k={k_estrela})"),
-)
-print(f"\nContingência completa (k*={k_estrela}) × k-médias (k*={k_estrela}) na amostra:")
-print(tab_comp_k_km.to_string())
-print("Grupo k-médias predominante em cada grupo da completa (k*):")
-for g in tab_comp_k_km.index:
-    linha_g = tab_comp_k_km.loc[g]
-    km_dom = int(linha_g.idxmax())
-    pct_dom = 100 * linha_g.max() / linha_g.sum()
-    print(f"  completa {g} (n={int(linha_g.sum())}) → k-médias {km_dom} ({pct_dom:.1f}%)")
-
-tab_comp_salto_km = pd.crosstab(
-    pd.Series(rot_comp_salto, name=f"completa salto (k={j_salto_comp})"),
-    pd.Series(grupos_amostra, name=f"k-médias (k={k_estrela})"),
-)
-print(f"\nContingência completa (salto k={j_salto_comp}) × k-médias (k*={k_estrela}) na amostra:")
-print(tab_comp_salto_km.to_string())
-
-atributos_comp = ["nota_media"] + sem_dprel
-desc_amostra = perfil_rev_pd.iloc[idx_p1][atributos_comp].astype(float)
-
-
-def calcular_eta2_amostra(df_desc, rotulos):
-    media_g = df_desc.mean()
-    ss_tot = ((df_desc - media_g) ** 2).sum()
-    medias_c = df_desc.groupby(rotulos).mean()
-    tams = df_desc.groupby(rotulos).size().to_numpy()[:, None]
-    ss_entre = (tams * (medias_c - media_g) ** 2).sum()
-    return (ss_entre / ss_tot).fillna(0.0)
-
-
-tabela_eta2_comp = pd.DataFrame({
-    f"k-médias (k*={k_estrela})": calcular_eta2_amostra(desc_amostra, grupos_amostra),
-    f"completa (k*={k_estrela})": calcular_eta2_amostra(desc_amostra, rot_comp_k),
-    f"completa (salto k={j_salto_comp})": calcular_eta2_amostra(desc_amostra, rot_comp_salto),
-}).sort_values(f"k-médias (k*={k_estrela})", ascending=False)
-print(f"\nη² na amostra fixa ({n_amostra:,} usuários), ordenado pelo k-médias:")
-print(tabela_eta2_comp.round(4).to_string())
-print("η² médio entre todos os atributos:", tabela_eta2_comp.mean().round(4).to_dict())
-
-
-def imprimir_perfil_hier(rotulos, titulo):
-    amostra_meta = perfil_rev_pd.iloc[idx_p1]
-    medias_c = desc_amostra.groupby(rotulos).mean()
-    media_g, dp_g = desc_amostra.mean(), desc_amostra.std(ddof=0).replace(0, np.nan)
-    dif_dp = (medias_c - media_g) / dp_g
-    tams = pd.Series(rotulos).value_counts().sort_index()
-    resumo = pd.DataFrame({
-        "usuários": tams,
-        "%": 100 * tams / len(rotulos),
-        "avaliações (mediana)": amostra_meta.groupby(rotulos)["n_avaliacoes"].median(),
-        "nota média": medias_c["nota_media"],
-        "gênero dominante mais comum": amostra_meta.groupby(rotulos)["genero_dominante"].agg(lambda s: s.value_counts().index[0]),
-        "% dominante": amostra_meta.groupby(rotulos)["genero_dominante"].agg(lambda s: 100 * s.value_counts(normalize=True).iloc[0]),
-    })
-    print(f"\nPerfis de {titulo}:")
-    print(resumo.round(2).to_string())
-    print("  Três maiores afastamentos da média da amostra (em DP):")
-    for g in resumo.index:
-        maiores = dif_dp.loc[g].abs().sort_values(ascending=False).head(3).index
-        print(f"    grupo {g}: " + ", ".join(f"{a} ({dif_dp.loc[g, a]:+.2f})" for a in maiores))
-
-
-imprimir_perfil_hier(rot_comp_k, f"ligação completa (k* = {k_estrela})")
-imprimir_perfil_hier(rot_comp_salto, f"ligação completa (maior salto, k = {j_salto_comp})")
-
-# Parte D — Figura diagnóstica (2 painéis)
-fig, axes = plt.subplots(1, 2, figsize=(19, 6.2), gridspec_kw={"width_ratios": [1.18, 1.0]})
-
-# Painel esquerdo: barras horizontais empilhadas dos tamanhos (%) com silhueta média por grupo em k*
-ax = axes[0]
-barras_k = {
-    "k-médias (todos)": (
-        pd.DataFrame({"grupo": grupos_amostra, "sil": sil_objetos})
-        .groupby("grupo")["sil"].agg(usuários="size", silhueta="mean")
-        .assign(**{"% da amostra": lambda d: 100 * d["usuários"] / n_amostra})
-        .rename(columns={"silhueta": "silhueta média"})
-        .sort_values("usuários", ascending=False)
-        .reset_index(drop=True)
-    ),
-    "completa": perfis_sil_hier[("completa", "k* do k-médias")],
-    "média": perfis_sil_hier[("média", "k* do k-médias")],
-    "simples": perfis_sil_hier[("simples", "k* do k-médias")],
-}
-barras_ord = ["simples", "média", "completa", "k-médias (todos)"]
-for y_pos, nome_barra in enumerate(barras_ord):
-    df_barra = barras_k[nome_barra]
-    esquerda = 0.0
-    menores_pct, menores_num = 0.0, 0.0
-    n_menores = 0
-    for idx_c, row in df_barra.iterrows():
-        pct = float(row["% da amostra"])
-        sil_c = float(row["silhueta média"])
-        cor = cores_grupo[idx_c % len(cores_grupo)]
-        ax.barh(y_pos, pct, left=esquerda, height=0.55, color=cor, edgecolor="white", linewidth=0.8)
-        if pct >= 8.5:
-            ax.text(
-                esquerda + pct / 2, y_pos,
-                f"{pct:.1f}%\n(sil {sil_c:.2f})",
-                ha="center", va="center", fontsize=8, color="white", fontweight="bold",
-            )
-        else:
-            menores_pct += pct
-            menores_num += pct * sil_c
-            n_menores += 1
-        esquerda += pct
-    if n_menores > 0:
-        sil_pond = menores_num / menores_pct if menores_pct > 0 else np.nan
-        rotulo_men = "1 grupo menor" if n_menores == 1 else f"{n_menores} grupos menores"
-        pct_txt = f"{menores_pct:.2f}%".replace(".", ",")
-        sil_txt = f"{sil_pond:.2f}".replace(".", ",")
-        ax.text(
-            101.5, y_pos,
-            f"{rotulo_men}:\n{pct_txt} (sil {sil_txt})",
-            ha="left", va="center", fontsize=8, color="#333333",
-        )
-ax.set_yticks(range(len(barras_ord)), barras_ord)
-ax.set_xlim(0, 134)
-ax.axvline(100, color="#bbbbbb", ls=":", lw=0.8)
-n_fmt = f"{n_amostra:,}".replace(",", ".")
-ax.set(
-    title=f"Distribuição dos grupos e silhueta média no corte k* = {k_estrela}",
-    xlabel=f"% da amostra fixa ({n_fmt} usuários)",
-)
-ax.grid(axis="x", alpha=0.2)
-
-# Painel direito: mapa de calor normalizado por linha (completa k* × k-médias k*)
-ax = axes[1]
-cont_pct = 100 * tab_comp_k_km.div(tab_comp_k_km.sum(axis=1), axis=0)
-img = ax.imshow(cont_pct.to_numpy(), cmap="Blues", vmin=0, vmax=100, aspect="auto")
-for i, g_comp in enumerate(tab_comp_k_km.index):
-    for j_col, g_km in enumerate(tab_comp_k_km.columns):
-        cnt = int(tab_comp_k_km.loc[g_comp, g_km])
-        pct = float(cont_pct.loc[g_comp, g_km])
-        cor_txt = "white" if pct >= 50 else "#111111"
-        ax.text(j_col, i, f"{cnt}\n({pct:.0f}%)", ha="center", va="center", fontsize=8, color=cor_txt)
-ax.set_xticks(range(len(tab_comp_k_km.columns)), [f"km {c}" for c in tab_comp_k_km.columns])
-ax.set_yticks(
-    range(len(tab_comp_k_km.index)),
-    [f"comp. {g} ({100 * tab_comp_k_km.loc[g].sum() / n_amostra:.1f}%)" for g in tab_comp_k_km.index],
-)
-ax.set(
-    title=f"Concordância por grupo: ligação completa × k-médias (k* = {k_estrela})",
-    xlabel="Grupo do k-médias (ajuste em todos)",
-    ylabel="Grupo da ligação completa",
-)
-fig.colorbar(img, ax=ax, shrink=0.85, label="% da linha")
+fig, ax = plt.subplots(figsize=(10, 6))
+proporcao = 100 * contingencia.div(contingencia.sum(axis=1), axis=0)
+imagem = ax.imshow(proporcao.to_numpy(), cmap="Blues", vmin=0, vmax=100, aspect="auto")
+for i in range(contingencia.shape[0]):
+    for j in range(contingencia.shape[1]):
+        ax.text(j, i, f"{contingencia.iloc[i, j]}\n({proporcao.iloc[i, j]:.0f}%)".replace(".", ","), ha="center", va="center",
+                fontsize=8, color="white" if proporcao.iloc[i, j] >= 50 else "#111111")
+ax.set_xticks(range(contingencia.shape[1]), [f"k-médias {c}" for c in contingencia.columns])
+ax.set_yticks(range(contingencia.shape[0]),
+              [f"completa {g} ({100 * contingencia.loc[g].sum() / n_amostra:.1f}%)".replace(".", ",") for g in contingencia.index])
+ax.set_title(f"Para onde vão os usuários de cada grupo da ligação completa (k = {k_estrela}; % da linha)")
+fig.colorbar(imagem, ax=ax, shrink=.85, label="% da linha")
 plt.tight_layout()
 plt.show()
 
 # %% [markdown]
-# **Leitura dos resultados (auditoria por grupo e estrutura hierárquica).**
+# **Leitura dos resultados.**
 #
-# - **Por que a silhueta é alta nas partições degeneradas:**
-#   - Na **ligação simples** ($k^* = 6$), os 5 grupos menores são unitários ($n = 1$), 100% marcados como atípicos em 3.8-b e com silhueta 0,0000 por definição. A silhueta global alta (0,3405 em $k = 6$; 0,4254 em $k = 3$, com 2 unitários atípicos) nasce do bloco dominante de 99,90%: sua distância interna ($a$ médio 0,4454) é pior que a do k-médias (0,3119), mas a distância ao grupo mais próximo ($b$ médio 0,6869; 0,7903 em $k = 3$) é inflada pelos poucos pontos isolados na periferia.
-#   - Na **ligação média** ($k^* = 6$), 99,34% ficam num único bloco ($a = 0,4426$, $b = 0,5421$, silhueta 0,1711 com 17,9% negativos), e os 5 grupos menores somam apenas 33 usuários (2 a 13 por grupo; 27,3% atípicos; em $k = 3$, 15 usuários em 2 grupos, 40,0% atípicos, elevando $b$ do bloco dominante para 0,7137 e a silhueta global para 0,3631). Em ambos os casos, a silhueta alta é artefato de isolamento periférico, não segmentação útil.
-# - **Níveis hierárquicos e perfis na ligação completa:** o aninhamento de $k = 3$ para $k^* = 6$ subdivide cada macrogrupo em dois:
-#   - macrogrupo 0 (14,6%; ação, aventura e ficção) → `comp. 0` (5,3%, silhueta 0,2203, 98,9% dentro do grupo 5 do k-médias: aventura +2,04 DP, fantasia +1,58 DP, nota média 4,09) e `comp. 1` (9,3%, silhueta 0,0214 e 41,5% negativos: ação e ficção misturando os grupos 0, 5 e 3 do k-médias);
-#   - macrogrupo 1 (46,1%; maior atividade e comédia) → `comp. 2` (33,1%, mediana de 203 avaliações, 59,6% no grupo 4 do k-médias) e `comp. 3` (13,0%, comédia e romance, 61,2% no grupo 2 do k-médias);
-#   - macrogrupo 2 (39,2%; drama e suspense/crime) → `comp. 4` (22,2%, crime e suspense em filmes populares, 71,2% no grupo 3 do k-médias) e `comp. 5` (17,0%, drama, 54,2% no grupo 1 do k-médias, silhueta 0,0200 e 40,4% negativos).
-# - **Conhecimento adicional × confirmação:** o hierárquico confirma a estrutura de núcleo contínuo com borda isolada (3.6–3.7). A única nuance complementar da ligação completa é uma macrodivisão em três regiões e, em $k = 6$, o recorte de um subnicho compacto de aventura e fantasia com notas altas (`comp. 0`), mas às custas de diluir o grupo de notas variadas e baixas (grupo 0 do k-médias): o $\eta^2$ de `nota_dp` cai de 0,3056 no k-médias para 0,1610 na completa ($k = 6$) e 0,0001 em $k = 3$, e o $\eta^2$ médio nos 20 atributos cai de 0,2948 para 0,2283 ($k = 6$) e 0,1055 ($k = 3$).
+# - **Silhueta das ligações simples e média:** na simples, os 5 grupos pequenos são usuários sozinhos, todos atípicos da 3.8-b, contra 0,72% de atípicos na amostra; a silhueta de um grupo de um só usuário é 0 por definição. A silhueta de 0,341 vem do bloco de 99,9%: dentro dele, a distância média de cada usuário aos outros é a = 0,445, e ao grupo vizinho, que é um desses isolados, b = 0,687. Ela mede o quanto o bloco está longe dos isolados, e não uma divisão do núcleo. Na média, os 5 grupos pequenos somam 33 usuários, 27,3% deles atípicos (38 vezes a taxa da amostra), e no bloco de 99,3% a = 0,443 e b = 0,542.
+# - **Ligação completa, grupo a grupo:** dois grupos da completa correspondem a grupos do k-médias. Um, com 5,3% da amostra, fica 98,9% no grupo 5 (ação, aventura e ficção) e tem a maior silhueta (0,220); outro, com 22,2%, fica 71,2% no grupo 3 (suspense e crime). Os demais misturam grupos do k-médias, e dois deles têm silhueta perto de zero (0,021 e 0,020, com 41,5% e 40,4% dos objetos negativos). O grupo 0 do k-médias (notas variadas e baixas) não tem correspondente: seus usuários se espalham por cinco grupos da completa.
 #
-# **Consequência:** mantém-se a partição de **6 grupos do k-médias (`grupo_p1`)** para P2. Ela supera a ligação completa em coesão e separação (silhueta 0,1662 contra 0,0922; 4,7% contra 27,5% negativos) e em variância explicada dos perfis ($\eta^2$ médio 0,2948 contra 0,2283), gera grupos equilibrados (13,0% a 22,4%), tem alta estabilidade (ARI 0,961 entre metades; 0,937 entre todos e a amostra) e cobre todos os 162.541 usuários com centróides para novos objetos.
+# **Consequência:** o hierárquico confirma o quadro da 3.7: um núcleo denso, sem cortes naturais, e uma borda de usuários isolados, em boa parte os atípicos da 3.8-b. A ligação completa, a única que divide o núcleo, concorda só em parte com o k-médias e tem silhueta menor. A partição de P1 continua a do k-médias, que tem a maior silhueta entre as que dividem o núcleo e é estável (4.2).
 
 # %% [markdown]
 # ### 4.4 Robustez: valores atípicos e outras entradas
@@ -911,7 +625,7 @@ print(tabela_dentro.round(3).to_string(index=False))
 # **Resultados desta execução:**
 #
 # - **k-médias:** 6 grupos, escolhidos pela regra fixada antes (maior ganho de silhueta sobre uma nuvem normal com a mesma covariância, entre os k estáveis e com grupos de pelo menos 2%). Silhueta de 0,167, contra 0,127 na maior réplica da nuvem normal; estabilidade de 0,961 entre metades dos usuários.
-# - **Hierárquico:** na amostra controlada (k-médias todos × amostra, ARI 0,937), as ligações simples e média degeneram ao isolar poucos usuários periféricos (99,9% e 99,3% num bloco único, com silhueta global inflada pela distância a esses isolados); a ligação completa divide o núcleo, mas com menor silhueta (0,092 contra 0,166) e menor η² médio (0,228 contra 0,295), concordando só em parte com o k-médias (Rand 0,793; Jaccard 0,309; ARI 0,345).
+# - **Hierárquico:** as ligações simples e média só separam usuários isolados, em boa parte atípicos; a completa divide o núcleo, com silhueta menor (0,092 contra 0,166), e concorda em parte com o k-médias (Rand 0,793; Jaccard 0,309; ARI 0,345).
 # - **Robustez:** a partição quase não muda sem os atípicos (ARI 0,985) nem com os desvios relativos (ARI 0,914); com o vetor base, os grupos são outros (ARI 0,306).
 # - **Grupos:** notas variadas e baixas (13,6%), drama (14,5%), comédia e romance (13,0%), suspense e crime (22,4%), muito ativos e ecléticos (21,6%) e ação, aventura e ficção (14,9%).
 # - **Dimensão dentro dos grupos:** a mesma dos sorteados (⌈D2⌉ = 6), com distâncias um pouco mais concentradas.

@@ -1423,9 +1423,9 @@ plt.show()
 #
 # Os tempos são desta execução, num Mac com processador M1 Pro; dependem da máquina, e as frações de distâncias evitadas não.
 #
-# - **PCA de 7 dimensões (vetor base e entrada principal de P1):** a kd-tree e a varredura linear empatam nas 1.000 buscas kNN (0,054 a 0,058 s, contra 0,065 a 0,066 s); a ball-tree é mais lenta (0,48 a 0,55 s).
+# - **PCA de 7 dimensões (vetor base e entrada principal de P1):** a kd-tree e a varredura linear empatam nas 1.000 buscas kNN (0,053 a 0,055 s, contra 0,066 a 0,067 s); a ball-tree é mais lenta (0,49 a 0,55 s).
 # - **PCA do vetor revisado com os desvios relativos (9 dimensões):** a kd-tree perde para a varredura (0,17 s contra 0,067 s nas buscas kNN).
-# - **PCA do broken-stick (3 e 4 dimensões):** é onde os índices mais ganham: a kd-tree faz as 1.000 buscas kNN em 0,004 a 0,007 s, contra 0,064 a 0,10 s da varredura.
+# - **PCA do broken-stick (3 e 4 dimensões):** é onde os índices mais ganham: a kd-tree faz as 1.000 buscas kNN em 0,004 a 0,007 s, contra 0,064 s da varredura.
 # - **Espaços min-max (19 e 32 atributos):** as árvores ficam muito mais lentas que a varredura linear (no vetor revisado, kd-tree 6,4 s e ball-tree 8,9 s, contra 0,08 s). É o efeito da dimensionalidade: os particionamentos deixam de descartar regiões.
 # - **HNSW:** 1.000 buscas em até 0,004 s com efSearch = 16, com recall@10 de 0,99 ou mais, exceto no min-max revisado (0,958; 0,993 com efSearch = 64). A construção leva de 0,8 a 1,4 s.
 # - **Pivôs:** com 16 pivôs de seleção incremental, a busca por abrangência descarta 99,8% das distâncias na entrada principal, 99,6% no PCA base, 99,2% no PCA revisado com os desvios e 99,98% a 99,99% nos espaços do broken-stick, contra 95,3% no min-max base e só 67,1% no min-max revisado, de 32 atributos. Na maioria dos casos, a seleção incremental supera a de variância máxima (com 8 pivôs no min-max revisado, 60,2% contra 50,0%).

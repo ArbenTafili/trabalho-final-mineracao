@@ -349,6 +349,24 @@ A pedido do aluno ("dar uma validada em tudo com as mesas até aqui, antes de pr
 - **Grupos:** notas variadas e baixas (13,6%), drama (14,5%), comédia e romance (13,0%), suspense e crime (22,4%), muito ativos e ecléticos (21,6%), ação, aventura e ficção (14,9%). A atividade é o atributo mais explicado pelos grupos (η² 0,548; V de Cramér 0,396 com o quintil de atividade).
 - **Dentro dos grupos:** ⌈D2⌉ = 6, como nos subconjuntos sorteados do mesmo tamanho; distâncias um pouco mais concentradas.
 
+**Contribuição do colega na 4.3 (Arthur, 29/11/2026; commit `7efdf2d`).** Ele ampliou a 4.3 com uma auditoria do hierárquico. A mesa de 7 aprovou uma versão reduzida, e o aluno pediu para integrar "o que achar interessante".
+- **Entram, com ajuste:**
+  - o tamanho da matriz de distâncias (n(n − 1)/2 pares; sem os tempos de execução, que mudam a cada máquina);
+  - o k-médias ajustado só na amostra (ARI 0,937 com o ajuste em todos);
+  - a tabela de saltos do dendrograma e a comparação da completa com o k-médias de 3 grupos;
+  - os dendrogramas com os dois cortes;
+  - a silhueta por grupo com a fração de atípicos;
+  - a decomposição da silhueta em a e b, conferida contra a biblioteca;
+  - a tabela cruzada completa × k-médias, com o mapa.
+- **Saem:**
+  - o η² comparado entre partições, que favorece o k-médias por construção e não estava no pré-registro;
+  - os perfis e o aninhamento da completa;
+  - a figura de barras (cores trocadas, decimais misturados);
+  - o LaTeX;
+  - a troca da leitura da 4.7.
+- **Leituras:** reescritas pela mesa. Voltam a explicação do Rand e do ARI e a do maior salto, e entram o elo com os atípicos (os 5 grupos da ligação simples são atípicos, contra 0,72% na amostra) e a correspondência grupo a grupo.
+- **Saídas:** as da execução do colega não foram usadas, porque ele rodou com outro recorte do IMDb (MD5 `6d2d1f4f…`; 241 filmes excluídos em vez de 240). O notebook foi executado de novo com o recorte registrado. A 4.3 tem os mesmos números nas duas execuções.
+
 ## Pendências do aluno
 
 - **Filmes duplicados com títulos diferentes (revisão de 29/11/2026):** pelo TMDb, alguns filmes são o mesmo com outro título (Pokémon 3 e Spell of the Unown, Force Majeure, David Lynch: The Art Life e outros; 0,007% das avaliações). Declarar a limitação ou estender a regra de fusão da 2.2-a antes da P2 (3 × 2 na mesa 2).

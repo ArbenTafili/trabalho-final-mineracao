@@ -886,7 +886,7 @@ Os métodos comparados:
 - *Resultado da regra:* k = 6, com ganho de 0,0436, estabilidade de 0,961 e menor grupo com 13,0% dos usuários. Os ganhos de k = 4 (0,0431) e k = 5 (0,0412) ficam muito perto; a diferença está na terceira casa decimal.
 - *Há grupos, mas a separação é fraca:* no k escolhido, a silhueta (0,167) passa da maior das 10 réplicas da nuvem normal (0,127), mas 0,17 indica grupos que se tocam.
 - *Robustez:* sem os 1.070 atípicos, a partição quase não muda (ARI 0,985); com os desvios relativos, também não (ARI 0,914); com o vetor base, os grupos são outros (ARI 0,306).
-- *Hierárquico:* as ligações simples e média só separam usuários isolados (um grupo com 99% da amostra); a completa divide o núcleo e concorda em parte com o k-médias (Rand 0,793; Jaccard 0,309; ARI 0,345), com silhueta menor (0,092 contra 0,166).
+- *Hierárquico:* as ligações simples e média só separam usuários isolados (um grupo com 99% da amostra); na simples, os 5 isolados são atípicos da 3.8-b, contra 0,72% na amostra. A completa divide o núcleo e concorda em parte com o k-médias (Rand 0,793; Jaccard 0,309; ARI 0,345), com silhueta menor (0,092 contra 0,166); só dois dos seus grupos correspondem a grupos do k-médias, e o grupo de notas variadas e baixas não tem correspondente (auditoria da 4.3-b, contribuição do colega de dupla).
 
 **Os grupos.**
 
