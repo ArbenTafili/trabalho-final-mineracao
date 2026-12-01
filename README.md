@@ -62,7 +62,7 @@ O último comando baixa o arquivo oficial do GroupLens (262 MB), confere o MD5 e
    ```bash
    .venv/bin/pytest
    ```
-4. **Execução completa local, opcional** (cerca de 14 minutos no M1 Pro, pico de cerca de 10 GB; no Colab gratuito, a execução final levou cerca de 70 minutos): os dados reais, no Mac. Mostra o tempo de cada célula e o pico de memória. Com `--nucleos 2`, o Spark usa 2 núcleos, como no Colab.
+4. **Execução completa local, opcional** (cerca de 14 minutos no M1 Pro, pico de cerca de 10 GB; no Colab gratuito, a execução final levou cerca de 72 minutos): os dados reais, no Mac. Mostra o tempo de cada célula e o pico de memória. Com `--nucleos 2`, o Spark usa 2 núcleos, como no Colab.
    ```bash
    .venv/bin/python scripts/executar_notebook.py --dados dados/ml-25m
    ```

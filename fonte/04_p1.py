@@ -735,6 +735,180 @@ for g in range(k_estrela):
 # **Consequência:** os grupos diferem também em atributos que não entraram na formação. Parte da diferença passa pela época de entrada, que em parte repete o ano médio dos filmes, usado na formação; comparando grupos que entraram na mesma época, a fração de meio ponto sugere também uma forma diferente de dar notas.
 
 # %% [markdown]
+# #### Medoides dos grupos nas projeções FastMap e PCA clássico
+#
+# O centroide do k-médias é uma média e não corresponde a nenhum usuário. O medoide é o usuário real do grupo com a menor distância média aos outros usuários do grupo, calculado com todos os membros na entrada principal (7 componentes, distância euclidiana). Esta subseção mostra onde os medoides caem quando os usuários são projetados em duas dimensões por dois métodos de transformação:
+#
+# - FastMap: cada eixo é a reta entre dois pivôs afastados (A e B), e a coordenada de um usuário E é (d(E,A)² + d(A,B)² − d(E,B)²) / (2·d(A,B)); o segundo eixo repete o procedimento com a distância residual, d′(E,F)² = d(E,F)² − (x_E − x_F)². A distância entre os dois pivôs de cada eixo é mantida; com a distância euclidiana, cada eixo é uma projeção ortogonal, e as demais distâncias só podem diminuir. Os pivôs são escolhidos entre os usuários da amostra fixa: a partir de um usuário sorteado (semente 42), A é o mais distante dele e B o mais distante de A.
+# - PCA clássico: escala min-max, centralização, matriz de covariância e projeção nos autovetores de maior autovalor (3.4 e 3.8-b). Na entrada principal, as duas primeiras coordenadas já são os dois primeiros componentes. Minimiza o erro quadrático da projeção.
+#
+# Com a distância euclidiana, as duas projeções são ortogonais e diferem só no plano escolhido: espera-se que o PCA preserve melhor as distâncias. O FastMap só precisa das distâncias (serve para qualquer função de distância) e faz um número de cálculos proporcional ao de usuários. Os pivôs são os usuários mais afastados e podem ser atípicos; a saída mostra se são.
+#
+# As duas projeções usam a amostra fixa de 5.000 usuários, mais os 6 medoides e os 6 centroides, projetados com os mesmos eixos. Medidas, fixadas antes de rodar:
+#
+# - preservação das distâncias: Spearman entre as distâncias na entrada (7 dimensões) e na projeção (2 dimensões), e stress-1 = √(Σ(d − d₂)² / Σd²), com d na entrada e d₂ na projeção (0 = distâncias iguais), em 2.000 usuários sorteados da amostra (semente 42); e a fração da variância da entrada que cada projeção mantém, que é o critério do PCA;
+# - separação dos grupos na projeção: silhueta em 2 dimensões, comparada com a silhueta na entrada;
+# - posição relativa dos medoides: Spearman entre as 15 distâncias entre medoides na entrada e na projeção;
+# - centralidade de cada medoide: fração dos usuários do grupo na amostra cuja distância média aos outros usuários do grupo é menor que a do medoide (0% = o medoide é o mais central), na entrada e em cada projeção.
+#
+# A projeção com maior Spearman e menor stress é a mais fiel para ler a posição dos medoides; se as duas medidas discordarem, nenhuma é declarada mais fiel. A análise é descritiva: não muda a partição nem o k\*. (O parágrafo sobre as projeções ortogonais e os pivôs atípicos foi acrescentado numa revisão do desenho, antes da execução.)
+
+# %%
+# [4.5-c] Medoides dos grupos e onde eles caem nas projeções FastMap e PCA clássico
+from scipy.spatial.distance import cdist
+from sklearn.metrics import silhouette_score
+
+
+def medoide(X, bloco=500):
+    """Índice do ponto com a menor distância média aos outros (cálculo exato, em blocos)."""
+    soma = np.zeros(len(X))
+    for i in range(0, len(X), bloco):
+        soma[i:i + bloco] = cdist(X[i:i + bloco], X).sum(axis=1)
+    media = soma / (len(X) - 1)
+    j = int(np.argmin(media))
+    return j, float(media[j]), float(np.median(media))
+
+
+def fastmap(X, k=2, candidatos=None, semente=42):
+    """FastMap: em cada eixo, pivôs A e B afastados; coordenada (d(E,A)² + d(A,B)² − d(E,B)²) / (2·d(A,B))."""
+    candidatos = np.arange(len(X)) if candidatos is None else np.asarray(candidatos)
+    Y, pivos, rng = np.zeros((len(X), k)), [], np.random.default_rng(semente)
+    for eixo in range(k):
+        def d2(i):  # distância residual ao quadrado de i a todos (tira o que os eixos anteriores já explicam)
+            return np.maximum(((X - X[i]) ** 2).sum(axis=1) - ((Y[:, :eixo] - Y[i, :eixo]) ** 2).sum(axis=1), 0)
+        inicial = int(rng.choice(candidatos))
+        a = int(candidatos[np.argmax(d2(inicial)[candidatos])])
+        b = int(candidatos[np.argmax(d2(a)[candidatos])])
+        da2, db2 = d2(a), d2(b)
+        pivos.append((a, b))
+        if da2[b] == 0:  # todas as distâncias residuais são zero: este eixo e os seguintes ficam em 0
+            break
+        Y[:, eixo] = (da2 + da2[b] - db2) / (2 * np.sqrt(da2[b]))
+    return Y, pivos
+
+
+# Conferência à mão num exemplo pequeno
+exemplo = np.array([[2, 10], [2, 5], [8, 4], [5, 8], [7, 5], [6, 4], [1, 2], [4, 9]], dtype=float)
+assert medoide(exemplo, bloco=3)[0] == int(np.argmin(squareform(pdist(exemplo)).sum(axis=1)))
+assert np.allclose(pdist(fastmap(exemplo, k=2)[0]), pdist(exemplo))
+print(f"Conferência: o medoide dos 8 pontos {[tuple(map(int, p)) for p in exemplo]} é "
+      f"{tuple(map(int, exemplo[medoide(exemplo)[0]]))}; o FastMap com 2 eixos reproduz as 28 distâncias entre eles\n")
+
+# Medoide de cada grupo, com todos os membros
+centroides = modelo_final.cluster_centers_
+idx_medoides, linhas_med = [], []
+for g in range(k_estrela):
+    membros = np.flatnonzero(grupo_p1 == g)
+    j, dist_media, mediana_grupo = medoide(X_p1_principal[membros])
+    m = int(membros[j])
+    idx_medoides.append(m)
+    d_centros = np.linalg.norm(centroides - X_p1_principal[m], axis=1)
+    outros = np.delete(np.arange(k_estrela), g)
+    vizinho = int(outros[np.argmin(d_centros[outros])])
+    linhas_med.append((g, len(membros), int(perfil_rev_pd["userId"].iloc[m]), dist_media, mediana_grupo, d_centros[g],
+                       d_centros[vizinho], vizinho, int(perfil_rev_pd["n_avaliacoes"].iloc[m]),
+                       float(perfil_rev_pd["nota_media"].iloc[m]), perfil_rev_pd["genero_dominante"].iloc[m]))
+tabela_med = pd.DataFrame(linhas_med, columns=["grupo", "usuários", "medoide (userId)", "distância média do medoide",
+                                               "mediana das distâncias médias", "medoide → centroide do grupo",
+                                               "medoide → centroide vizinho", "grupo vizinho", "avaliações",
+                                               "nota média", "gênero dominante"])
+print("Medoides na entrada principal (distâncias euclidianas em 7 componentes; todos os usuários de cada grupo):")
+print(tabela_med.round(4).to_string(index=False))
+print(f"Distância típica entre centroides (mediana): {float(np.median(pdist(centroides))):.4f}")
+print("\nTrês atributos que mais afastam cada medoide da média geral (diferença em DP do atributo, como na 4.5):")
+for g, m in enumerate(idx_medoides):
+    dif = (descricao.iloc[m] - media_geral) / dp_geral
+    maiores = dif.abs().sort_values(ascending=False).head(3).index
+    print(f"  medoide do grupo {g}: " + ", ".join(f"{a} ({dif[a]:+.2f})" for a in maiores))
+
+# Projeções 2D: amostra fixa + medoides + centroides
+pontos = np.vstack([X_p1_principal[idx_p1], X_p1_principal[idx_medoides], centroides])
+n_am = len(idx_p1)
+Y_fastmap, pivos_fm = fastmap(pontos, k=2, candidatos=np.arange(n_am))
+Y_todos_eixos = fastmap(pontos, k=pontos.shape[1], candidatos=np.arange(n_am))[0]
+assert np.allclose(pdist(Y_todos_eixos[:500]), pdist(pontos[:500]))  # com 7 eixos, o FastMap reproduz as distâncias
+projecoes = {"FastMap": Y_fastmap, "PCA clássico": pontos[:, :2]}
+print("\nPivôs do FastMap (usuários da amostra fixa):")
+for eixo, (a, b) in enumerate(pivos_fm, start=1):
+    rot = [f"userId {int(perfil_rev_pd['userId'].iloc[idx_p1[p]])} (grupo {int(grupos_amostra[p])}"
+           f"{', atípico' if atipico_p1[idx_p1[p]] else ''})" for p in (a, b)]
+    print(f"  eixo {eixo}: A = {rot[0]}; B = {rot[1]}; d(A,B) no eixo = {Y_fastmap[b, eixo - 1] - Y_fastmap[a, eixo - 1]:.4f}")
+
+sub = np.sort(np.random.default_rng(42).choice(n_am, 2000, replace=False))
+d_entrada = pdist(pontos[sub])
+dm_entrada = pdist(pontos[n_am:n_am + k_estrela])
+variancia_entrada = pontos[:n_am].var(axis=0).sum()
+linhas_proj = [("entrada (7 dimensões)", 1.0, 0.0, 100.0, silhouette_score(pontos[:n_am], grupos_amostra), 1.0)]
+centralidade = {}
+for nome, Y in {"entrada (7 dimensões)": pontos, **projecoes}.items():
+    frac = []
+    for g in range(k_estrela):
+        no_grupo = np.flatnonzero((grupos_amostra == g) & (idx_p1 != idx_medoides[g]))  # o medoide não conta como outro
+        membros_am = Y[no_grupo]
+        media_membros = cdist(membros_am, membros_am).sum(axis=1) / (len(membros_am) - 1)
+        media_med = cdist(Y[n_am + g][None, :], membros_am).mean()
+        frac.append(100 * float((media_membros < media_med).mean()))
+    centralidade[nome] = frac
+for nome, Y in projecoes.items():
+    d_proj = pdist(Y[sub])
+    rho = stats.spearmanr(d_entrada, d_proj).statistic
+    stress = float(np.sqrt(((d_entrada - d_proj) ** 2).sum() / (d_entrada ** 2).sum()))
+    rho_med = stats.spearmanr(dm_entrada, pdist(Y[n_am:n_am + k_estrela])).statistic
+    variancia = 100 * Y[:n_am].var(axis=0).sum() / variancia_entrada
+    linhas_proj.append((nome, rho, stress, variancia, silhouette_score(Y[:n_am], grupos_amostra), rho_med))
+tabela_proj = pd.DataFrame(linhas_proj, columns=["espaço", "Spearman das distâncias", "stress-1", "% da variância mantida",
+                                                 "silhueta", "Spearman entre medoides"])
+print("\nPreservação das distâncias e separação dos grupos (amostra fixa; distâncias em 2.000 usuários sorteados):")
+print(tabela_proj.round(4).to_string(index=False))
+print("\nCentralidade do medoide: % dos usuários do grupo na amostra mais centrais que ele (0% = o mais central)")
+print(pd.DataFrame(centralidade, index=[f"grupo {g}" for g in range(k_estrela)]).round(1).to_string())
+
+fig, axes = plt.subplots(1, 2, figsize=(19, 7.5))
+ordem_pontos = np.random.default_rng(42).permutation(n_am)
+for ax, (nome, Y) in zip(axes, projecoes.items()):
+    ax.scatter(Y[ordem_pontos, 0], Y[ordem_pontos, 1], s=4, alpha=.35,
+               color=[cores_grupo[g % len(cores_grupo)] for g in grupos_amostra[ordem_pontos]])
+    for g in range(k_estrela):
+        cor = cores_grupo[g % len(cores_grupo)]
+        xc, yc = Y[n_am + k_estrela + g]
+        xm, ym = Y[n_am + g]
+        ax.plot([xc, xm], [yc, ym], color="black", lw=.8, zorder=3)
+        ax.scatter(xm, ym, marker="*", s=320, color=cor, edgecolor="black", linewidth=1.2, zorder=4)
+        ax.scatter(xc, yc, marker="X", s=70, color="white", edgecolor="black", linewidth=1, zorder=5)
+        ax.annotate(f"M{g}", (xm, ym), xytext=(6, 6), textcoords="offset points", fontsize=11, fontweight="bold")
+    for g in range(k_estrela):
+        ax.scatter([], [], s=30, color=cores_grupo[g % len(cores_grupo)], label=f"grupo {g}")
+    ax.scatter([], [], marker="*", s=150, color="white", edgecolor="black", label="medoide (M)")
+    ax.scatter([], [], marker="X", s=80, color="white", edgecolor="black", label="centroide do k-médias")
+    if nome == "FastMap":
+        for eixo, (a, b) in enumerate(pivos_fm, start=1):
+            for letra, p in (("A", a), ("B", b)):
+                ax.scatter(*Y[p], marker="D", s=45, facecolor="none", edgecolor="black", zorder=5)
+                ax.annotate(f"{letra}{eixo}", Y[p], xytext=(5, -11), textcoords="offset points", fontsize=9)
+        ax.scatter([], [], marker="D", s=45, facecolor="none", edgecolor="black", label="pivôs do FastMap")
+    ax.set_aspect("equal", adjustable="datalim")
+    rho = tabela_proj.set_index("espaço").loc[nome, "Spearman das distâncias"]
+    ax.set(title=f"{nome}: amostra de {milhar(n_am)} usuários (Spearman das distâncias = {dec(rho, 2)})",
+           xlabel="CP1" if nome == "PCA clássico" else "FastMap: eixo 1", ylabel="CP2" if nome == "PCA clássico" else "FastMap: eixo 2")
+    ax.legend(fontsize=8, loc="best")
+plt.tight_layout()
+plt.show()
+
+# %% [markdown]
+# **Leitura dos resultados.**
+#
+# - Medoides: em todos os grupos, o medoide fica perto do centroide do k-médias (0,032 a 0,053), muito mais perto do que do centroide vizinho (0,248 a 0,304; a distância típica entre centroides é 0,342). A distância média do medoide aos outros membros (0,22 a 0,26) fica bem abaixo da mediana do grupo (0,30 a 0,34), e na amostra cada medoide é também o usuário mais central do grupo na entrada (0% na tabela).
+# - Quem são: os medoides têm o perfil do grupo. O do grupo 4 tem 398 avaliações (atividade +1,54 DP); o do grupo 5 é de aventura e ficção (+1,77 e +1,37 DP); o do grupo 1, de romance e drama; o do grupo 2, de comédia. O do grupo 0 tem o desvio-padrão da nota alto (+1,16 DP), como o grupo, mas também uma fração alta de gêneros raros (+2,23 DP): o medoide é o usuário mais central, e não um usuário médio, e pode ter traços próprios.
+# - Preservação: o PCA clássico preserva melhor as distâncias que o FastMap (Spearman 0,752 contra 0,654; stress 0,383 contra 0,474) e mantém mais variância (50,2% contra 39,1%), como esperado para a projeção ortogonal de menor erro. Três dos quatro pivôs do FastMap são atípicos; na figura, eles ficam nas bordas e a nuvem se concentra no meio.
+# - Posição dos medoides: o PCA mantém a ordem das distâncias entre os medoides (Spearman 0,868), e o FastMap não (0,425). No FastMap, os medoides dos grupos 0, 1, 2 e 4 ficam juntos no centro, e só os dos grupos 3 e 5 se afastam. No PCA, os medoides se espalham: os dos grupos 1 e 2 à esquerda, o do 4 em cima, o do 5 à direita, o do 3 embaixo, à direita, e o do 0 no centro.
+# - Centralidade: nas duas projeções, cada medoide continua entre os mais centrais do grupo (no máximo 4,7% dos usuários do grupo ficam mais centrais que ele).
+# - Separação: a silhueta cai de 0,166 na entrada para 0,092 no PCA e 0,029 no FastMap: em duas dimensões, os grupos se sobrepõem ainda mais.
+#
+# **Limitação:** as projeções mostram 2 das 7 dimensões (50% e 39% da variância), e a posição dos medoides no plano não substitui as distâncias na entrada. O FastMap depende dos pivôs, escolhidos entre usuários extremos (aqui, quase todos atípicos).
+#
+# **Consequência:** o medoide confirma o centroide: cada grupo tem um usuário real perto do centro, com o perfil do grupo, que serve para descrever o grupo por um exemplo real. Para ver os grupos em duas dimensões, o PCA clássico é a projeção mais fiel aqui; com a distância euclidiana, o FastMap perde para o PCA, e sua vantagem aparece quando só se conhecem as distâncias.
+
+# %% [markdown]
 # ### 4.6 Dimensionalidade dentro dos grupos
 #
 # Depois do agrupamento, a dimensão intrínseca é medida dentro de cada grupo e comparada com a de subconjuntos sorteados de todos os usuários, do mesmo tamanho (5 sorteios). Se um grupo for mais simples que o todo, a dimensão de correlação dentro dele fica abaixo da dos sorteados; a variância relativa das distâncias mostra se as distâncias ficam mais ou menos concentradas.
@@ -836,6 +1010,7 @@ plt.show()
 # - Dimensão dentro dos grupos: a mesma dos sorteados (⌈D2⌉ = 6), com distâncias um pouco mais concentradas; a dimensão local de cada usuário também não muda entre os grupos (ε² = 0,0005).
 # - Teste de Monte Carlo: p = 0,01 contra a nuvem normal e contra pontos uniformes (99 réplicas de cada).
 # - DBSCAN: um grupo só, com 2,6% de ruído; não há regiões vazias entre os perfis.
+# - Medoides (4.5-c): cada grupo tem um usuário real perto do centroide (0,032 a 0,053), com o perfil do grupo. Em duas dimensões, o PCA clássico preserva melhor as distâncias que o FastMap (Spearman 0,752 contra 0,654) e mantém a posição relativa dos medoides; nas duas projeções, os grupos se sobrepõem.
 # - Validação com atributos externos: os grupos diferem em atributos que não entraram na formação; a época de entrada (grupo 5 em 2015; grupos 1 e 2 em 2002 e 2003) acompanha em parte o ano médio dos filmes.
 #
 # **Consequência para P2:** cada grupo tem de 21.190 a 36.453 usuários, todos acima do mínimo de 2%, e P2 minera as regras dentro de cada grupo e na população geral, para comparar. Como a separação entre os grupos é fraca, diferenças entre as regras de dois grupos devem ser lidas como diferenças de ênfase, e não de populações separadas. O grupo 4 tem muito mais avaliações por usuário; com o mesmo suporte relativo de 2%, ele gera muito mais filmes e pares frequentes que os outros (5.4).

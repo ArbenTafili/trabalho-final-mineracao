@@ -18,7 +18,7 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
 from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle, KeepTogether
 
-REPRODUTIBILIDADE = ("O notebook roda inteiro no Google Colab gratuito, em cerca de 71 minutos, e baixa o MovieLens de "
+REPRODUTIBILIDADE = ("O notebook roda inteiro no Google Colab gratuito, em cerca de 72 minutos, e baixa o MovieLens de "
                      "uma cópia no Hugging Face. Para repetir exatamente os números, precisa do recorte do IMDb usado "
                      "(identificado pelo MD5), enviado à parte; sem ele, baixa a versão do dia do IMDb, avisa na saída, e "
                      "alguns números mudam pouco. As amostras usam sementes fixas, e os 44 números de controle da execução "
@@ -90,6 +90,12 @@ SECOES = [
         "dos filmes, que entrou na formação. Os filmes característicos de cada grupo (maior lift) ajudam a nomear os "
         "perfis, por exemplo os filmes da Marvel no grupo de ação, aventura e ficção. A dimensão intrínseca local de cada "
         "usuário (estimador de Levina-Bickel; média 7,42, mediana 7,07) quase não muda entre os grupos (ε² = 0,0005).",
+        "O medoide de cada grupo, o usuário real com a menor distância média aos outros do grupo, fica perto do centroide "
+        "do k-médias (0,032 a 0,053, contra 0,342 entre centroides) e tem o perfil do grupo. Projetando os usuários em "
+        "duas dimensões, o PCA clássico preserva melhor as distâncias que o FastMap (Spearman 0,752 contra 0,654; 50,2% "
+        "contra 39,1% da variância) e mantém a posição relativa dos medoides (Spearman 0,868 contra 0,425); com a "
+        "distância euclidiana, os dois são projeções ortogonais, e o PCA é a de menor erro. Nas duas, a silhueta cai "
+        "(0,092 e 0,029, contra 0,166): no plano, os grupos se sobrepõem ainda mais (4.5-c).",
     ]),
     ("7. P2: recomendação por padrões frequentes", [
         "O item é o filme, e a transação de cada usuário reúne os filmes a que ele deu nota ≥ 4,0, limiar que reúne metade "
@@ -153,6 +159,7 @@ TABELA_CRITERIOS = [
     ["P1", "ARI entre partições de metades dos usuários", "estabilidade", "ARI ≥ 0,80"],
     ["P1", "tamanho do menor grupo", "evitar grupos residuais", "≥ 2% dos usuários"],
     ["P1", "silhueta no k* contra a maior réplica normal", "estrutura além de uma nuvem única", "silhueta acima de todas as réplicas"],
+    ["P1", "medoide; Spearman, stress e variância das projeções FastMap e PCA", "representante real de cada grupo; fidelidade da visão em 2D", "descritivo"],
     ["P1", "WSS, BSS/TSS; Rand, Jaccard e ARI", "coesão, separação e concordância entre métodos", "descritivo"],
     ["P1", "Monte Carlo (99 réplicas); Kruskal-Wallis e ε²", "significância da estrutura; validação com atributos externos", "complementares, lidos pelo p e pelo ε²"],
     ["P2", "suporte; confiança; lift", "filmes e regras frequentes", "suporte ≥ 2%; confiança pela regra dos 90% de vagas"],
@@ -239,14 +246,18 @@ def main():
             bloco += [tabela(TABELA_TESTES, [6.6, 5.6, 5.2], celula),
                       Paragraph("Tabela 2. Correlações e testes (seções 1.8-d, 2.4, 4.2-c e 5.7).", legenda)]
         if titulo.startswith("6."):
-            bloco += [figura(nb, "# [4.2]", 12.5, recorte=(0.339, 0, 0.67, 1)),
+            bloco += [figura(nb, "# [4.2]", 10.0, recorte=(0.339, 0, 0.67, 1)),
                       Paragraph("Figura 1. Escolha de k: silhueta dos usuários contra as linhas de base (nuvem normal e "
                                 "pontos uniformes; faixa até o máximo das 10 réplicas), por k (seção 4.2).", legenda),
                       tabela(TABELA_PERFIS, [1.3, 1.8, 7.3, 2.2, 3.4], celula),
                       Paragraph("Tabela 3. Os seis perfis da P1 (seção 4.5).", legenda),
-                      figura(nb, "# [4.5]", largura, recorte=(0, 0, 0.645, 1)),
+                      figura(nb, "# [4.5]", 15.0, recorte=(0, 0, 0.645, 1)),
                       Paragraph("Figura 2. Perfil de cada grupo: média do grupo menos a média geral, em desvios-padrão de "
-                                "cada atributo (seção 4.5).", legenda)]
+                                "cada atributo (seção 4.5).", legenda),
+                      figura(nb, "# [4.5-c]", 16.0),
+                      Paragraph("Figura 3. Os 5.000 usuários da amostra fixa projetados em duas dimensões pelo FastMap "
+                                "(pivôs A e B de cada eixo marcados) e pelo PCA clássico; estrelas: medoides de cada grupo; "
+                                "X: centroides do k-médias (seção 4.5-c).", legenda)]
         if titulo.startswith("7."):
             bloco += [tabela(TABELA_P2, [6.2, 2.6, 2.8, 2.8, 3.0], celula),
                       Paragraph("Tabela 4. Avaliação da recomendação top-10 em 160.776 usuários (seção 5.6). Regras do grupo "
@@ -254,11 +265,11 @@ def main():
                                 "do grupo: +0,0396 (0,03926 a 0,03994); Wilcoxon com Holm, p ≈ 0 nas duas (seção 5.7). Os grupos da P1 foram "
                                 "calculados também com as avaliações de teste, o que pode favorecer B e D (seção 9). No grupo 0, C "
                                 "supera D (0,0924 contra 0,0896).", legenda),
-                      figura(nb, "# [5.7]", largura),
-                      Paragraph("Figura 3. Precisão@10 por método e por grupo da P1 (seção 5.7).", legenda)]
+                      figura(nb, "# [5.7]", 15.5),
+                      Paragraph("Figura 4. Precisão@10 por método e por grupo da P1 (seção 5.7).", legenda)]
         if titulo.startswith("8."):
             bloco += [tabela(TABELA_CRITERIOS, [1.2, 5.4, 5.2, 5.6], celula),
-                      Paragraph("Tabela 5. Critérios de avaliação e medidas coletadas (seções 0, 4.1, 5.1 e 5.6).", legenda)]
+                      Paragraph("Tabela 5. Critérios de avaliação e medidas coletadas (seções 0, 4.1, 4.5-c, 5.1 e 5.6).", legenda)]
         hist.append(KeepTogether(bloco[:2]) if len(bloco) > 2 else KeepTogether(bloco))
         hist.extend(bloco[2:] if len(bloco) > 2 else [])
     doc = SimpleDocTemplate(str(destino), pagesize=A4, leftMargin=1.8 * cm, rightMargin=1.8 * cm, topMargin=1.5 * cm,
