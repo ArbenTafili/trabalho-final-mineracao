@@ -24,7 +24,7 @@ from numeros_controle import controles, textos_por_celula  # noqa: E402
 
 @pytest.fixture(scope="module")
 def notebook():
-    nb, _, _ = montar()
+    nb, _, _, _ = montar()
     return nb
 
 
@@ -65,6 +65,26 @@ def test_notebook_tem_as_seis_secoes(notebook):
     for secao in ("## 4.", "## 5.", "## 6."):
         assert any(t.startswith(secao) for t in titulos), (secao, titulos)
     assert not any(re.match(r"## [7-9]\.", t) for t in titulos), titulos
+
+
+ENTREGUE = RAIZ / "notebook" / "MovieLens25M_KDD.ipynb"
+
+
+def test_entregue_igual_as_fontes(notebook):
+    """O notebook entregue tem exatamente as células das fontes (nenhuma edição ficou sem montar)."""
+    entregue = nbformat.read(ENTREGUE, as_version=4)
+    assert [(c.cell_type, c.source) for c in entregue.cells] == [(c.cell_type, c.source) for c in notebook.cells]
+
+
+def test_entregue_completo():
+    """Todas as células de código executadas em ordem, sem erro, sem caminhos locais e com os controles achados."""
+    codigo = [c for c in nbformat.read(ENTREGUE, as_version=4).cells if c.cell_type == "code"]
+    assert all(c.outputs for c in codigo)
+    assert not [o for c in codigo for o in c.outputs if o.output_type == "error"]
+    assert [c.execution_count for c in codigo] == list(range(1, len(codigo) + 1))
+    texto = "".join(o.get("text", "") + str(o.get("data", {}).get("text/plain", "")) for c in codigo for o in c.outputs)
+    assert not re.findall(r"/Users/|/home/|/var/folders/|[\w.+-]+@[\w-]+\.[a-z]{2,}", texto)
+    assert "—" not in controles(textos_por_celula(ENTREGUE)).values()
 
 
 @pytest.mark.lento

@@ -5,7 +5,7 @@
 #
 # - qualidade dos dados: ruídos, valores atípicos, valores ausentes, inconsistências e redundâncias;
 # - integração das tabelas por atributos comuns;
-# - eliminação de atributos irrelevantes;
+# - eliminação de atributos irrelevantes (as tags e os códigos externos ficam fora do perfil, 1.4 e 1.9; a carga da 2.7 grava só os atributos usados);
 # - amostragem.
 #
 # As transformações de atributos ficam na Seção 3.
@@ -89,15 +89,15 @@ print("Avaliações sem filme correspondente:", avaliacoes_orfas)
 # | Ocorrência | Classificação | Decisão |
 # |---|---|---|
 # | `ratings`: 0 nulos, 0 duplicatas e 0 notas inválidas | qualidade verificada | nenhuma avaliação removida por qualidade; a regra de deduplicação (mais recente pelo `timestamp`) fica no código para reprodutibilidade |
-# | títulos repetidos com o mesmo código TMDb | redundância: o mesmo filme cadastrado duas vezes | fundir as cópias pela regra automática (2.2-a) |
+# | títulos repetidos com a mesma chave externa | redundância: o mesmo filme cadastrado duas vezes | fundir as cópias pela regra automática (2.2-a) |
 # | 5.062 filmes `(no genres listed)` | valor ausente em atributo usado no perfil | rótulo `Unknown`; gênero preenchido pelo IMDb, ligado pela tabela `links` (2.2-b); os que o IMDb não resolve não têm tratamento automático e são excluídos, se a exclusão não pesar (2.2-d) |
 # | IMAX em 195 filmes | rótulo que não é gênero: IMAX é o formato da sala e da tela de exibição | retirado da lista de gêneros antes de qualquer outro tratamento (2.2); o único filme que só tinha IMAX fica sem gênero e segue a regra dos filmes sem gênero (2.2-b) |
 # | 412 filmes sem ano no título | valor ausente em atributo usado no perfil revisado (3.8) | ano preenchido pelo IMDb (2.2-b) |
-# | 34 códigos `tmdbId` em 69 filmes (`imdbId`: nenhum repetido) | chave externa repetida: 7 códigos têm o mesmo título em todas as cópias, e 27 têm títulos diferentes (5.004 avaliações, 0,02%) | os de mesmo título são candidatos à fusão (2.2-a); os de título diferente ficam separados, porque o código TMDb igual sozinho não prova que é o mesmo filme: há o mesmo filme com outro título (Pokémon 3: The Movie e Pokémon: Spell of the Unown; as duas cópias de Force Majeure) e filmes diferentes (A Farewell to Arms de 1932 e de 1957) |
-# | 107 links sem `tmdbId` | valor ausente em atributo pouco usado | ignorar: o `imdbId` é a chave para o IMDb (2.2-b), e o `tmdbId` só entra na regra dos títulos repetidos (2.2-a), em que um filme sem ele fica fora da fusão |
+# | 34 códigos `tmdbId` em 69 filmes (`imdbId`: nenhum repetido) | chave externa repetida: 7 códigos têm o mesmo título em todas as cópias, e 27 têm títulos diferentes (5.004 avaliações, 0,02%); um destes 27 está em três filmes, dois com o mesmo título (Blackout (2007)), que a 2.2-a examina como 8º par | os de mesmo título são candidatos à fusão (2.2-a); os de título diferente ficam separados, porque o código TMDb igual sozinho não prova que é o mesmo filme: há o mesmo filme com outro título (Pokémon 3: The Movie e Pokémon: Spell of the Unown; as duas cópias de Force Majeure) e filmes diferentes (A Farewell to Arms de 1932 e de 1957) |
+# | 107 links sem `tmdbId` | valor ausente em atributo pouco usado | ignorar: o `imdbId` é a chave para o IMDb (2.2-b), e o `tmdbId` só entra na regra dos títulos repetidos (2.2-a); sem ele, vale o código IMDb apagado |
 # | Tags | fora dos dados-alvo | não tratadas nesta fase |
 # | Notas 0,5 e 1,0 fora do whisker | valor atípico legítimo | manter |
-# | Pares usuário–filme não avaliados | não são valores ausentes | não imputar; preencher criaria avaliações artificiais |
+# | Pares usuário–filme não avaliados | valor ausente estrutural: o usuário só avalia o que viu (2.5) | ignorar: não imputar, porque preencher criaria avaliações artificiais |
 
 # %%
 # [2.2] Limpeza determinística e conversão de timestamps
@@ -168,9 +168,9 @@ print("Views limpas criadas:", ", ".join(clean_datasets))
 # %% [markdown]
 # #### Títulos repetidos: o mesmo filme cadastrado duas vezes
 #
-# Alguns títulos (nome e ano) aparecem mais de uma vez na tabela `movies`. Quase sempre são filmes diferentes com o mesmo nome, com códigos IMDb e TMDb diferentes. Quando as cópias têm o mesmo código TMDb, podem ser o mesmo filme cadastrado duas vezes. A regra, aplicada pelo código a todos os títulos repetidos:
+# Alguns títulos (nome e ano) aparecem mais de uma vez na tabela `movies`. Quase sempre são filmes diferentes com o mesmo nome, com códigos IMDb e TMDb diferentes. Quando as cópias têm a mesma chave externa, podem ser o mesmo filme cadastrado duas vezes. A regra, aplicada pelo código a todos os títulos repetidos:
 #
-# - mesmo filme: mesmo título (com o ano), mesmo código TMDb e pelo menos um gênero do MovieLens em comum. As cópias viram uma só: fica a mais avaliada, com os gêneros dela, e as avaliações das outras passam para ela. Quem avaliou mais de uma cópia fica com a avaliação mais recente;
+# - mesmo filme: mesmo título (com o ano), pelo menos um gênero do MovieLens em comum e a mesma chave externa: o mesmo código TMDb em todas as cópias ou, quando uma cópia não tem código TMDb, o código IMDb dela não existe mais no IMDb (o IMDb apaga um dos códigos quando descobre um cadastro em dobro; veja a chave do IMDb, abaixo). As cópias viram uma só: fica a mais avaliada, com os gêneros dela, e as avaliações das outras passam para ela. Quem avaliou mais de uma cópia fica com a avaliação mais recente;
 # - filmes diferentes: sem gênero em comum, as cópias ficam separadas, mesmo com o código TMDb igual;
 # - chave do IMDb: se o código IMDb da cópia que fica não existe mais no IMDb, ela herda o código da cópia fundida (2.2-b). O IMDb apaga um dos códigos quando descobre um cadastro em dobro, então um código que sumiu é mais uma evidência de duplicata.
 #
@@ -178,19 +178,49 @@ print("Views limpas criadas:", ", ".join(clean_datasets))
 
 # %%
 # [2.2-a] Títulos repetidos: fusão das cópias do mesmo filme
+import hashlib
+import urllib.request
+
+# Recorte fixo do title.basics com os filmes do MovieLens (scripts/recortar_imdb.py). Sem ele, baixa a versão do dia.
+IMDB_RECORTE = Path(os.environ.get("IMDB_RECORTE", "imdb_recorte_movielens.tsv.gz"))
+MD5_RECORTE = "f041a014c94b30678e0d4e9a18bc9c6d"  # recorte usado nesta execução
+if not IMDB_RECORTE.is_file():
+    print("AVISO: recorte do IMDb não encontrado; usando a versão do dia do title.basics (alguns números podem mudar)")
+    IMDB_RECORTE = Path("title.basics.tsv.gz")
+    if not IMDB_RECORTE.is_file():
+        urllib.request.urlretrieve("https://datasets.imdbws.com/title.basics.tsv.gz", IMDB_RECORTE)
+elif hashlib.md5(IMDB_RECORTE.read_bytes()).hexdigest() != MD5_RECORTE:
+    print("AVISO: o recorte do IMDb tem outro MD5; alguns números podem mudar")
+
 avaliacoes_filme = ratings_clean.groupBy("movieId").agg(F.count("*").alias("avaliacoes"))
 catalogo = (movies_clean.select("movieId", F.trim("title").alias("titulo"), "genres")
             .join(links_clean.select("movieId", "imdbId", "tmdbId"), "movieId", "left")
             .join(avaliacoes_filme, "movieId", "left").fillna({"avaliacoes": 0})
             .orderBy("movieId").toPandas())
-repetidos = catalogo[catalogo.duplicated("titulo", keep=False)].sort_values(["titulo", "movieId"])
-mesmo_tmdb = repetidos.groupby("titulo")["tmdbId"].agg(lambda s: s.notna().all() and s.nunique() == 1)
+repetidos = catalogo[catalogo.duplicated("titulo", keep=False)].sort_values(["titulo", "movieId"]).copy()
+# Códigos IMDb das cópias que ainda existem no IMDb (o IMDb apaga um dos códigos de um cadastro em dobro).
+tconst_rep = "tt" + repetidos["imdbId"].astype("int64").astype(str).str.zfill(7)
+vivos = set()
+for parte in pd.read_csv(IMDB_RECORTE, sep="\t", usecols=["tconst"], dtype=str, quoting=3, chunksize=500_000):
+    vivos |= set(parte["tconst"][parte["tconst"].isin(set(tconst_rep))])
+repetidos["imdb_existe"] = tconst_rep.isin(vivos)
+
+
+def mesma_chave(copias):
+    """Mesmo código TMDb em todas as cópias; ou, se uma cópia não tem TMDb, o código IMDb dela não existe mais."""
+    com_tmdb = copias["tmdbId"].dropna()
+    return com_tmdb.nunique() == 1 and not copias.loc[copias["tmdbId"].isna(), "imdb_existe"].any()
+
+
+chave = repetidos.groupby("titulo").apply(mesma_chave, include_groups=False)
+todas_com_tmdb = repetidos.groupby("titulo")["tmdbId"].agg(lambda s: s.notna().all())
 print(f"Títulos repetidos (nome e ano): {repetidos['titulo'].nunique():,} títulos, {len(repetidos):,} filmes; "
-      f"com o mesmo código TMDb em todas as cópias: {int(mesmo_tmdb.sum())}")
+      f"com a mesma chave externa: {int(chave.sum())} (mesmo TMDb em todas as cópias: {int((chave & todas_com_tmdb).sum())}; "
+      f"TMDb ausente numa cópia cujo código IMDb não existe mais: {int((chave & ~todas_com_tmdb).sum())})")
 
 generos_do = lambda s: set() if s == "Unknown" else set(s.split("|"))
 linhas_fusao = []
-for titulo in mesmo_tmdb[mesmo_tmdb].index:
+for titulo in chave[chave].index:
     copias = repetidos[repetidos["titulo"] == titulo].sort_values(["avaliacoes", "movieId"], ascending=[False, True])
     fica = copias.iloc[0]
     for _, outra in copias.iloc[1:].iterrows():
@@ -233,15 +263,16 @@ print(f"\nCópias fundidas: {len(mapa_fusao)}; avaliações repetidas removidas:
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - Títulos repetidos: 98 títulos (nome e ano) aparecem duas vezes, em 196 filmes. Em 90 deles, as cópias têm códigos TMDb diferentes ou ausentes: são filmes diferentes com o mesmo nome e ficam separados.
+# - Títulos repetidos: 98 títulos (nome e ano) aparecem duas vezes, em 196 filmes. Em 87 deles, as cópias têm códigos TMDb diferentes: são filmes diferentes com o mesmo nome e ficam separados.
 # - Mesmo código TMDb: 8 pares. Em 7, as cópias têm gêneros em comum e foram fundidas: Berlin Calling, Clockstoppers, Confessions of a Dangerous Mind, Enron, Lagaan, Seven Years Bad Luck e The Unauthorized Bash Brothers Experience. Blackout (2007) ficou separado: uma cópia é Horror|Thriller e a outra, Drama. No IMDb, as duas cópias de Blackout são filmes de anos e durações diferentes (`analises/casos_sem_tratamento.py`).
+# - Sem código TMDb numa cópia: 3 pares, Saturn 3 (1980), Eros (2004) e Clear History (2013). Em cada um, o código IMDb da cópia sem TMDb não existe mais no IMDb, o da outra existe com o mesmo título e ano, e há gênero em comum; foram fundidos. Somam 795 avaliações, e 16 usuários tinham avaliado as duas cópias. Esses pares apareceram numa revisão, e a regra foi ampliada para eles; rodada nos 98 títulos repetidos, ela pega só esses 10 pares (os 7 de mesmo TMDb com gênero em comum e estes 3).
 # - Gêneros: o filme fundido fica com os gêneros da cópia mais avaliada. A outra cópia tinha gêneros parecidos; por exemplo, em Lagaan fica Comedy|Drama|Musical|Romance e sai Adventure|Drama|Romance.
-# - Avaliações: 171 avaliações eram de usuários que avaliaram as duas cópias do mesmo filme; ficou a mais recente. As avaliações passam de 25.000.095 para 24.999.924.
-# - Evidência do IMDb: em 6 dos 7 pares fundidos, o código IMDb da cópia mais avaliada não existe mais no IMDb (2.2-b), sinal de que o próprio IMDb tratou o cadastro em dobro.
+# - Avaliações: 187 avaliações eram de usuários que avaliaram as duas cópias do mesmo filme; ficou a mais recente. As avaliações passam de 25.000.095 para 24.999.908.
+# - Evidência do IMDb: em 8 dos 10 pares fundidos, o código IMDb da cópia mais avaliada não existe mais no IMDb, e ela herda o da outra cópia (2.2-b): sinal de que o próprio IMDb tratou o cadastro em dobro.
 #
-# **Limitação:** a regra depende do código TMDb e dos gêneros. Duas cópias do mesmo filme sem gênero em comum ficariam separadas; em Blackout, o único caso assim, o IMDb confirma que são filmes diferentes. A regra também só compara títulos idênticos: as cópias do mesmo filme cadastradas com títulos diferentes, como as de Pokémon 3 e de Force Majeure, ficam separadas (2.1).
+# **Limitação:** a regra depende do código TMDb (ou, na falta dele, do código IMDb apagado) e dos gêneros. Duas cópias do mesmo filme sem gênero em comum ficariam separadas; em Blackout, o único caso assim, o IMDb confirma que são filmes diferentes. A regra também só compara títulos idênticos: as cópias do mesmo filme cadastradas com títulos diferentes, como as de Pokémon 3 e de Force Majeure, ficam separadas (2.1).
 #
-# **Consequência:** cada filme passa a ter um registro só. A fusão muda 7 filmes e 171 avaliações e vem antes da integração com o IMDb.
+# **Consequência:** cada filme passa a ter um registro só. A fusão muda 10 filmes e 187 avaliações e usa a lista de códigos do recorte do IMDb, que é lida aqui e integrada na 2.2-b.
 
 # %% [markdown]
 # #### Gênero e ano que faltam: integração com o IMDb
@@ -257,25 +288,21 @@ print(f"\nCópias fundidas: {len(mapa_fusao)}; avaliações repetidas removidas:
 
 # %%
 # [2.2-b] Integração com o IMDb: gênero e ano dos filmes que não os têm no MovieLens
-import hashlib
-import urllib.request
 from pyspark.sql.types import IntegerType, LongType, StringType, StructField, StructType
 
 GENEROS_IGUAIS = ["Action", "Adventure", "Animation", "Comedy", "Crime", "Documentary", "Drama", "Fantasy", "Film-Noir",
                   "Horror", "Musical", "Mystery", "Romance", "Sci-Fi", "Thriller", "War", "Western"]
 CONVERSAO_IMDB = {**{g: g for g in GENEROS_IGUAIS}, "Family": "Children"}  # os demais gêneros do IMDb são ignorados
 
-# Recorte fixo do title.basics com os filmes do MovieLens (scripts/recortar_imdb.py). Sem ele, baixa a versão do dia.
-IMDB_RECORTE = Path(os.environ.get("IMDB_RECORTE", "imdb_recorte_movielens.tsv.gz"))
+# IMDB_RECORTE: o arquivo do IMDb escolhido na 2.2-a (recorte fixo ou versão do dia).
 colunas_imdb = ["tconst", "titleType", "primaryTitle", "startYear", "genres"]
 links_pd = links_clean.select("movieId", "imdbId").toPandas()
 links_pd["tconst"] = "tt" + links_pd["imdbId"].astype("int64").astype(str).str.zfill(7)  # códigos de 8 dígitos ficam inteiros
-if not IMDB_RECORTE.is_file():
-    IMDB_RECORTE = Path("title.basics.tsv.gz")
-    if not IMDB_RECORTE.is_file():
-        urllib.request.urlretrieve("https://datasets.imdbws.com/title.basics.tsv.gz", IMDB_RECORTE)
-imdb_pd = pd.read_csv(IMDB_RECORTE, sep="\t", usecols=colunas_imdb, dtype=str, na_values="\\N",
-                      keep_default_na=False, quoting=3)
+# Lê em partes e guarda só os códigos ligados ao MovieLens (o arquivo inteiro do IMDb tem cerca de 13 milhões de linhas).
+alvo_imdb = set(links_pd["tconst"]) | {"tt" + str(int(v)).zfill(7) for v in codigo_imdb_alternativo.values()}
+imdb_pd = pd.concat(parte[parte["tconst"].isin(alvo_imdb)]
+                    for parte in pd.read_csv(IMDB_RECORTE, sep="\t", usecols=colunas_imdb, dtype=str, na_values="\\N",
+                                             keep_default_na=False, quoting=3, chunksize=500_000))
 # Fusão (2.2-a): se o código IMDb da cópia que ficou não existe no IMDb, ela herda o código da cópia fundida.
 codigos_imdb = set(imdb_pd["tconst"])
 herdados = []
@@ -370,7 +397,7 @@ print(resumo_origem("origem_ano").round(3).to_string())
 print("\nTipo do título no IMDb dos filmes sem gênero no MovieLens:",
       filmes_pd.loc[sem_genero, "titleType"].fillna("não encontrado").value_counts().to_dict())
 tv = filmes_pd[preenche_genero & filmes_pd["titleType"].isin(["tvEpisode", "tvMiniSeries", "tvSeries"])]
-print(f"Amostra dos títulos de TV preenchidos ({len(tv):,}), para conferir título e ano à mão:")
+print(f"Amostra dos episódios e séries preenchidos ({len(tv):,}), para conferir título e ano à mão:")
 print(tv.sort_values("avaliacoes", ascending=False)[["movieId", "title", "primaryTitle", "startYear", "titleType", "genero_final"]]
       .head(8).to_string(index=False))
 
@@ -425,7 +452,7 @@ plt.show()
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - Junção: a ligação pela tabela `links` é 1:1. Depois da fusão da 2.2-a, o IMDb encontra 62.293 dos 62.416 filmes; os 123 não encontrados (12.283 avaliações) têm códigos ausentes do arquivo do IMDb, e só 15 deles estão entre os filmes sem gênero. Em 6 das 7 cópias que ficaram na fusão, o código IMDb não existia mais e foi herdado da cópia fundida.
+# - Junção: a ligação pela tabela `links` é 1:1. Depois da fusão da 2.2-a, o IMDb encontra 62.293 dos 62.413 filmes; os 120 não encontrados (11.626 avaliações) têm códigos ausentes do arquivo do IMDb, e só 15 deles estão entre os filmes sem gênero. Em 8 das 10 cópias que ficaram na fusão, o código IMDb não existia mais e foi herdado da cópia fundida.
 # - Conversão de gêneros: nos 57.099 filmes com gênero nas duas fontes, 97,7% têm pelo menos um gênero em comum (conjuntos idênticos: 46,9%; Jaccard médio 0,719).
 #   - Concordância alta nos dois sentidos: Animation e Documentary (96% ou mais), Horror, Comedy e Drama (de 79% a 94%).
 #   - Concordância baixa: Musical (48% e 43%), Mystery (67% e 48%) e Film-Noir (73% e 45%). As duas fontes não usam esses rótulos do mesmo jeito.
@@ -433,9 +460,9 @@ plt.show()
 # - Ano: nos 61.879 filmes com ano nas duas fontes, o ano é igual em 92,8% e difere em até 1 ano em 99,0%. Os 644 com diferença maior ficam como indicador da qualidade da chave; nada é corrigido.
 # - Gênero preenchido: 4.823 dos 5.063 filmes sem gênero (os 5.062 sem gênero no MovieLens e o único que só tinha IMAX) recebem o gênero do IMDb (25.248 avaliações, 0,10% do total). O filme que só tinha IMAX, Encounter in the Third Dimension (1999), recebe Adventure, Comedy e Drama. Continuam sem gênero 240 filmes (1.406 avaliações, 0,006%), dos quais só 55 têm 5 ou mais avaliações; eles são excluídos em 2.2-d.
 # - Ano preenchido: o IMDb dá o ano de 409 dos 412 filmes sem ano no título (11.747 avaliações); 3 filmes, com 2 avaliações, continuam sem ano.
-# - Tipos de título: dos filmes sem gênero no MovieLens, 3.684 são longas no IMDb, 629 são curtas, 586 são títulos de TV (383 filmes para a TV) e 149 são vídeos. A saída mostra os 8 episódios e séries preenchidos mais avaliados: título e ano batem com o catálogo (por exemplo, Cosmos, The OA, 13 Reasons Why e Death Note são séries); em The Adventures of Sherlock Holmes and Doctor Watson, o código aponta para um episódio da série.
+# - Tipos de título: dos filmes sem gênero no MovieLens, 3.684 são longas no IMDb, 629 são curtas, 586 são títulos de TV (383 filmes para a TV) e 149 são vídeos. A saída mostra os 8 episódios e séries preenchidos mais avaliados: o título bate com o catálogo e, onde o MovieLens tem ano (Death Note, 2006; The Hunt for the Tiger, 1980), o ano também (Cosmos, The OA, 13 Reasons Why e Death Note são séries); em The Adventures of Sherlock Holmes and Doctor Watson, o código aponta para um episódio da série.
 # - Por origem: os filmes preenchidos têm 1,78 gênero por filme, contra 1,87 dos que já tinham gênero. Têm menos Thriller (7,4% contra 15,1%), mais Drama (52,5% contra 44,6%) e mais Musical (3,1% contra 1,8%). O IMDb usa menos Thriller e lista no máximo três gêneros, como a concordância já indicava.
-# - Conferência da chave: um código errado na tabela `links` traria o gênero de outro título. A chave foi conferida por código em todos os filmes, fora do notebook (`analises/chave_imdb.py`, resultados em `analises/resultados_chave_imdb.txt`). Nos 57.100 filmes com gênero nas duas fontes (medição feita antes da fusão da 2.2-a), a concordância é de 97,7% com a chave verdadeira e de 40,0% com uma chave sorteada, e continua perto de 97% quando o título difere (traduções, como Hachi-ko e The Story of Hachikō) ou quando o título é curta, série ou episódio. Nenhum filme é excluído.
+# - Conferência da chave: um código errado na tabela `links` traria o gênero de outro título. A chave foi conferida por código em todos os filmes, fora do notebook (`analises/chave_imdb.py`, resultados em `analises/resultados_chave_imdb.txt`). Nos 57.100 filmes com gênero nas duas fontes (medição feita antes da fusão da 2.2-a e sem o filme que só tinha IMAX), a concordância é de 97,7% com a chave verdadeira e de 40,0% com uma chave sorteada, e continua perto de 97% quando o título difere (traduções, como Hachi-ko e The Story of Hachikō) ou quando o título é curta, série ou episódio. Nenhum filme é excluído.
 # - Margem de erro: supondo que uma chave errada concorde como uma chave sorteada, e tomando como controle os filmes que entraram no catálogo na mesma época dos preenchidos (movieId acima de 131.262), cerca de 5,0% dos filmes preenchidos (cerca de 240 dos 4.822 da medição, que não são os 240 excluídos em 2.2-d) e 5,4% das suas avaliações (1.359 de 25.221; 0,0054% do total) e cerca de 56 dos 409 anos preenchidos (até 94) podem vir de uma chave errada. No usuário mais exposto, os filmes preenchidos são 10,7% das avaliações; 10,7% × 5,4% dá cerca de 0,6 ponto percentual com gênero possivelmente errado. A conta também supõe que uma chave certa sempre concorda. As duas suposições puxam em sentidos opostos: uma chave errada pode concordar mais que uma sorteada (títulos parecidos), o que faria a margem real ser maior, e uma chave certa às vezes discorda, o que a faria ser menor.
 #
 # **Limitação:** a concordância mede o quanto as duas fontes rotulam do mesmo jeito, não qual delas está certa. O IMDb atualiza seus gêneros com o tempo; por isso o recorte usado fica identificado pelo MD5. A conferência automática não detecta um homônimo sem ano: o código de Black Mirror aponta para um curta de 2011 com o mesmo nome, e não para a série (esse filme não recebeu gênero, porque o único gênero do curta no IMDb é Short).
@@ -455,7 +482,7 @@ plt.show()
 # - Critério, fixado antes da execução com os dados reais: o kNN só é considerado útil numa faixa se acertar pelo menos 10 pontos percentuais a mais que chutar Drama. O valor de 10 pontos foi fixado antes desta medição; aplicá-lo por faixa foi decidido depois de uma medição exploratória (`analises/`). O código calcula o mínimo de avaliadores: a menor faixa a partir da qual todas as faixas superiores passam.
 # - Validação externa: nos próprios filmes sem gênero no MovieLens, a previsão é comparada com o gênero que veio do IMDb. Isso mede concordância com o IMDb, não a verdade.
 #
-# Como o IMDb já preenche quase todos os filmes sem gênero, o kNN não é usado para preencher: ele é o método de mineração que confirma, com os dados de comportamento, a informação que veio da fonte externa.
+# Como o IMDb já preenche quase todos os filmes sem gênero, o kNN não é usado para preencher: ele mede, com os dados de comportamento, se o gênero vindo do IMDb é coerente com o público do filme, nas faixas com 5 ou mais avaliadores.
 
 # %%
 # [2.2-c] kNN: gênero previsto pelo público do filme, validado por faixa de avaliadores e contra o IMDb
@@ -588,7 +615,7 @@ print(f"\nExemplo: {filme_ex['title']} — {filme_ex['n_avaliadores']} avaliador
 print("Os 15 filmes com o público mais parecido (cada um vota em todos os seus gêneros):")
 print(publico_pd.loc[viz, ["title", "genres_movielens", "n_avaliadores"]].to_string(index=False))
 contagem_votos = pd.Series(votos_ext[i_ex], index=generos_reais)
-print("Votos:", contagem_votos[contagem_votos > 0].sort_values(ascending=False).astype(int).to_dict())
+print("Votos:", contagem_votos[contagem_votos > 0].sort_values(ascending=False, kind="stable").astype(int).to_dict())
 print(f"Previsto pelo kNN: {generos_reais[previsto_ext[i_ex]]}; está entre os gêneros do IMDb: "
       f"{generos_reais[previsto_ext[i_ex]] in filme_ex['genres'].split('|')}")
 
@@ -620,17 +647,17 @@ plt.show()
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - Validação interna: nos 24.005 filmes com gênero e pelo menos 10 avaliadores, o kNN acerta 83,4%, contra 47,3% de chutar Drama. O Naive Bayes acerta 71,1%; seu erro, de 28,9%, é a taxa de ruído de referência, e o kNN fica bem abaixo dela (erro de 16,6%). Contar os gêneros vistos pelo público ajuda menos: de 47% a 54% sem peso e de 49% a 63% com peso 1/√N, de 6 a 15 pontos acima do chute, contra 24 a 40 pontos do kNN a partir de 5 avaliadores.
-# - Por faixa de avaliadores: o acerto do kNN cresce com o público do filme: 38,4% com 1–2 avaliadores, 55,5% com 3–4, 67,7% com 5–9, 77,9% com 10–49 e 87,9% com 50 ou mais. O desvio-padrão entre as 5 partes fica em até 1 ponto.
+# - Validação interna: nos 24.002 filmes com gênero e pelo menos 10 avaliadores, o kNN acerta 83,3%, contra 47,3% de chutar Drama. O Naive Bayes acerta 71,1%; seu erro, de 28,9%, é a taxa de ruído de referência, e o kNN fica bem abaixo dela (erro de 16,7%). Contar os gêneros vistos pelo público ajuda menos: sem peso, acerta de 47% a 54% (3 a 6 pontos acima do chute); com peso 1/√N, de 49% a 63% (6 a 15 pontos acima), contra 24 a 40 pontos do kNN a partir de 5 avaliadores.
+# - Por faixa de avaliadores: o acerto do kNN cresce com o público do filme: 38,4% com 1–2 avaliadores, 55,5% com 3–4, 67,7% com 5–9, 77,8% com 10–49 e 87,9% com 50 ou mais. O desvio-padrão entre as 5 partes fica em até 1 ponto.
 #   - Pelo critério de 10 pontos acima do chute, o mínimo calculado é 3 avaliadores (3–4: 12,5 pontos acima).
-#   - Com 1–2 avaliadores, o kNN fica 4,2 pontos abaixo do chute: o público de um ou dois usuários não diz nada sobre o filme.
+#   - Com 1–2 avaliadores, o kNN fica 4,3 pontos abaixo do chute: o perfil médio de um ou dois usuários é instável demais para achar vizinhos. A contagem 1/√N, que usa os gêneros vistos diretamente, ainda fica 6,2 pontos acima do chute, longe dos 10 exigidos.
 # - Validação externa: nos filmes sem gênero, a concordância do kNN com o IMDb segue a mesma ordem: 67,1% com 5–9 avaliadores, 71,4% com 10–49 e 75,0% com 50 ou mais, contra 48,9% a 58,3% do chute. Com 3–4 avaliadores, o kNN fica só 3,4 pontos acima do chute e empata com a contagem 1/√N (55,9% contra 55,6%); com 1–2, fica abaixo do chute.
 # - Interna × externa: a vantagem do kNN sobre o chute é menor no teste externo (na faixa 5–9, 15,3 pontos contra 24,0 na validação interna). Os filmes sem gênero não são iguais aos que têm gênero, e o gabarito externo é outra fonte, que rotula de outro jeito.
 # - Exemplo: St. Giuseppe Moscati: Doctor to the Poor (2007) tem 9 avaliadores e nenhum gênero no MovieLens. Entre os 15 filmes de público mais parecido, 13 têm Drama, e o kNN prevê Drama, que é o gênero do IMDb.
 #
 # **Limitação:** o critério interno aceita a faixa 3–4, mas o teste externo mostra que ali o ganho é pequeno. A faixa 5–9 é a primeira que passa nos dois testes pela estimativa pontual; no teste externo ela tem 425 filmes, e uma proporção medida nesse número de filmes varia alguns pontos de uma amostra para outra. Nas faixas abaixo de 10 avaliadores, as 5 partes testam os mesmos filmes, e o desvio-padrão entre partes mede só a troca do treino.
 #
-# **Consequência:** o comportamento dos usuários contém a informação de gênero: o kNN acerta um dos gêneros de 83% dos filmes com 10 ou mais avaliadores e concorda com o IMDb nos filmes sem gênero a partir de 5 avaliadores. Como o IMDb já preenche 4.823 dos 5.063 filmes sem gênero e só 55 dos 240 restantes têm 5 ou mais avaliações, o kNN não é usado para preencher. Esses 55 são quase todos curtas, população em que o kNN não supera o chute (2.2-d).
+# **Consequência:** o comportamento dos usuários contém a informação de gênero: o kNN acerta um dos gêneros de 83% dos filmes com 10 ou mais avaliadores e concorda com o IMDb nos filmes sem gênero a partir de 5 avaliadores. Como o IMDb já preenche 4.823 dos 5.063 filmes sem gênero e só 55 dos 240 restantes têm 5 ou mais avaliações, o kNN não é usado para preencher. Desses 55, 46 são curtas, população em que o kNN não supera o chute (2.2-d).
 
 # %% [markdown]
 # #### O que não tem tratamento: exclusão
@@ -693,10 +720,10 @@ assert movies_clean.filter(F.col("genres") == "Unknown").limit(1).count() == 0
 # - Quem sai: 240 filmes, com 1.406 avaliações. No IMDb, 209 só têm gêneros que não existem no MovieLens (145 só `Short` e 26 só `Music`), 16 não têm gênero e 15 têm código ausente. Dos 55 com 5 ou mais avaliações, 46 são curtas.
 # - Por que o kNN não resolve: nos 1.100 curtas com gênero no MovieLens e 5 ou mais avaliadores, o kNN acerta 51,0%, e chutar o gênero mais comum entre os curtas (Animation) acerta 52,7%; na faixa 5–9, 41,2% contra 53,1%; na faixa 10–49, o kNN fica 7,8 pontos acima (56,2% contra 48,4%), abaixo dos 10 pontos exigidos pelo critério da 2.2-c (`analises/resultados_casos_sem_tratamento.txt`). A validação da 2.2-c foi feita em filmes com gênero, quase todos longas, e não vale para essa população.
 # - Peso: as avaliações excluídas são 0,0056% do total; 823 usuários perdem alguma avaliação, no máximo 5,0% das suas, e nenhum perde todas. O critério de "não pesa" é atendido.
-# - Depois da limpeza: 24.998.518 avaliações e 62.176 filmes no catálogo. Um usuário fica com 19 avaliações; os outros continuam com pelo menos 20.
+# - Depois da limpeza: 24.998.502 avaliações e 62.173 filmes no catálogo. Um usuário fica com 19 avaliações; os outros continuam com pelo menos 20.
 # - Black Mirror sai junto com os demais: o código IMDb dele aponta para um curta homônimo (2.2-b), cujo único gênero é `Short`.
-# - Preencher em vez de excluir: fora do notebook (`analises/preencher_genero_distribuicao.py`), nos 2.127 curtas com gênero conhecido, o gênero foi escondido e preenchido de cinco formas, entre elas a contagem 1/√N e versões fracionárias que espalham o filme por vários gêneros. Nenhuma superou deixar o gênero de fora: o erro médio no perfil do usuário vai de 0,99 a 1,32 ponto percentual, contra 0,98 sem o gênero, e a distribuição de gêneros preenchida fica de 50 a 88 pontos longe da verdadeira (a 1/√N com o gênero mais votado é a mais distante). Nos 119 títulos que só têm gêneros fora do MovieLens, a 1/√N com o gênero mais votado erra um pouco menos no perfil (0,23 contra 0,29 ponto), mas fica a 63 pontos da distribuição verdadeira.
-# - Custo para a P2: excluídos, esses filmes não podem ser sugeridos na P2, em que o item é o filme. O custo é pequeno (`analises/custo_p2_excluidos.py`, resultados em `analises/resultados_custo_p2_excluidos.txt`): 127 dos 240 não têm nenhuma avaliação positiva (nota 4,0 ou mais), só 12 têm 5 ou mais, e só Black Mirror (382 positivas) passa do suporte de 0,1% dos usuários (163); com suportes menores, também Beastie Boys: Sabotage (50 positivas). Para comparar, só 5.530 dos 62.423 filmes do catálogo chegam a esse suporte: o que limita os filmes que podem ser sugeridos é a cauda longa, e não o gênero. A exclusão vale para todo o trabalho, inclusive a P2, para que o tratamento dos dados seja um só.
+# - Preencher em vez de excluir: fora do notebook (`analises/preencher_genero_distribuicao.py`), nos 2.127 curtas com gênero conhecido, o gênero foi escondido e preenchido de cinco formas, entre elas a contagem 1/√N e versões fracionárias que espalham o filme por vários gêneros. Nenhuma superou deixar o gênero de fora: o erro médio no perfil do usuário vai de 0,99 a 1,32 ponto percentual, contra 0,98 sem o gênero, e a distribuição de gêneros preenchida fica de 50 a 88 pontos longe da verdadeira (a 1/√N com o gênero mais votado é a mais distante). Nos 119 títulos com gênero conhecido no MovieLens que, no IMDb, só têm gêneros fora dele, a 1/√N com o mais votado (0,23) e a distribuição do catálogo (0,287) erram um pouco menos no perfil que deixar sem gênero (0,293), mas as distribuições preenchidas ficam de 33 a 63 pontos da verdadeira.
+# - Custo para a P2: excluídos, esses filmes não podem ser sugeridos na P2, em que o item é o filme. O custo é pequeno (`analises/custo_p2_excluidos.py`, resultados em `analises/resultados_custo_p2_excluidos.txt`): 127 dos 240 não têm nenhuma avaliação positiva (nota 4,0 ou mais), só 12 têm 5 ou mais, e só Black Mirror (382 positivas) passa do suporte de 0,1% dos usuários (163); com suportes menores, também Beastie Boys: Sabotage (50 positivas). Na P2 executada, o suporte é de 2% (3.247 usuários na população e no mínimo 423 dentro de um grupo; 5.3 e 5.4): nenhum dos 240 filmes chegaria a ser frequente, nem Black Mirror. Para comparar, só 5.530 dos 62.423 filmes do catálogo chegam ao suporte de 0,1%: o que limita os filmes que podem ser sugeridos é a cauda longa, e não o gênero. A exclusão vale para todo o trabalho, inclusive a P2, para que o tratamento dos dados seja um só.
 #
 # **Limitação:** a exclusão tem direção conhecida: saem sobretudo curtas, vídeos musicais e títulos sem cadastro no IMDb. O efeito no perfil é pequeno, porque esses filmes somam no máximo 5% das avaliações de um usuário.
 #
@@ -777,6 +804,9 @@ assert movies_clean.groupBy("movieId").count().filter(F.col("count") > 1).limit(
 print("Verificações concluídas: dados limpos, notas válidas e joins no grão esperado.")
 
 # %% [markdown]
+# **Leitura dos resultados.** A limpeza tira 1.593 avaliações (0,0064% dos dados-alvo): 187 repetidas na fusão de títulos e 1.406 de filmes sem gênero. A junção avaliação × filme preserva as 24.998.502 avaliações (cobertura de 100%), e a expansão por gênero gera 66.772.379 linhas, 2,67 gêneros por avaliação. Restam 162.541 usuários, 58.804 filmes avaliados, 62.173 no catálogo e 18 gêneros.
+
+# %% [markdown]
 # ### 2.4 Amostragem
 #
 # As medidas descritivas das seções 1 e 2 (contagens, proporções, médias, quantis, correlações e testes) usam a base completa. As amostras do trabalho têm dois papéis: desenhar gráficos que ficariam pesados com 25 milhões de pontos e calcular medidas que exigem todos os pares de distância entre usuários.
@@ -787,12 +817,14 @@ print("Verificações concluídas: dados limpos, notas válidas e joins no grão
 # | 1.8 | 3.000 usuários (semente 42) | matriz de dispersão |
 # | 2.5 | 500 usuários sorteados × os 300 filmes mais avaliados | efeito da imputação |
 # | 3.4 e 3.5 | 5.000 usuários (D2), 5 amostras de 2.000 (ρ-score), 2.000 (distâncias) e 10.000 (MLE), com sementes fixas | dimensionalidade e concentração de distâncias |
-# | 3.5-c | 5 amostras de 2.000 usuários por público, pareadas por atividade | dimensão local por gênero |
+# | 3.5-c | 5 amostras de 2.000 usuários por público, estratificadas por quintil de atividade | dimensão local por gênero |
 # | 3.6 | 3.000 usuários (t-SNE), 500 (MDS) e 100 (coordenadas paralelas) | visualização |
 # | 3.7 | 10 repetições de 1.000 pontos | estatística de Hopkins |
 # | 3.9 | consultas sorteadas | tempo das buscas |
+# | 4.1 a 4.3 | 5.000 usuários (semente 42) | silhueta, hierárquico, DBSCAN e teste de Monte Carlo |
+# | 5.2 e 5.7 | 20% das positivas de cada usuário para o teste; 1.000 reamostragens de usuários (bootstrap) | avaliação da recomendação e IC das diferenças |
 #
-# Quando há mais de uma amostra (ρ-score, 3.5-c, Hopkins), a variação entre elas é mostrada; em D2, a sensibilidade à semente aparece em 3.4. A célula abaixo confere a representatividade da amostra de notas da 1.5, comparando as proporções e os momentos da amostra com os da população.
+# Quando há mais de uma amostra (ρ-score, 3.5-c, Hopkins), a variação entre elas é mostrada; em D2, a sensibilidade à semente aparece em 3.4. A célula abaixo confere a representatividade da amostra de notas da 1.5 (proporções e momentos) e da amostra de 3.000 usuários da 1.8 (distribuição dos atributos).
 
 # %%
 # [2.4] Representatividade das amostras usadas nos gráficos
@@ -832,14 +864,14 @@ print(pd.DataFrame(linhas_ks, columns=["atributo", "D", "p"]).round(4).to_string
 # - Amostra de notas: as 100.065 notas diferem da população em no máximo 0,18 ponto percentual (nota 4,5). A média é 3,5332, contra 3,5339, e o desvio-padrão é 1,0614, contra 1,0607.
 # - Amostra de usuários: nos 3.000 usuários, médias e desvios ficam próximos dos da população (por exemplo, `nota_media` 3,6786 contra 3,6792).
 #
-# - Testes de aderência: nas notas, χ² = 9,03 com 9 graus de liberdade (p = 0,434); nos 6 atributos da amostra de usuários, o Kolmogorov-Smirnov dá D de 0,015 a 0,021 (p de 0,165 a 0,515). Nenhum teste rejeita que as amostras venham da população, como se espera de um sorteio aleatório. Como a amostra está contida na população, o teste é conservador.
+# - Testes de aderência: nas notas, χ² = 9,03 com 9 graus de liberdade (p = 0,434); nos 6 atributos da amostra de usuários, o Kolmogorov-Smirnov dá D de 0,015 a 0,021 (p de 0,165 a 0,515). Nenhum teste rejeita que as amostras venham da população, como se espera de um sorteio aleatório. Como a amostra está contida na população, o KS é conservador.
 #
-# As amostras são representativas para os gráficos em que foram usadas.
+# As duas amostras conferidas são representativas para os gráficos em que foram usadas.
 
 # %% [markdown]
 # ### 2.5 Valores ausentes
 #
-# A tabela de avaliações não tem nulos (2.1). Os ausentes relevantes são as combinações usuário × filme sem avaliação. A célula mede a esparsidade dessa matriz e testa, num recorte de 500 usuários sorteados e dos 300 filmes mais avaliados, a alternativa de substituir os ausentes pela média da categoria (o primeiro gênero listado do filme: o MovieLens não marca um gênero principal e lista os gêneros quase sempre em ordem alfabética) ou pela média do filme. O efeito é medido no desvio-padrão das notas e na correlação entre usuários, comparada à correlação calculada só nos filmes que os dois avaliaram.
+# A tabela de avaliações não tem nulos (2.1). Os ausentes relevantes são as combinações usuário × filme sem avaliação: um ausente estrutural, porque o usuário só avalia o que viu. A célula mede a esparsidade dessa matriz e testa, num recorte de 500 usuários sorteados e dos 300 filmes mais avaliados, a alternativa de substituir os ausentes pela média da categoria (o primeiro gênero listado do filme: o MovieLens não marca um gênero principal e lista os gêneros quase sempre em ordem alfabética) ou pela média do filme. O efeito é medido no desvio-padrão das notas e na correlação entre usuários, comparada à correlação calculada só nos filmes que os dois avaliaram.
 
 # %%
 # [2.5] Valores ausentes: esparsidade da matriz usuário × filme e efeito de imputar pela média
@@ -906,7 +938,7 @@ print(tabela_imputacao.round(4).to_string(index=False))
 
 fig, axes = plt.subplots(1, 2, figsize=(17, 5))
 histograma_media_dp(axes[0], cobertura_pct, "Porcentagem dos filmes avaliados por usuário", log_x=True,
-                    rotulo_x="% dos filmes avaliados (eixo log)")
+                    rotulo_x="% dos filmes avaliados (eixo log)", rotulo_y="% dos usuários")
 bordas = np.linspace(-1, 1, 41)
 for valores, rotulo, cor in [(corr_coavaliados, "só filmes avaliados em comum", "#4682a9"),
                              (corr_categoria, "imputação pela média da categoria", "#b65d5d"),
@@ -923,7 +955,7 @@ plt.show()
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - Esparsidade: a matriz usuário × filme tem 9.558.548.587 células, das quais só 24.998.518 (0,26%) têm nota. O usuário mediano avaliou 0,12% dos filmes; o mais ativo, 54,6%.
+# - Esparsidade: a matriz usuário × filme tem 9.558.060.964 células, das quais só 24.998.502 (0,26%) têm nota. O usuário mediano avaliou 0,12% dos filmes; o mais ativo, 54,6%.
 # - Recorte de teste: mesmo entre os 300 filmes mais avaliados, só 17,2% das células têm nota.
 # - Efeito da imputação:
 #   - o DP das notas cai de 1,02 (só notas reais) para 0,45 com a média da categoria e 0,52 com a média do filme: a variação real é reduzida à metade;
@@ -991,7 +1023,7 @@ if len(preenchidos_notas):
 contagens_tratadas = (ratings_genres.withColumn("grupo_nota", F.ceil("rating").cast("int"))
     .groupBy("genre", "grupo_nota").count().toPandas()
     .pivot(index="genre", columns="grupo_nota", values="count").reindex(columns=[1, 2, 3, 4, 5]).fillna(0))
-# O total por grupo de nota vem das avaliações tratadas (24.998.518), e não dos dados-alvo de 1.8-d.
+# O total por grupo de nota vem das avaliações tratadas (24.998.502), e não dos dados-alvo de 1.8-d.
 total_por_grupo_tratado = (ratings_clean.withColumn("grupo_nota", F.ceil("rating").cast("int"))
     .groupBy("grupo_nota").count().toPandas().set_index("grupo_nota")["count"]
     .reindex([1, 2, 3, 4, 5]).to_numpy(dtype=float))
@@ -1029,8 +1061,8 @@ plt.show()
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - (a) Nota: saem 1.577 das 25.000.095 avaliações (2.2-a e 2.2-d), e a proporção de cada nota muda no máximo 0,0006 ponto percentual (nota 4,0). Os histogramas e resumos de 1.5 continuam válidos.
-# - (b) Gêneros: `Unknown` deixa de existir: 4.823 filmes (25.248 avaliações) recebem o gênero do IMDb e 240 (1.406 avaliações) são excluídos. O IMAX sai da lista de gêneros (195 filmes, 1.063.279 avaliações) e fica fora do gráfico, para não esconder as outras mudanças; as avaliações continuam nos outros gêneros dos filmes. As avaliações vão sobretudo para Drama (+12.776), Comedy (+7.191), Adventure (+4.092), Action (+3.733) e Fantasy (+3.675); esses saldos incluem o efeito da fusão (2.2-a). A média de cada gênero muda no máximo 0,0015 e o desvio-padrão no máximo 0,0013 (os dois em Documentary, que ganha 706 filmes).
+# - (a) Nota: saem 1.593 das 25.000.095 avaliações (2.2-a e 2.2-d), e a proporção de cada nota muda no máximo 0,0006 ponto percentual (nota 4,0). Os histogramas e resumos de 1.5 continuam válidos.
+# - (b) Gêneros: `Unknown` deixa de existir: 4.823 filmes (25.248 avaliações) recebem o gênero do IMDb e 240 (1.406 avaliações) são excluídos. O IMAX sai da lista de gêneros (195 filmes, 1.063.279 avaliações) e fica fora do gráfico, para não esconder as outras mudanças; as avaliações continuam nos outros gêneros dos filmes. As avaliações vão sobretudo para Drama (+12.773), Comedy (+7.184), Adventure (+4.108), Action (+3.733) e Fantasy (+3.675); esses saldos incluem o efeito da fusão (2.2-a). A média de cada gênero muda no máximo 0,0015 e o desvio-padrão no máximo 0,0013 (os dois em Documentary, que ganha 706 filmes).
 # - (c) Filmes preenchidos: em geral, têm notas menores que a média do gênero: Drama 3,43 contra 3,68, Comedy 3,20 contra 3,42 e Action 3,02 contra 3,47. Horror é a exceção (3,39 contra 3,29). São filmes pouco vistos, e os filmes pouco vistos têm notas mais baixas (consulta "nicho × populares" de 1.7-c). Como pesam no máximo 0,87% das avaliações de um gênero (Documentary), as médias dos gêneros quase não mudam.
 # - (d) Associação gênero × nota (com a mesma ressalva da 1.8-d: avaliações do mesmo usuário não são independentes, e a leitura é pelo V de Cramér): o V de Cramér de cada gênero muda no máximo 0,0001 (Comedy e Action). Drama continua o gênero mais associado à nota (V = 0,119), e todas as associações seguem fracas.
 #
@@ -1045,26 +1077,26 @@ plt.show()
 # |---|---|---|---|
 # | Extração | MovieLens 25M (4 tabelas, com esquema explícito); `title.basics` do IMDb como segunda fonte, recorte fixo identificado pelo MD5 | 1.1, 2.2-b | 25.000.095 avaliações, 162.541 usuários, 62.423 filmes |
 # | Transformação: qualidade | nulos, duplicatas no grão, domínio da nota, integridade referencial, chaves candidatas de `links` | 2.1 | 0 nulos nas avaliações, 0 duplicatas, 0 notas inválidas, 0 avaliações sem filme |
-# | Transformação: limpeza | IMAX fora da lista de gêneros; fusão dos títulos cadastrados duas vezes; exclusão do que não tem tratamento | 2.2, 2.2-a, 2.2-d | 7 cópias fundidas (171 avaliações repetidas); 240 filmes excluídos (1.406 avaliações) |
-# | Transformação: integração | junção com o IMDb pela tabela `links` (1:1); visões avaliação × filme × gênero | 2.2-b, 2.3 | 4.823 gêneros e 409 anos preenchidos |
-# | Carga | dados tratados gravados em Parquet e relidos com conferência (célula abaixo); o perfil por usuário com o grupo de P1 é gravado em 4.7 | 2.7, 4.7 | 24.998.518 avaliações, 62.176 filmes |
+# | Transformação: limpeza | IMAX fora da lista de gêneros; fusão dos títulos cadastrados duas vezes; exclusão do que não tem tratamento | 2.2, 2.2-a, 2.2-d | 10 cópias fundidas (187 avaliações repetidas); 240 filmes excluídos (1.406 avaliações) |
+# | Transformação: integração | junção com o IMDb pela tabela `links` (1:1); visões avaliação × filme × gênero | 2.2-b, 2.3 | gênero de 4.823 filmes e ano de 409 preenchidos |
+# | Carga | dados tratados gravados em Parquet e relidos com conferência (célula abaixo); o perfil por usuário com o grupo de P1 é gravado em 4.7 | 2.7, 4.7 | 24.998.502 avaliações, 62.173 filmes |
 #
-# **Valores faltantes.** Cada caso tem uma causa, uma das alternativas de tratamento (ignorar, adaptar o método, descartar ou substituir) e um efeito medido:
+# **Valores faltantes.** Cada caso tem uma causa, uma das alternativas de tratamento (ignorar, adaptar o método, descartar ou substituir) e o efeito, quando foi medido:
 #
 # | Atributo ou objeto | Quantidade | Causa | Alternativa | Tratamento | Efeito |
 # |---|---|---|---|---|---|
 # | Nota, usuário e filme na avaliação | 0 nulos | — | — | nenhum | — |
-# | Gênero do filme (`(no genres listed)`, mais o único filme só com IMAX) | 5.063 filmes | cadastro incompleto no MovieLens | substituir | gênero do IMDb (4.823 filmes; 25.248 avaliações), conferido pelo público do filme (kNN) | 240 filmes sem fonte (1.406 avaliações) |
+# | Gênero do filme (`(no genres listed)`, mais o único filme só com IMAX) | 5.063 filmes | cadastro incompleto no MovieLens | substituir | gênero do IMDb (4.823 filmes; 25.248 avaliações); concordância com o kNN medida por faixa de avaliadores (2.2-c) | 240 filmes sem fonte (1.406 avaliações) |
 # | Gênero sem fonte | 240 filmes | o IMDb só tem gêneros que não existem no MovieLens, não tem gênero ou não tem o código | descartar | excluídos pelo critério de "não pesa" (até 0,1% das avaliações, até 10% das de cada usuário e nenhum usuário sem avaliações); o usuário mais afetado perde 5,0% | 0,0056% das avaliações |
-# | Código no IMDb | 123 filmes (12.283 avaliações) | código ausente do arquivo do IMDb | ignorar | mantêm o gênero do MovieLens; só 15 estão entre os sem gênero | — |
-# | Ano no título | 412 filmes | título sem "(ano)" | substituir | ano do IMDb para 409 (11.747 avaliações) | 3 filmes (2 avaliações) continuam sem ano e ficam fora do ano médio do usuário (nenhum usuário fica sem ano médio, porque todos têm pelo menos 19 avaliações); a 1.8-c, nos dados-alvo, usa só o ano do título (13.155 dos 13.176 filmes com 50 ou mais avaliações) |
-# | `tmdbId` | 107 links | código ausente | ignorar | só usado na regra de títulos repetidos | — |
-# | Nota de um usuário para um filme que ele não viu | 99,74% da matriz usuário × filme | o usuário só avalia o que viu | adaptar o método | sem imputação: o perfil usa só os filmes avaliados (2.5 mostra que imputar inventa semelhança) | — |
+# | Código no IMDb | 120 filmes (11.626 avaliações) | código ausente do arquivo do IMDb | ignorar | mantêm o gênero do MovieLens; só 15 estão entre os sem gênero | os 15 sem gênero saem com os 240; os outros 105 não mudam |
+# | Ano no título | 412 filmes | título sem "(ano)" | substituir | ano do IMDb para 409 (11.747 avaliações) | 3 filmes (2 avaliações) continuam sem ano: os 2 avaliados não têm gênero e saem em 2.2-d, e o terceiro não tem avaliação; nos dados tratados, toda avaliação tem ano (a 3.8-a conta 0 usuários sem ano médio). A 1.8-c, nos dados-alvo, usa só o ano do título |
+# | `tmdbId` | 107 links | código ausente | ignorar | só usado na regra de títulos repetidos | ver 2.2-a |
+# | Nota de um usuário para um filme que ele não viu | 99,74% da matriz usuário × filme | o usuário só avalia o que viu | ignorar | sem imputação: o perfil usa só os filmes avaliados | imputar subiria a correlação média entre usuários de 0,12 para 0,19 a 0,54 (2.5) |
 # | Proporção de gênero que o usuário não avaliou | — | ausência estrutural, não falta de dado | — | vale 0 por definição | — |
 # | Desvio-padrão da nota num gênero | de 0,1% (Drama) a 78,3% (Documentary) dos usuários | menos de 2 avaliações no gênero | adaptar o método | fora do vetor base; no vetor revisado, desvio relativo encolhido para 0 | 3.1-b, 3.8-a |
-# | Ano médio dos filmes de um usuário | 0 usuários | nenhum filme com ano | substituir | mediana (regra registrada, não aplicada) | — |
-# | Filmes sem nenhuma avaliação | 3.369 filmes do catálogo tratado | ninguém avaliou | ignorar | ficam fora de P1 e P2 (não têm comportamento de avaliação) | — |
-# | Filmes sem ano ou sem desvio na análise por filme | 10.641 dos 59.047 filmes avaliados | ano ausente ou uma só avaliação | ignorar | a 1.8-b usa os 48.406 filmes com ano e desvio | — |
+# | Ano médio dos filmes de um usuário | 0 usuários | nenhum filme com ano | substituir | mediana (regra registrada, não aplicada) | nenhum |
+# | Filmes sem nenhuma avaliação | 3.369 filmes do catálogo tratado | ninguém avaliou | ignorar | ficam fora de P1 e P2 (não têm comportamento de avaliação) | nenhuma avaliação muda |
+# | Filmes sem ano ou sem desvio na análise por filme | 10.501 dos 59.047 filmes avaliados | ano ausente ou uma só avaliação | ignorar | a 1.8-b usa os 48.546 filmes com ano e desvio | — |
 
 # %%
 # [2.7] Carga: dados tratados gravados em Parquet e relidos com conferência
@@ -1072,25 +1104,30 @@ import shutil
 PASTA_CARGA = Path("carga")
 shutil.rmtree(PASTA_CARGA, ignore_errors=True)
 avaliacoes_carga = ratings_clean.select("userId", "movieId", "rating", "timestamp")
-filmes_carga = movies_clean.select("movieId", "title", "genres", "ano", "origem_genero", "origem_ano")
+imdb_efetivo = (spark.createDataFrame(links_pd[["movieId", "imdbId"]].astype("int64"))  # com os códigos herdados na fusão
+                .withColumn("movieId", F.col("movieId").cast(movies_clean.schema["movieId"].dataType)))
+filmes_carga = (movies_clean.select("movieId", "title", "genres", "genres_movielens", "ano", "ano_titulo", "origem_genero", "origem_ano")
+                .join(imdb_efetivo, "movieId", "left"))
 avaliacoes_carga.write.parquet(str(PASTA_CARGA / "avaliacoes_tratadas"))
 filmes_carga.write.parquet(str(PASTA_CARGA / "filmes_tratados"))
-spark.createDataFrame(mapa_fusao.astype(str)).write.parquet(str(PASTA_CARGA / "mapa_fusao"))
+spark.createDataFrame(mapa_fusao.astype("int64")).write.parquet(str(PASTA_CARGA / "mapa_fusao"))
 for nome, original in [("avaliacoes_tratadas", avaliacoes_carga), ("filmes_tratados", filmes_carga)]:
     relido = spark.read.parquet(str(PASTA_CARGA / nome))
-    assert relido.count() == original.count() and relido.schema == original.schema
+    tipos = lambda df: [(campo.name, campo.dataType) for campo in df.schema.fields]  # o Parquet relido marca tudo como anulável
+    assert relido.count() == original.count() and tipos(relido) == tipos(original), (nome, tipos(relido), tipos(original))
 print(f"Carga em {PASTA_CARGA}/ (Parquet), relida e conferida (contagem e esquema):")
 relido_aval = spark.read.parquet(str(PASTA_CARGA / "avaliacoes_tratadas"))
 soma_original = avaliacoes_carga.agg(F.sum("rating")).first()[0]
 soma_relida = relido_aval.agg(F.sum("rating")).first()[0]
 assert abs(soma_original - soma_relida) < 1e-6
 print(f"  avaliacoes_tratadas: {relido_aval.count():,} linhas; soma das notas {soma_relida:,.1f} (igual à original)")
-print(f"  filmes_tratados: {spark.read.parquet(str(PASTA_CARGA / 'filmes_tratados')).count():,} filmes, com origem do gênero e do ano")
+print(f"  filmes_tratados: {spark.read.parquet(str(PASTA_CARGA / 'filmes_tratados')).count():,} filmes, com os gêneros e o ano originais e finais, "
+      "a origem de cada um e o código IMDb usado")
 print(f"  mapa_fusao: {len(mapa_fusao)} cópias fundidas")
 relido_aval.printSchema()
 
 # %% [markdown]
-# **Leitura dos resultados.** A carga grava em Parquet as 24.998.518 avaliações e os 62.176 filmes tratados, com o mapa das 7 cópias fundidas. Na releitura, conferem a contagem, o esquema e a soma das notas (88.341.233,0).
+# **Leitura dos resultados.** A carga grava em Parquet as 24.998.502 avaliações e os 62.173 filmes tratados, com o mapa das 10 cópias fundidas. Na releitura, conferem a contagem, os tipos das colunas e a soma das notas (88.341.190,5).
 #
-# **Consequência:** as seções seguintes partem desses dados. Com a carga, a análise pode ser retomada sem repetir o ETL; o perfil por usuário com o grupo de P1 é gravado do mesmo jeito em 4.7.
+# **Consequência:** as seções seguintes usam os mesmos dados, mantidos em cache. Com a carga, a análise pode ser retomada sem repetir o ETL; o perfil por usuário com o grupo de P1 é gravado do mesmo jeito em 4.7.
 

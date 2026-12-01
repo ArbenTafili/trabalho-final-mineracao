@@ -14,7 +14,7 @@
 # - 3.9: solução indexada para buscas por similaridade;
 # - 3.10: resultado da transformação e entrada de P1.
 #
-# Todas as células usam os dados tratados da Seção 2.
+# Todas as células usam os dados tratados da seção 2.
 #
 # ### 3.1 Perfil por usuário
 
@@ -98,7 +98,7 @@ for ax, atributo in zip(axes.flat, atributos_histograma):
     histograma_media_dp(ax, perfil_pd[atributo], atributo, bins=40, log_x=escala_log, cor=cor, rotulo_x=rotulo)
 for ax in axes.flat[len(atributos_histograma):]:
     ax.axis("off")
-fig.suptitle(f"Atributos do perfil por usuário (n = {len(perfil_pd):,}); média e ± 1 DP em vermelho; "
+fig.suptitle(f"Atributos do perfil por usuário (n = {milhar(len(perfil_pd))}); média e ± 1 DP em vermelho; "
              "desvio-padrão da nota por gênero em verde", y=1.005)
 plt.tight_layout()
 plt.show()
@@ -114,7 +114,7 @@ print(resumo_perfil.round(4).to_string())
 # - Nota: a nota média tem assimetria −0,56 (média 3,68); o DP da nota é zero para 0,15% dos usuários, que deram sempre a mesma nota.
 # - Gêneros comuns (Drama, Comedy, Action, Thriller): distribuições próximas de simétricas, com menos de 0,4% de zeros.
 # - Gêneros raros: a maioria dos usuários tem proporção zero em Documentary (62,8%) e Film-Noir (58,3%), e uma parte grande, em Western (32,3%) e Musical (22,4%). A cauda dos poucos usuários que avaliam esses gêneros explica os valores z extremos de 3.3.
-# - Desvio-padrão da nota por gênero (em verde): a média vai de 0,63 (Film-Noir) a 0,93 (Comedy), sempre abaixo ou igual ao desvio geral médio (0,93). Isso é esperado, e não um comportamento: o desvio dentro de uma parte das notas tende a ser menor que o do conjunto, o desvio calculado com poucas notas tende a sair menor, e cada gênero só conta quem tem 2 ou mais avaliações nele. Os valores zero, de quem deu a mesma nota a todos os filmes do gênero, chegam a 6,6% de todos os usuários em Animation e 6,3% em War e Musical; entre os que têm o desvio, a fração é maior nos gêneros raros (13,8% em Film-Noir e 13,3% em Documentary, contra 9,1% em Animation). A distribuição é assimétrica à direita (assimetria de 0,42 a 1,25).
+# - Desvio-padrão da nota por gênero (em verde): a média vai de 0,63 (Film-Noir) a 0,93 (Comedy), sempre abaixo ou igual ao desvio geral médio (0,93). Isso é efeito da medida, e não do comportamento dos usuários: o desvio dentro de uma parte das notas tende a ser menor que o do conjunto, o desvio calculado com poucas notas tende a sair menor, e cada gênero só conta quem tem 2 ou mais avaliações nele. Os valores zero, de quem deu a mesma nota a todos os filmes do gênero, chegam a 6,6% de todos os usuários em Animation e 6,3% em War e Musical; entre os que têm o desvio, a fração é maior nos gêneros raros (13,8% em Film-Noir e 13,3% em Documentary, contra 9,1% em Animation). A distribuição é assimétrica à direita (assimetria de 0,42 a 1,25).
 #
 # **Consequência:** os gêneros raros pedem tratamento próprio. O vetor revisado (3.8) os agrupa, e a atividade entra em escala logarítmica. O desvio por gênero falta para muitos usuários nos gêneros raros e é instável com poucas avaliações; por isso entra no vetor revisado numa forma relativa e definida para todos (3.8).
 
@@ -125,7 +125,7 @@ print(resumo_perfil.round(4).to_string())
 #
 # O CFS procura atributos correlacionados com a classe e pouco correlacionados entre si. Sem classe, só a segunda parte se aplica: os pares são ordenados pelo valor absoluto da correlação, em ordem decrescente. Fisher e ReliefF exigem classes. Depois de P1, eles podem usar os grupos encontrados como classe, mas para descrever quais atributos separam os grupos, não para escolher a entrada.
 #
-# **Critério registrado:** |Pearson| e |Spearman| ≥ 0,8 indicam redundância forte. O limiar é uma escolha explícita do projeto. Dois atributos têm decisão própria, registrada no código: `prop_positivas`, que repete a nota média e depende do limiar de nota positiva (4,0), e `prop_avaliacoes_total`, que mede atividade, e não gosto. A atividade entra no vetor revisado em escala logarítmica (3.8). No z-score, a assimetria de `prop_avaliacoes_total` dominaria a distância (3.3); em min-max, ao contrário, ela quase não pesaria. Nos demais pares redundantes, a regra é automática: sai o atributo com maior |Pearson| médio com os demais, porque é o que mais repete o resto do perfil.
+# **Critério registrado:** |Pearson| e |Spearman| ≥ 0,8 indicam redundância forte. O limiar é uma escolha explícita do projeto. Dois atributos têm decisão própria, registrada no código: `prop_positivas`, que repete a nota média e depende do limiar de nota positiva (4,0), e `prop_avaliacoes_total`, que mede atividade, e não gosto. A atividade entra no vetor revisado em escala logarítmica (3.8). No z-score, a cauda longa de `prop_avaliacoes_total` (3.1-b) geraria valores extremos, como os dos gêneros raros em 3.3; em min-max, ao contrário, ela quase não pesaria. Nos demais pares redundantes, a regra é automática: sai o atributo com maior |Pearson| médio com os demais, porque é o que mais repete o resto do perfil.
 #
 # Os desvios-padrão da nota por gênero (3.1) descrevem o perfil, mas não entram nesta seleção nem no vetor base: faltam para quem tem menos de 2 avaliações no gênero (até 78% dos usuários nos gêneros raros). Eles entram no vetor revisado (3.8), numa forma definida para todos os usuários.
 
@@ -222,6 +222,8 @@ print("Usuários com |z| > 10 por atributo:", extremos[extremos > 0].to_dict())
 
 # %% [markdown]
 # **Leitura dos resultados.** No z-score, cada atributo pesa 5,26% da variância total, mas os gêneros raros ganham valores extremos: máximos de 47,1 desvios-padrão em Documentary, 38,9 em Western e 38,2 em Film-Noir, e há 854 casos de |z| > 10 (usuário e gênero), quase todos em gêneros raros e médios (Horror 193, Film-Noir 160, Documentary 137). No min-max, os gêneros frequentes pesam mais na distância (Action 12,62%, Drama 11,07%, Comedy 10,04%) e os raros quase nada (Documentary 0,25%, Western 0,36%, Film-Noir 0,38%). É essa diferença de variância que o PCA em min-max preserva.
+#
+# **Limitação:** o min-max divide cada atributo pela amplitude, que é fixada por um único usuário extremo (3.1); outro máximo mudaria o peso do atributo na distância.
 
 # %% [markdown]
 # ### 3.4 PCA e escolha de d′
@@ -232,10 +234,10 @@ print("Usuários com |z| > 10 por atributo:", extremos[extremos > 0].to_dict())
 #
 # - gráfico: scree plot com a variância acumulada; d′ é o menor número de componentes que soma 80% da variância (limiar registrado);
 # - estatístico, broken-stick: compara cada autovalor em escala com o esperado se a variância fosse repartida ao acaso (distribuição broken-stick) e retém os componentes iniciais que ficam acima da curva. Se autovalores do fim também ficarem acima, isso é registrado à parte: no fim, a curva tende a zero mais depressa que os autovalores de atributos fracos e quase independentes, e esses cruzamentos não indicam estrutura. A regra de reter até o último autovalor acima da curva só difere desta quando o fim cruza a curva, e o resultado das duas é impresso;
-# - estatístico, Kaiser-Guttman: retém os autovalores maiores ou iguais à média dos autovalores, que é o limiar unitário em escala;
+# - estatístico, Kaiser-Guttman: retém os autovalores maiores ou iguais à média dos autovalores, ou seja, os que valem 1 ou mais quando divididos pela média; na escala dividida pela soma, o limiar é 1/19 = 5,26% (linha tracejada do gráfico);
 # - dimensão intrínseca: estimada pela distribuição das distâncias entre usuários, sem depender dos eixos do PCA. A dimensão de correlação (fractal) D2 é a inclinação de log C(r) × log r, em que C(r) é a fração dos pares de usuários a uma distância de até r. O ρ-score é μ² / (2σ²), com μ e σ a média e o desvio-padrão das distâncias. Em cada estimador, d′ = ⌈D⌉.
 #
-# **Regra fixada antes da execução:** o PCA principal usa d′ = ⌈D2⌉, porque a dimensão intrínseca mede a estrutura dos dados, e não só a variância dos eixos. O broken-stick, o mais compacto, é a alternativa nas seções seguintes. Os quatro critérios são comparados nas distâncias (3.5), e a escolha final entre os espaços é de P1.
+# **Regra fixada antes da execução:** o PCA principal usa d′ = ⌈D2⌉, porque a dimensão intrínseca mede a estrutura dos dados, e não só a variância dos eixos. O broken-stick, o mais compacto, é a alternativa nas seções seguintes. Os quatro critérios são comparados nas distâncias (3.5); a entrada de P1 é escolhida em 3.8-b, depois da comparação com o vetor revisado.
 
 # %%
 # [3.4] PCA sobre a matriz min-max e os critérios para d′
@@ -295,6 +297,9 @@ CORES_CRITERIO = {"gráfico: 80% da variância": "#4682a9", "broken-stick": "#d1
                   "dimensão intrínseca: D2": "crimson", "dimensão intrínseca: ρ-score": "#3f8f6b"}
 
 
+from matplotlib.ticker import MaxNLocator
+
+
 def grafico_criterios(ax_scree, ax_acum, res, titulo):
     """Scree plot com broken-stick e Kaiser-Guttman, e variância acumulada com o d′ de cada critério."""
     d = len(res["escala"])
@@ -304,10 +309,12 @@ def grafico_criterios(ax_scree, ax_acum, res, titulo):
     ax_scree.axhline(100 / d, ls="--", color="#7656a5", label="Kaiser-Guttman: média dos autovalores")
     ax_acum.plot(pos, 100 * res["acum"], "s-", ms=3, color="#4682a9", label="variância acumulada")
     ax_acum.axhline(100 * LIMIAR_VARIANCIA, ls=":", color="gray")
-    for nome, v in res["criterios"].items():
+    for i, (nome, v) in enumerate(res["criterios"].items()):  # marcadores de tamanhos diferentes: critérios com o mesmo d′ ficam visíveis
         ax_scree.axvline(v + 0.5, color=CORES_CRITERIO[nome], ls=":", lw=1.6)
-        ax_acum.plot(v, 100 * res["acum"][v - 1], "o", color=CORES_CRITERIO[nome], ms=9, alpha=.8,
+        ax_acum.plot(v, 100 * res["acum"][v - 1], "o", color=CORES_CRITERIO[nome], ms=14 - 2.5 * i, alpha=.85,
                      label=f"{nome}: d′ = {v}")
+    for eixo in (ax_scree, ax_acum):
+        eixo.xaxis.set_major_locator(MaxNLocator(integer=True))
     ax_scree.set(title=f"Scree plot: {titulo}", xlabel="componente (linhas pontilhadas: d′ de cada critério)",
                  ylabel="% da variância")
     ax_acum.set(title=f"Variância acumulada e d′ de cada critério: {titulo}", xlabel="componentes", ylabel="%",
@@ -357,7 +364,7 @@ grafico_criterios(axes[0], axes[1], res_base, "vetor base")
 ajuste = np.polyfit(np.log(res_base["raios"]), np.log(res_base["C"]), 1)
 axes[2].loglog(res_base["raios"], res_base["C"], "o", color="crimson", ms=4, label="C(r) observado")
 axes[2].loglog(res_base["raios"], np.exp(np.polyval(ajuste, np.log(res_base["raios"]))), "-", color="gray",
-               label=f"reta ajustada: inclinação D2 = {res_base['d2']:.2f}")
+               label=f"reta ajustada: inclinação D2 = {dec(res_base['d2'], 2)}")
 axes[2].set(title="Dimensão de correlação: log C(r) × log r", xlabel="raio r",
             ylabel="C(r): fração dos pares com distância ≤ r")
 axes[2].legend(fontsize=8)
@@ -386,7 +393,7 @@ print(f"Alternativa compacta (broken-stick): {X_p1_pca_bs.shape}; variância ret
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - Autovalores: os três primeiros componentes guardam 33,36%, 20,70% e 10,85% da variância (64,91% juntos), e só eles ficam acima da curva broken-stick, o terceiro por pouco (10,85% contra 10,78%). Do 4º em diante, todos ficam abaixo, inclusive no fim: com min-max e covariância, os últimos autovalores não voltam a cruzar a curva.
+# - Autovalores: os três primeiros componentes guardam 33,36%, 20,70% e 10,85% da variância (64,91% juntos), e só eles ficam acima da curva broken-stick, o terceiro por pouco (10,85% contra 10,78%). Do 4º em diante, todos ficam abaixo, inclusive no fim: neste vetor, os últimos autovalores não voltam a cruzar a curva (no vetor revisado, voltam; 3.8-b).
 # - d′ de cada critério:
 #
 #   | Critério | d′ | variância retida |
@@ -454,7 +461,7 @@ print(tabela_dist.round(4).to_string(index=False))
 fig, ax = plt.subplots(figsize=(12, 5))
 cores_pca = iter(["tab:green", "tab:red", "tab:purple", "tab:brown", "tab:pink", "tab:olive", "tab:cyan"])
 for nome, d in distancias.items():
-    ax.hist(d / d.mean(), bins=80, histtype="step", density=True, linewidth=1.5, label=f"{nome} (DP = {d.std() / d.mean():.3f})",
+    ax.hist(d / d.mean(), bins=80, histtype="step", density=True, linewidth=1.5, label=f"{nome} (variância relativa = {dec(d.std() / d.mean())})",
             color="tab:orange" if nome.startswith("min-max") else next(cores_pca))
 ax.axvline(1, color="black", lw=1, ls=":", label="média (= 1 por construção)")
 ax.set(title="Distribuição de pares de distância (normalizada pela média): min-max e PCA com o d′ de cada critério",
@@ -470,7 +477,7 @@ plt.show()
 # | Espaço | Dimensões | Contraste relativo | Variância relativa |
 # |---|---:|---:|---:|
 # | min-max | 19 | 23,10 | 0,3550 |
-# | PCA: broken-stick | 3 | 651,43 | 0,4750 |
+# | PCA: broken-stick | 3 | 651,40 | 0,4750 |
 # | PCA: Kaiser-Guttman e ρ-score | 4 | 176,25 | 0,4358 |
 # | PCA: 80% da variância | 6 | 73,95 | 0,4065 |
 # | PCA: dimensão intrínseca D2 | 7 | 72,23 | 0,3905 |
@@ -523,7 +530,7 @@ print(tabela_id.round(2).to_string(index=False))
 # %% [markdown]
 # #### Dimensionalidade intrínseca local: o público de cada gênero
 #
-# A dimensionalidade intrínseca global resume todos os usuários. A local pergunta se o público de um gênero precisa de mais ou menos componentes que o conjunto. O desenho evita três armadilhas:
+# A dimensionalidade intrínseca global resume todos os usuários. A local pergunta se o público de um gênero precisa de mais ou menos componentes que o conjunto. O desenho trata de três problemas:
 #
 # - definição do público: os 10% de usuários com maior proporção de avaliações no gênero. Assim, todo público tem o mesmo tamanho, e um usuário pode estar em mais de um. O gênero dominante não serve, porque deixa Drama com mais da metade dos usuários e gêneros pequenos com poucas dezenas;
 # - tamanho e atividade: as estimativas dependem do número de pontos e da atividade (quem avalia pouco tem proporções mais ruidosas). Cada estimativa usa 2.000 usuários do público, um quinto em cada quintil de atividade da população, repetida em 5 amostras;
@@ -610,7 +617,7 @@ plt.show()
 # %% [markdown]
 # ### 3.6 Visualização do espaço transformado
 #
-# Projeções 2D de uma amostra fixa de usuários:
+# Projeções 2D de uma amostra fixa de 3.000 usuários:
 #
 # - PCA: os dois primeiros componentes;
 # - MDS: preserva as distâncias entre pares, calculado em 500 usuários por custo computacional;
@@ -677,7 +684,7 @@ plt.show()
 #
 # Antes de P1, duas verificações no espaço transformado.
 #
-# **Valores atípicos.** O k-means e outros métodos baseados em médias são sensíveis a objetos muito afastados, que deslocam os centróides. Atípicos podem ser objetos legítimos, e não erros: aqui seriam usuários com gosto muito concentrado em poucos gêneros. Três critérios são calculados:
+# **Valores atípicos.** O k-médias e outros métodos baseados em médias são sensíveis a objetos muito afastados, que deslocam os centroides. Atípicos podem ser objetos legítimos, e não erros: aqui seriam usuários com gosto muito concentrado em poucos gêneros. Três critérios são calculados:
 #
 # - (a) univariado: |z| > 3 em cada atributo padronizado;
 # - (b) multivariado: distância de Mahalanobis ao centro no espaço PCA principal, comparada ao quantil 0,999 da χ² com d′ graus de liberdade (referência sob normalidade multivariada);
@@ -743,13 +750,13 @@ print(comparacao_atipicos.round(3).to_string())
 
 fig, axes = plt.subplots(1, 3, figsize=(20, 5.5))
 axes[0].hist(np.log10(d2_mahal), bins=80, color="#4682a9")
-axes[0].axvline(np.log10(LIMIAR_D2), color="crimson", ls="--", label=f"χ²(0,999; {GL} gl) = {LIMIAR_D2:.1f}")
-axes[0].set(title=f"Mahalanobis² ao centro (espaço PCA)\nμ={d2_mahal.mean():.2f}; DP={d2_mahal.std(ddof=1):.2f}; n={len(d2_mahal):,}",
+axes[0].axvline(np.log10(LIMIAR_D2), color="crimson", ls="--", label=f"χ²(0,999; {GL} gl) = {dec(LIMIAR_D2, 1)}")
+axes[0].set(title=f"Mahalanobis² ao centro (espaço PCA)\nμ={dec(d2_mahal.mean(), 2)}; DP={dec(d2_mahal.std(ddof=1), 2)}; n={milhar(len(d2_mahal))}",
             xlabel="log10(D²)", ylabel="usuários")
 axes[0].legend()
 axes[1].hist(np.log10(np.maximum(dist_k, 1e-6)), bins=80, color="#4682a9")
-axes[1].axvline(np.log10(LIMIAR_K), color="crimson", ls="--", label=f"percentil 99 = {LIMIAR_K:.2f}")
-axes[1].set(title=f"Distância ao {K_VIZ}º vizinho mais próximo (espaço PCA)\nμ={dist_k.mean():.3f}; DP={dist_k.std(ddof=1):.3f}; n={len(dist_k):,}",
+axes[1].axvline(np.log10(LIMIAR_K), color="crimson", ls="--", label=f"percentil 99 = {dec(LIMIAR_K, 2)}")
+axes[1].set(title=f"Distância ao {K_VIZ}º vizinho mais próximo (espaço PCA)\nμ={dec(dist_k.mean(), 3)}; DP={dec(dist_k.std(ddof=1), 3)}; n={milhar(len(dist_k))}",
             xlabel="log10(distância)", ylabel="usuários")
 axes[1].legend()
 rng_atip = np.random.default_rng(42)
@@ -757,7 +764,7 @@ idx_demais = rng_atip.choice(np.flatnonzero(~atipico), size=5000, replace=False)
 idx_atipicos = np.flatnonzero(atipico)
 axes[2].scatter(X_pca_np[idx_demais, 0], X_pca_np[idx_demais, 1], s=4, alpha=.3, color="grey", label="5.000 demais (amostra)")
 axes[2].scatter(X_pca_np[idx_atipicos, 0], X_pca_np[idx_atipicos, 1], s=7, alpha=.7, color="crimson",
-                label=f"atípicos ({len(idx_atipicos):,})")
+                label=f"atípicos ({milhar(len(idx_atipicos))})")
 axes[2].set(title="Atípicos no plano CP1 × CP2", xlabel="CP1", ylabel="CP2")
 axes[2].legend(markerscale=3)
 plt.tight_layout()
@@ -861,10 +868,10 @@ fig, ax = plt.subplots(figsize=(10, 4.8))
 log_w, log_u = np.log10(np.maximum(w_vis, 1e-3)), np.log10(np.maximum(u_vis, 1e-3))
 bins = np.linspace(min(log_w.min(), log_u.min()), max(log_w.max(), log_u.max()), 50)
 ax.hist(log_w, bins=bins, alpha=.6, color="#4682a9",
-        label=f"usuário real → vizinho real mais próximo (w): μ={w_vis.mean():.3f}; DP={w_vis.std(ddof=1):.3f}")
+        label=f"usuário real → vizinho real mais próximo (w): μ={dec(w_vis.mean(), 3)}; DP={dec(w_vis.std(ddof=1), 3)}")
 ax.hist(log_u, bins=bins, alpha=.6, color="#e08a3c",
-        label=f"ponto uniforme → usuário real mais próximo (u): μ={u_vis.mean():.3f}; DP={u_vis.std(ddof=1):.3f}")
-ax.set(title=f"Distância ao vizinho mais próximo no PCA principal: usuários × pontos uniformes (m = {M_HOPKINS:,})",
+        label=f"ponto uniforme → usuário real mais próximo (u): μ={dec(u_vis.mean(), 3)}; DP={dec(u_vis.std(ddof=1), 3)}")
+ax.set(title=f"Distância ao vizinho mais próximo no PCA principal: usuários × pontos uniformes (m = {milhar(M_HOPKINS)})",
        xlabel="log10(distância)", ylabel="pontos")
 ax.legend()
 plt.tight_layout()
@@ -875,7 +882,7 @@ plt.show()
 #
 # - Controle: com dados uniformes, H = 0,500 nos três espaços, o que confirma o cálculo.
 # - Controle mais exigente: uma nuvem normal com a mesma média e a mesma covariância dos usuários, que não tem grupos, já dá H = 0,588 no PCA principal, 0,664 no min-max e 0,603 no PCA do broken-stick (domínio dos percentis 1–99). O que os usuários têm a mais que essa nuvem é 0,090, 0,087 e 0,051.
-# - Domínio mín–máx: H = 0,895 no PCA principal (7), 0,926 no min-max (19) e 0,946 no PCA do broken-stick (3). Esses valores são inflados pelos extremos, que alargam o domínio dos pontos uniformes: sem os 1.156 atípicos, caem para 0,881, 0,925 e 0,936.
+# - Domínio mín–máx: H = 0,895 no PCA principal (7), 0,926 no min-max (19) e 0,946 no PCA do broken-stick (3). Esses valores são inflados pelos extremos, que alargam o domínio dos pontos uniformes: no domínio dos percentis 1–99, caem para 0,678, 0,752 e 0,654. Retirar os 1.156 atípicos quase não muda o domínio mín–máx (0,881, 0,925 e 0,936), porque outros usuários extremos continuam a defini-lo.
 # - Domínio robusto (percentis 1–99): H = 0,678 no PCA principal, 0,752 no min-max e 0,654 no PCA do broken-stick; sem os atípicos, 0,674, 0,748 e 0,654. O desvio-padrão entre repetições é no máximo 0,012.
 # - Distâncias: no histograma, a distância de um usuário ao vizinho real mais próximo (w) fica, em geral, abaixo da distância de um ponto uniforme ao usuário mais próximo (u), mas as duas distribuições se sobrepõem em parte.
 #
@@ -1049,7 +1056,7 @@ with np.errstate(divide="ignore", invalid="ignore"):
     entropia = -np.where(p_generos > 0, p_generos * np.log(p_generos), 0.0).sum(axis=1)
 perfil_rev_pd["diversidade_generos"] = entropia / np.log(len(cols_frac))
 sem_ano = perfil_rev_pd["ano_medio_lancamento"].isna()
-print(f"\nUsuários sem nenhum filme com ano no título: {int(sem_ano.sum())}")
+print(f"\nUsuários sem nenhum filme com ano (do título ou do IMDb): {int(sem_ano.sum())}")
 if sem_ano.any():
     perfil_rev_pd.loc[sem_ano, "ano_medio_lancamento"] = perfil_rev_pd["ano_medio_lancamento"].median()
 perfil_rev_pd["genero_dominante"] = (perfil_rev_pd[[coluna_grupo[gr] for gr in generos_mantidos] + ["frac_raros"]]
@@ -1128,7 +1135,7 @@ plt.show()
 # - Redundância: o par mais associado é nota média × viés do usuário (Pearson 0,903; Spearman 0,881), que passa do limiar de 0,8. Sai `nota_media`, que tem o maior |Pearson| médio com os demais; o viés guarda o rigor do usuário sem o efeito dos filmes que ele escolheu. Os desvios relativos não são redundantes com nada. O vetor revisado tem 32 atributos: 6 de nota e de comportamento (desvio-padrão geral da nota, viés, atividade, popularidade, ano médio e diversidade), 13 proporções fracionárias e 13 desvios relativos.
 # - Gênero dominante: Drama em 54,3% dos usuários, Comedy em 28,0% e Action em 8,2%.
 #
-# **Limitação:** o limite de 2% e os grupos são escolhas registradas. A animação adulta (anime, por exemplo) entra no grupo de animação e infantil, porque só 21% dos filmes têm os dois gêneros; os rótulos dos dados continuam separados.
+# **Limitação:** o limite de 2% e os grupos são escolhas registradas. A animação adulta (anime, por exemplo) também entra no grupo de animação e infantil: dos filmes com Animation ou Children, só 21% têm os dois gêneros (Jaccard 0,21). Os rótulos dos dados continuam separados.
 
 # %% [markdown]
 # #### Comparação entre o vetor base e o vetor revisado
@@ -1187,6 +1194,9 @@ print(f"\nVetor revisado sem os desvios relativos ({len(sem_dprel)} atributos; e
       f"D2 = {res_sem_dp['d2']:.2f}; d′ por critério: "
       + "; ".join(f"{nome} {v}" for nome, v in res_sem_dp["criterios"].items())
       + f". PCA (D2) com {d_sem_dp} componentes: {100 * res_sem_dp['acum'][d_sem_dp - 1]:.2f}% da variância")
+cauda_sem_dp = [int(i) + 1 for i in np.flatnonzero(res_sem_dp["acima"]) if i + 1 > res_sem_dp["criterios"]["broken-stick"]]
+print("  broken-stick sem os desvios: " + (f"autovalores do fim acima da curva: {cauda_sem_dp}" if cauda_sem_dp
+                                         else "nenhum autovalor do fim acima da curva"))
 cargas_sem_dp = pd.DataFrame(res_sem_dp["pca"].components_[:d_sem_dp].T, index=sem_dprel, columns=X_rev_sem_dp_pca.columns)
 for cp in cargas_sem_dp.columns:
     principais = cargas_sem_dp[cp].abs().sort_values(ascending=False).head(4).index
@@ -1245,7 +1255,7 @@ for rotulo in list(principais_dom) + ["outros"]:
     mascara = (~dominante_vis.isin(principais_dom)) if rotulo == "outros" else (dominante_vis == rotulo)
     pontos = X_rev_pca.loc[idx_vis][mascara.to_numpy()]
     axes[1, 1].scatter(pontos["CP1"], pontos["CP2"], s=6, alpha=.55, label=f"{rotulo} ({mascara.sum()})")
-axes[1, 1].set(title=f"Vetor revisado: CP1 × CP2 ({len(idx_vis):,} usuários; cor = gênero dominante)",
+axes[1, 1].set(title=f"Vetor revisado: CP1 × CP2 ({milhar(len(idx_vis))} usuários; cor = gênero dominante)",
                xlabel="CP1", ylabel="CP2")
 axes[1, 1].legend(markerscale=3, fontsize=8)
 plt.tight_layout()
@@ -1255,7 +1265,7 @@ plt.show()
 # **Leitura dos resultados.**
 #
 # - Critérios no vetor revisado (32 atributos): broken-stick 4 componentes (48,10% da variância), Kaiser-Guttman 8 (64,29%), ρ-score 7,88 → 8, D2 = 8,25 → 9 (67,32%) e 80% da variância → 14. Pela regra fixada, o PCA principal tem 9 componentes, e o do broken-stick, 4.
-# - O fim do scree plot volta a cruzar a curva broken-stick neste vetor: os autovalores 24 a 31 ficam acima da curva, e a regra do último acima daria 31 componentes, quase todos. A causa são os 13 desvios relativos: colunas fracas e quase independentes (no mapa de correlação, o bloco de baixo à direita é quase todo neutro), que formam um piso de autovalores pequenos e parecidos, enquanto a curva broken-stick cai para perto de zero. Esses cruzamentos não indicam estrutura, e por isso a regra usa os componentes iniciais acima da curva. O último autovalor é zero porque as 13 proporções fracionárias somam 1.
+# - O fim do scree plot volta a cruzar a curva broken-stick neste vetor: os autovalores 24 a 31 ficam acima da curva, e a regra do último acima daria 31 componentes, quase todos. A causa provável são os 13 desvios relativos (sem eles, veja a linha "broken-stick sem os desvios" na saída): colunas fracas e quase independentes (no mapa de correlação, o bloco de baixo à direita é quase todo neutro), que formam um piso de autovalores pequenos e parecidos, enquanto a curva broken-stick cai para perto de zero. Esses cruzamentos não indicam estrutura, e por isso a regra usa os componentes iniciais acima da curva. O último autovalor é zero porque as 13 proporções fracionárias somam 1.
 # - Componentes do PCA revisado:
 #   - CP1 (18,4%): Adventure, Action e Sci-Fi contra Drama;
 #   - CP2 (11,4%): atividade, contra popularidade dos filmes vistos;
@@ -1275,18 +1285,19 @@ plt.show()
 #   | Hopkins (1–99) | 0,752 | 0,678 | 0,654 | 0,692 | 0,656 | 0,671 | 0,762 | 0,681 |
 #   | atípicos | — | 1.156 | 612 | — | 1.348 | 603 | — | 1.070 |
 #
+# - Gráfico CP1 × CP2 (vetor revisado com os desvios, 3.000 usuários; cor = gênero dominante): não há grupos separados; os gêneros dominantes ocupam regiões que se sobrepõem.
 # - Atípicos: 1.348 no vetor revisado, contra 1.156 no base; só 377 são atípicos nos dois (Jaccard 0,18). No revisado, o atributo mais extremo é Horror (128 usuários) ou um desvio relativo (Comedy 78, Thriller 77, Drama 76).
 # - Vetor revisado sem os desvios relativos (entrada principal de P1): 19 atributos, D2 = 6,41 e d′ = 7, que guardam 80,34% da variância (o broken-stick dá 4, o Kaiser-Guttman 5 e o ρ-score 6). Os componentes: CP1 (25,1%) Adventure, Action e Sci-Fi contra Drama; CP2 (15,5%) atividade; CP3 (14,0%) Thriller, Crime e atividade contra Adventure; CP4 (10,3%) desvio-padrão da nota contra viés; CP5 (6,7%) Comedy contra Drama; CP6 (4,7%) e CP7 (4,1%) ano médio dos filmes vistos. Com os desvios relativos, são 9 componentes para 67,32%, distâncias mais concentradas (0,310 contra 0,344), Hopkins 0,656 (contra 0,681) e 1.348 atípicos (contra 1.070); as duas marcas de atípicos coincidem pouco (Jaccard 0,301).
 # - Quanto dos desvios relativos é sinal: fora do notebook (`analises/confiabilidade_desvio_relativo.py`), as avaliações de cada usuário foram sorteadas em duas metades, e cada atributo foi calculado nas duas. A concordância entre as metades, corrigida para o total de avaliações (Spearman-Brown), é de 0,17 a 0,31 nos desvios relativos, contra 0,48 a 0,84 nas proporções fracionárias e 0,84 no desvio-padrão geral da nota: a maior parte da variação dos desvios relativos entre usuários é ruído de amostragem, porque muitos usuários têm poucas notas em cada grupo.
 #
-# **Interpretação:** o vetor revisado ganha representação: proporções que somam 1, atividade, popularidade, época e a forma como o usuário varia as notas em cada grupo. Mas os desvios relativos acrescentam muitas direções fracas: o vetor precisa de mais componentes para guardar menos variância, e as distâncias ficam mais concentradas. Sem os desvios relativos, o vetor revisado guarda 80,34% em 7 componentes, perto dos 85,73% do PCA do vetor base. O vetor base em min-max tem o Hopkins mais alto (0,752), mas, como o H depende do número de dimensões (3.7-b), isso não ordena os espaços.
+# **Interpretação:** o vetor revisado ganha representação: proporções que somam 1, atividade, popularidade, época e a forma como o usuário varia as notas em cada grupo. Mas os desvios relativos acrescentam muitas direções fracas: o vetor precisa de mais componentes para guardar menos variância, e as distâncias ficam mais concentradas. Sem os desvios relativos, o vetor revisado guarda 80,34% em 7 componentes, perto dos 85,73% do PCA do vetor base. Os Hopkins mais altos são os dos espaços min-max de 19 atributos (0,762 no revisado sem os desvios e 0,752 no base), mas, como o H depende do espaço (3.7-b), isso não os ordena.
 #
 # **Consequência:** a entrada principal de P1 é o PCA do vetor revisado sem os desvios relativos (`X_rev_sem_dp_pca`, 7 componentes): fica com os ganhos de representação do vetor revisado e sem as direções fracas e ruidosas dos desvios relativos, que continuam no perfil para descrever os grupos. O PCA do vetor revisado com os desvios (9 componentes) e o do vetor base (7) entram em P1 como variantes (4.4).
 
 # %% [markdown]
 # ### 3.9 Solução indexada para buscas por similaridade
 #
-# P1 depende de buscas por similaridade: o DBSCAN faz buscas por abrangência (todos os vizinhos dentro de um raio), a escolha desse raio usa a distância ao k-ésimo vizinho, e o kNN busca os k mais próximos. Com 162.541 usuários, a varredura linear compara cada consulta com todos os objetos. A célula compara, nos seis espaços candidatos (PCA principal, matriz min-max e PCA do broken-stick, nos dois vetores):
+# P1 depende de buscas por similaridade: o DBSCAN faz buscas por abrangência (todos os vizinhos dentro de um raio), a escolha desse raio usa a distância ao k-ésimo vizinho, e o kNN busca os k mais próximos. Com 162.541 usuários, a varredura linear compara cada consulta com todos os objetos. A célula compara, em sete espaços (PCA principal, matriz min-max e PCA do broken-stick, nos dois vetores, e a entrada principal de P1, o PCA do vetor revisado sem os desvios relativos):
 #
 # - varredura linear: referência exata;
 # - kd-tree e ball-tree: índices exatos por particionamento do espaço;
@@ -1423,16 +1434,16 @@ plt.show()
 #
 # Os tempos são desta execução, no Google Colab gratuito; dependem da máquina, e as frações de distâncias evitadas não.
 #
-# - PCA de 7 dimensões (vetor base e entrada principal de P1): a kd-tree é o índice exato mais rápido nas buscas kNN: 0,18 e 0,20 s para 1.000 buscas, contra 1,34 e 0,91 s da varredura linear. A ball-tree é mais lenta que a varredura (1,6 a 3,3 s).
-# - PCA do vetor revisado com os desvios relativos (9 dimensões): a kd-tree ganha pouco da varredura (0,70 s contra 0,99 s nas buscas kNN).
-# - PCA do broken-stick (3 e 4 dimensões): é onde os índices mais ganham: a kd-tree faz as 1.000 buscas kNN em 0,012 a 0,023 s, contra 0,83 a 0,84 s da varredura.
-# - Espaços min-max (19 e 32 atributos): as árvores ficam muito mais lentas que a varredura linear (no vetor revisado, kd-tree 20,4 s e ball-tree 25,2 s, contra 2,0 s). É o efeito da dimensionalidade: os particionamentos deixam de descartar regiões.
-# - HNSW: 1.000 buscas em 0,012 a 0,037 s com efSearch = 16, com recall@10 de 0,99 ou mais, exceto no min-max revisado (0,958; 0,993 com efSearch = 64). O custo fica na construção (5 a 16 s).
+# - PCA de 7 dimensões (vetor base e entrada principal de P1): a kd-tree é o índice exato mais rápido nas buscas kNN: 0,28 e 0,16 s para 1.000 buscas, contra 1,22 e 1,00 s da varredura linear. A ball-tree é mais lenta que a varredura (1,2 a 3,0 s).
+# - PCA do vetor revisado com os desvios relativos (9 dimensões): a vantagem da kd-tree diminui (0,47 s contra 0,77 s nas buscas kNN), e ela perde na busca por abrangência (0,14 s contra 0,10 s).
+# - PCA do broken-stick (3 e 4 dimensões): é onde os índices mais ganham: a kd-tree faz as 1.000 buscas kNN em 0,011 a 0,021 s, contra 0,67 a 0,70 s da varredura.
+# - Espaços min-max (19 e 32 atributos): as árvores ficam muito mais lentas que a varredura linear (no vetor revisado, kd-tree 18,6 s e ball-tree 20,8 s, contra 1,05 s). É o efeito da dimensionalidade: os particionamentos deixam de descartar regiões.
+# - HNSW: 1.000 buscas em 0,013 a 0,032 s com efSearch = 16, com recall@10 de 0,99 ou mais, exceto no min-max revisado (0,958; 0,993 com efSearch = 64). O custo fica na construção (7 a 14 s).
 # - Pivôs: com 16 pivôs de seleção incremental, a busca por abrangência descarta 99,8% das distâncias na entrada principal, 99,6% no PCA base, 99,2% no PCA revisado com os desvios e 99,98% a 99,99% nos espaços do broken-stick, contra 95,3% no min-max base e só 67,1% no min-max revisado, de 32 atributos. Na maioria dos casos, a seleção incremental supera a de variância máxima (com 8 pivôs no min-max revisado, 60,2% contra 50,0%).
 #
 # **Limitação:** os tempos dependem da máquina e vêm de uma medição só; numa máquina mais rápida, a vantagem da kd-tree sobre a varredura pode sumir. A fração de distâncias evitadas não depende da máquina, mas também não mede tempo: os pivôs ainda calculam um limite por objeto, e numa distância euclidiana, que é barata, o ganho de tempo deles não foi medido.
 #
-# **Consequência:** P1 usa os espaços PCA, onde os índices funcionam. Na entrada principal (7 dimensões), as buscas exatas (DBSCAN e distância ao k-ésimo vizinho) usam a kd-tree, e as buscas por abrangência podem usar pivôs com seleção incremental, que descartam 99,8% das distâncias. No PCA revisado com os desvios (9 dimensões), a kd-tree ganha pouco da varredura. O HNSW atende as buscas aproximadas. Nos espaços min-max, só a varredura ou o HNSW.
+# **Consequência:** P1 usa os espaços PCA, onde os índices funcionam. Na entrada principal (7 dimensões), a kd-tree é o índice exato indicado para as buscas kNN e por abrangência (distância ao k-ésimo vizinho, DBSCAN e dimensão local de 4.6-b), e os pivôs com seleção incremental descartariam 99,8% das distâncias numa busca por abrangência. No PCA revisado com os desvios (9 dimensões), a vantagem da kd-tree nas buscas kNN diminui (0,47 s contra 0,77 s), e ela perde na busca por abrangência (0,14 s contra 0,10 s). Nos espaços min-max, só a varredura ou o HNSW servem.
 
 # %% [markdown]
 # ### 3.10 Resultado da transformação e entrada de P1
@@ -1443,18 +1454,18 @@ plt.show()
 # | `X_p1_minmax` | 19 atributos do vetor base (nota média, desvio-padrão e 17 proporções de gênero), em min-max | entrada candidata interpretável |
 # | `X_p1_padronizado` | os mesmos 19 atributos em z-score | só comparação (3.3) e critério univariado de atípicos (3.7-a) |
 # | `X_p1_pca` | 7 componentes principais do vetor base (dimensão intrínseca D2 = 6,17; 85,73%) | variante (4.4) |
-# | `X_p1_pca_bs`, `X_rev_pca_bs` | 3 e 4 componentes, pelo broken-stick (64,91% e 48,10%) | alternativa compacta a testar em P1 |
-# | `perfil_pd["atipico"]` | 1.156 usuários longe do centro e isolados dos vizinhos (3.7) | executar P1 com e sem esses usuários |
+# | `X_p1_pca_bs`, `X_rev_pca_bs` | 3 e 4 componentes, pelo broken-stick (64,91% e 48,10%) | alternativa compacta, comparada só na seção 3 (3.5 a 3.9); fica fora de P1 |
+# | `perfil_pd["atipico"]` | 1.156 usuários longe do centro e isolados dos vizinhos (3.7) | comparação com os atípicos dos outros vetores (3.8-b); P1 usa `atipico_rev_sem_dp` |
 # | `perfil_rev_pd` | atributos derivados, proporções fracionárias, desvios relativos por grupo, gênero dominante, `atipico_rev` (1.348 usuários) e `atipico_rev_sem_dp` (1.070) | descrever os grupos e marcar os atípicos de cada entrada |
 # | `X_rev_minmax` | 32 atributos do vetor revisado, em min-max | entrada alternativa interpretável |
 # | `X_rev_pca` | 9 componentes do vetor revisado com os desvios relativos (D2 = 8,25; 67,32%) | variante (4.4) |
 # | `X_rev_sem_dp_pca` | 7 componentes do vetor revisado sem os desvios relativos (D2 = 6,41; 80,34%) | entrada principal de P1 |
 #
-# **Resultados desta execução:**
+# **Resultados desta execução:** até 3.7, os números são do vetor base; "PCA principal" é, em cada vetor, o PCA com d′ = ⌈D2⌉, e a "entrada principal" é o espaço escolhido para P1 em 3.8-b.
 #
 # - Pré-processamento que chega aqui: o IMAX saiu da lista de gêneros na limpeza (2.2), e o perfil tem 18 gêneros.
 # - Perfil: além das proporções, o desvio-padrão da nota em cada gênero, que existe para 21,7% (Documentary) a 99,9% (Drama) dos usuários.
-# - Seleção de características (limiar 0,8): saem `prop_positivas` (decisão própria) e `prop_children`, redundante com `prop_animation` (Pearson 0,823; Spearman 0,804); o vetor base tem 19 atributos.
+# - Seleção de características (limiar 0,8): saem `prop_positivas` e `prop_avaliacoes_total` (decisões próprias) e `prop_children`, redundante com `prop_animation` (Pearson 0,823; Spearman 0,804); o vetor base tem 19 atributos.
 # - Escalas: o min-max passa a ser a base do PCA. No z-score, os gêneros raros chegam a 47,1 desvios-padrão (Documentary); no min-max, os gêneros frequentes pesam mais na distância (Action 12,62%, contra 0,25% de Documentary).
 # - PCA (min-max, covariância), d′ por critério: broken-stick 3 (64,91%), Kaiser-Guttman 4 (72,46%), ρ-score 4, 80% da variância 6 (82,07%) e dimensão de correlação D2 = 6,17 → 7 (85,73%). Pela regra fixada, o PCA principal tem 7 componentes. Os dois primeiros explicam 54,06% e opõem ação, aventura e ficção a drama (CP1) e comédia a drama, suspense e crime (CP2).
 # - Concentração de distâncias (2.000 usuários, distância euclidiana):
@@ -1462,7 +1473,7 @@ plt.show()
 #   | Espaço | Contraste relativo | Variância relativa |
 #   |---|---:|---:|
 #   | min-max, 19 atributos | 23,10 | 0,3550 |
-#   | PCA, 3 componentes (broken-stick) | 651,43 | 0,4750 |
+#   | PCA, 3 componentes (broken-stick) | 651,40 | 0,4750 |
 #   | PCA, 4 componentes (Kaiser-Guttman e ρ-score) | 176,25 | 0,4358 |
 #   | PCA, 6 componentes (80% da variância) | 73,95 | 0,4065 |
 #   | PCA, 7 componentes (D2) | 72,23 | 0,3905 |
@@ -1470,9 +1481,9 @@ plt.show()
 #   Quanto menos componentes, menos concentradas as distâncias, e mais variância descartada.
 #
 # - Dimensionalidade intrínseca: no min-max, D2 = 6,17, ρ-score = 3,95 e MLE = 11,94. Por gênero (3.5-c), nenhum público precisa de outro número de componentes: 17 dos 18 ficam com 7, como os usuários sorteados, e Western fica com 6 na mediana (de 6 a 7), dentro da regra. As diferenças de D2 entre gêneros têm o tamanho do efeito do placebo (os 10% de maior nota média); na forma, só Mystery, Sci-Fi, Romance, Documentary e Horror se afastam mais que o placebo, com a variação espalhada por mais direções.
-# - Valores atípicos: 1.156 usuários (0,71%) estão longe do centro e isolados; em geral, são extremos em Horror, Animation ou na forma de dar notas, com poucas avaliações. Foram mantidos e marcados.
-# - Tendência de agrupamento: estatística de Hopkins de 0,678 (PCA principal), 0,752 (min-max) e 0,654 (PCA do broken-stick) no domínio robusto, contra 0,500 nos dados uniformes de controle. Uma nuvem normal com a mesma covariância, sem grupos, já dá 0,588, 0,664 e 0,603: os usuários são mais concentrados que dados uniformes, mas o excesso sobre uma nuvem única é pequeno (de 0,05 a 0,09), e o H não ordena espaços com números diferentes de dimensões.
+# - Valores atípicos: 1.156 usuários (0,71%) estão longe do centro e isolados; em geral, são extremos em Horror, Animation ou na forma de dar notas, com poucas avaliações. Foram mantidos e marcados; na entrada principal, a mesma regra marca 1.070 (3.8-b).
+# - Tendência de agrupamento: estatística de Hopkins de 0,678 (PCA principal), 0,752 (min-max) e 0,654 (PCA do broken-stick) no domínio robusto, contra 0,500 nos dados uniformes de controle. Uma nuvem normal com a mesma covariância, sem grupos, já dá 0,588, 0,664 e 0,603: os usuários são mais concentrados que dados uniformes, mas o excesso sobre uma nuvem única é pequeno (de 0,05 a 0,09), e o H não ordena espaços com números diferentes de dimensões. Na entrada principal, o H é 0,681 (3.8-b).
 # - Vetor revisado (3.8): proporções fracionárias, Animation e Children num grupo só, gêneros raros agrupados, cinco atributos derivados e o desvio relativo da nota em cada grupo; sai `nota_media`, redundante com o viés. Com 32 atributos, o PCA principal tem 9 componentes (67,32%); o broken-stick dá 4, e o fim do scree plot volta a cruzar a curva por causa dos desvios relativos. Os desvios relativos são em boa parte ruído de amostragem: a concordância entre metades das avaliações de cada usuário vai de 0,17 a 0,31, contra 0,48 a 0,84 nas proporções. Sem eles, o mesmo vetor tem 19 atributos e 7 componentes com 80,34%, distâncias menos concentradas e Hopkins um pouco maior.
-# - Solução indexada (3.9): na entrada principal e no PCA do vetor base (7 dimensões), a kd-tree faz 1.000 buscas kNN em cerca de 0,2 s, contra 0,9 a 1,3 s da varredura linear no Colab gratuito; no PCA revisado com os desvios, de 9 dimensões, a kd-tree ganha pouco (0,70 s contra 0,99 s). Com 16 pivôs, as buscas por abrangência descartam 99,8% (entrada principal), 99,6% (base) e 99,2% (revisado com os desvios) das distâncias, e, nos espaços PCA, o HNSW responde em centésimos de segundo com recall de 0,99 ou mais. Nos espaços min-max, as árvores ficam muito mais lentas que a varredura (até 25 s contra 2 s com 32 atributos).
+# - Solução indexada (3.9): na entrada principal e no PCA do vetor base (7 dimensões), a kd-tree faz 1.000 buscas kNN em 0,16 a 0,28 s, contra 1,0 a 1,2 s da varredura linear no Colab gratuito; no PCA revisado com os desvios, de 9 dimensões, a vantagem diminui (0,47 s contra 0,77 s). Com 16 pivôs, as buscas por abrangência descartam 99,8% (entrada principal), 99,6% (base) e 99,2% (revisado com os desvios) das distâncias, e, nos espaços PCA, o HNSW responde em centésimos de segundo com recall de 0,99 ou mais. Nos espaços min-max, as árvores ficam muito mais lentas que a varredura (até 21 s contra 1 s com 32 atributos).
 #
 # **Consequência para P1:** a entrada principal é `X_rev_sem_dp_pca`, o PCA do vetor revisado sem os desvios relativos: proporções que somam 1, sem contagem dupla de gêneros, com atividade, popularidade, época e a forma de dar notas (desvio-padrão e viés), em 7 componentes que guardam 80,34% da variância. O PCA do vetor revisado com os desvios (9 componentes) e o do vetor base (7) são comparados em 4.4. P1 é executado com e sem os usuários atípicos marcados no espaço da entrada (`atipico_rev_sem_dp`), e seus índices são comparados com os de partições de dados de controle no mesmo espaço: uniformes e uma nuvem única com a mesma covariância.

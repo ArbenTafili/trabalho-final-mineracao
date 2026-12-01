@@ -1,11 +1,13 @@
 # %% [markdown]
 # ## 1. Seleção de dados
 #
-# A seleção define os dados-alvo e os conhece antes de qualquer tratamento: estrutura de instâncias e atributos, tipos e domínios, e exploração preliminar com estatísticas descritivas e visualização. A exploração é feita sobre as tabelas como foram carregadas, porque ela orienta a escolha do pré-processamento e do método de aprendizado.
+# A seleção define os dados-alvo e os descreve antes de qualquer tratamento: estrutura de instâncias e atributos, tipos e domínios, e exploração preliminar com estatísticas descritivas e visualização. A exploração é feita sobre as tabelas como foram carregadas, porque ela orienta a escolha do pré-processamento e do método de aprendizado.
 #
 # ### 1.1 Obtenção e carregamento
 #
 # Além do MovieLens, o trabalho usa uma segunda fonte: o arquivo `title.basics` do IMDb, ligado pela tabela `links`, para buscar o gênero e o ano que faltam (2.2-b).
+#
+# **Como executar.** O notebook roda inteiro no Google Colab gratuito (CPU, cerca de 12,7 GB de RAM) em cerca de 70 minutos e usa até cerca de 10 GB de memória. O MovieLens 25M é baixado automaticamente na 1.1-a. Para repetir exatamente esta execução, envie antes o arquivo `imdb_recorte_movielens.tsv.gz` (recorte do IMDb, MD5 `f041a014c94b30678e0d4e9a18bc9c6d`) para a pasta `/content`, pelo painel Arquivos. Sem ele, a 2.2-b baixa a versão do dia do `title.basics` do IMDb (cerca de 230 MB), avisa na saída, e os números que dependem do IMDb podem mudar. Depois, use Ambiente de execução → Executar tudo e mantenha a aba aberta.
 
 # %%
 # [1.1-a] Obtenção dos arquivos do MovieLens 25M (cópia local ou espelho documentado)
@@ -17,10 +19,10 @@ for pacote in ('pyspark', 'huggingface_hub', 'matplotlib', 'pandas'):
 DATA_DIR = Path(os.environ.get('MOVIELENS_DIR', 'ml-25m'))  # execução local: pasta indicada na variável
 arquivos = ['movies.csv', 'ratings.csv', 'tags.csv', 'links.csv']
 if not all((DATA_DIR / nome).is_file() for nome in arquivos):
-    import warnings
     os.environ.setdefault('HF_HUB_DISABLE_PROGRESS_BARS', '1')  # sem barras de progresso na saída
-    warnings.filterwarnings('ignore', category=UserWarning, module='huggingface_hub')  # aviso de token: o espelho é público
     from huggingface_hub import hf_hub_download
+    from huggingface_hub.utils import logging as hf_logging
+    hf_logging.set_verbosity_error()  # sem o aviso de token na saída: o espelho é público
     raiz = Path('movielens_mirror')
     DATA_DIR = raiz / 'movielens_25m' / 'ml-25m'
     for nome in arquivos:
@@ -135,7 +137,7 @@ for nome, df in datasets.items():
 # | `movies` | um filme do catálogo | `movieId` | nominal | discreto | chave |
 # | | | `title` | texto | texto livre com ano entre parênteses | ano de lançamento extraído do título |
 # | | | `genres` | nominal multirrótulo | 20 rótulos, incluindo `(no genres listed)` | consultas por gênero e perfil P1 |
-# | `tags` | uma tag de um usuário para um filme | `tag` | texto livre | alta cardinalidade | fora dos dados-alvo nesta fase; pode entrar no fim do trabalho |
+# | `tags` | uma tag de um usuário para um filme | `tag` | texto livre | alta cardinalidade | fora dos dados-alvo: texto livre, não responde a P1 nem a P2 |
 # | `links` | identificadores externos de um filme | `imdbId`, `tmdbId` | nominal | discreto | chave para o IMDb (2.2-b) e conferência dos títulos repetidos (2.2-a); não é atributo de P1/P2 |
 #
 # - Classe/meta: não existe.
@@ -172,10 +174,9 @@ print("Tags ficam fora dos dados-alvo; links entra só como chave (IMDb em 2.2-b
 #
 # 1. proporção e moda;
 # 2. média, mediana e média podada;
-# 3. quartis e percentis;
+# 3. quartis, intervalo, variância e desvio-padrão;
 # 4. boxplot e violin plot;
-# 5. intervalo, variância e desvio-padrão;
-# 6. histogramas equi-width, equi-depth e V-Optimal.
+# 5. histogramas equi-width, equi-depth e V-Optimal.
 
 # %%
 # [1.5-a] Proporção, moda, localização, dispersão e formato da nota
@@ -215,7 +216,7 @@ resumo_extra = ratings_sel.agg(
 estatisticas_notas = resumo_notas.first()
 intervalo = estatisticas_notas["maximo"] - estatisticas_notas["minimo"]
 
-# Média podada: ordena as notas e remove 33% das observações em cada cauda.
+# Média podada com p = 33%: ordena as notas e remove p/2 = 16,5% das observações em cada extremidade.
 valores = dist_pd["rating"].astype(float).tolist()
 freqs = dist_pd["count"].astype(int).tolist()
 N = int(sum(freqs))
@@ -232,13 +233,14 @@ def media_podada(valores, freqs, proporcao):
         acumulado = direita
     return soma / mantidos, mantidos
 
-media_podada_33, n_podado = media_podada(valores, freqs, 0.33)
+P_PODA = 0.33
+media_podada_33, n_podado = media_podada(valores, freqs, P_PODA / 2)
 
 medidas_nota = pd.DataFrame([
     ("Moda", moda),
     ("Média", estatisticas_notas["media"]),
     ("Mediana", estatisticas_notas["mediana"]),
-    (f"Média podada (33% por cauda; {n_podado:,} mantidas)", round(media_podada_33, 4)),
+    (f"Média podada (p = 33%: 16,5% por cauda; {n_podado:,} mantidas)", round(media_podada_33, 4)),
     ("Q1; Q2; Q3 (aproximados)", "; ".join(f"{q:.1f}" for q in resumo_extra["quartis"])),
     ("Intervalo (máx − mín)", intervalo),
     ("Variância amostral", round(resumo_extra["variancia"], 4)),
@@ -252,10 +254,10 @@ print(medidas_nota.to_string(index=False))
 # **Leitura dos resultados.**
 #
 # - Localização: a moda é 4,0 e a mediana 3,5; a média (3,5339) fica entre as duas.
-# - Formato: a assimetria negativa (−0,70) indica cauda à esquerda: notas baixas são menos frequentes e mais espalhadas. Por isso a média podada (3,6813), que descarta 33% de cada cauda, fica acima da média. O excesso de curtose (0,22) é próximo de zero, ou seja, caudas semelhantes às de uma normal.
+# - Formato: a assimetria negativa (−0,70) indica cauda à esquerda: notas baixas são menos frequentes e mais espalhadas. Por isso a média podada com p = 33% (3,6320), que descarta 16,5% de cada extremidade, fica acima da média. O excesso de curtose (0,22) é próximo de zero, ou seja, caudas semelhantes às de uma normal.
 # - Dispersão: o desvio-padrão de 1,06 ponto, numa escala de 4,5 pontos, indica variação moderada.
 #
-# **Limitação:** a nota é ordinal; média e desvio-padrão a tratam como intervalar, prática usual mas que deve ser lembrada.
+# **Limitação:** a nota é ordinal; média e desvio-padrão a tratam como intervalar, prática usual, mas que deve ser lembrada.
 #
 # **Consequência:** as notas ≥ 4,0 somam 49,81% das avaliações, o que faz desse valor um limiar natural de nota positiva para P2.
 
@@ -303,7 +305,7 @@ print("Notas abaixo desse limite pertencem à escala válida: são outliers leg�
 # - Cinco grupos de nota: cada grupo reúne duas notas adjacentes da escala original. O histograma mostra média e desvio-padrão no título.
 # - Equi-width: três intervalos de mesma largura entre 0,5 e 5,0. Amplitude = 4,5; largura = 1,5; baixa = [0,5; 2,0); média = [2,0; 3,5); alta = [3,5; 5,0].
 # - Equi-depth: procura quantidades semelhantes por faixa. Como só há dez valores possíveis e muitos empates, faixas exatamente iguais não são garantidas.
-# - V-Optimal: escolhe as faixas contíguas que minimizam a soma dos quadrados dentro das faixas.
+# - V-Optimal: escolhe as faixas contíguas que minimizam a soma dos quadrados das diferenças entre a frequência de cada nota e a frequência média da sua faixa.
 
 # %%
 # [1.5-c] Histograma de cinco grupos de nota e histograma equi-width
@@ -361,11 +363,10 @@ plt.show()
 # [1.5-d] Histograma equi-depth por quantis
 from pyspark.ml.feature import QuantileDiscretizer
 
-# O QuantileDiscretizer tenta criar faixas com o MESMO número de avaliações em cada uma.
-# Vamos dividir em 3 grupos (tercis)
+# O QuantileDiscretizer procura faixas com o mesmo número de avaliações (3 faixas, tercis).
 discretizer = QuantileDiscretizer(numBuckets=3, inputCol="rating", outputCol="bucket_depth", relativeError=0.01)
 
-# O modelo encontra os cortes ideais
+# Cortes pelos quantis aproximados (erro relativo de 1%)
 model = discretizer.fit(ratings_sel)
 df_equidepth = model.transform(ratings_sel)
 
@@ -385,9 +386,11 @@ equidepth_hist.show(truncate=False)
 from itertools import combinations
 
 def custo_v(i, j):
-    n = sum(freqs[i:j])
-    media = sum(valores[k] * freqs[k] for k in range(i, j)) / n
-    return sum(freqs[k] * (valores[k] - media) ** 2 for k in range(i, j))
+    """Erro da faixa de i a j − 1: soma dos quadrados das diferenças entre a frequência de cada nota e a
+    frequência média da faixa (o histograma representa cada nota pela frequência média da sua faixa)."""
+    f = freqs[i:j]
+    media = sum(f) / len(f)
+    return sum((x - media) ** 2 for x in f)
 
 melhor = min((sum(custo_v(a, b) for a, b in zip((0,) + cortes, cortes + (len(valores),))), cortes)
              for cortes in combinations(range(1, len(valores)), 2))
@@ -396,9 +399,9 @@ limites_v = (0,) + cortes_v + (len(valores),)
 linhas_v = []
 for a, b in zip(limites_v, limites_v[1:]):
     n = sum(freqs[a:b])
-    linhas_v.append((f"{valores[a]:.1f}–{valores[b-1]:.1f}", n, round(100 * n / N, 4), round(custo_v(a, b), 1)))
-v_optimal_pd = pd.DataFrame(linhas_v, columns=["Faixa de notas", "n", "%", "SSE dentro da faixa"])
-print("V-Optimal (3 faixas; ótimo exato sobre os 10 valores discretos); SSE total =", round(melhor[0], 1))
+    linhas_v.append((f"{valores[a]:.1f}–{valores[b-1]:.1f}".replace(".", ","), n, round(100 * n / N, 4), round(custo_v(a, b), 1)))
+v_optimal_pd = pd.DataFrame(linhas_v, columns=["Faixa de notas", "n", "%", "SSE das frequências na faixa"])
+print("V-Optimal (3 faixas; ótimo exato sobre os 10 valores discretos); SSE total das frequências =", round(melhor[0], 1))
 print(v_optimal_pd.to_string(index=False))
 
 comparacao_histogramas = pd.DataFrame({
@@ -418,19 +421,21 @@ print(comparacao_histogramas.to_string())
 # [1.5-f] Comparação visual dos histogramas de três faixas e diagrama circular dos cinco grupos
 eqd_pd = equidepth_hist.toPandas().sort_values("bucket_depth")
 cortes_eqd = model.getSplits()
-rotulos_eqd = [f"[{a:g}; {b:g})".replace("-inf", "−∞").replace("inf", "∞") for a, b in zip(cortes_eqd[:-1], cortes_eqd[1:])]
+limites_eqd = [0.5 if a == -np.inf else 5.0 if a == np.inf else a for a in cortes_eqd]
+rotulos_eqd = [(f"[{a:.1f}; {b:.1f})" if b < 5.0 else f"[{a:.1f}; {b:.1f}]").replace(".", ",")
+               for a, b in zip(limites_eqd[:-1], limites_eqd[1:])]
 paineis = [
     ("Equi-width", ["[0,5; 2,0)", "[2,0; 3,5)", "[3,5; 5,0]"], eq_pd.sort_values("bucket")["proporcao_pct"].to_numpy()),
     ("Equi-depth", rotulos_eqd, eqd_pd["proporcao_pct"].to_numpy()),
     ("V-Optimal", v_optimal_pd["Faixa de notas"].tolist(), v_optimal_pd["%"].to_numpy()),
 ]
 fig, axes = plt.subplots(1, 4, figsize=(21, 4.8))
-for ax, (titulo, rotulos, valores) in zip(axes[:3], paineis):
-    ax.bar(range(len(valores)), valores, color="#397461", edgecolor="#1f2d28")
-    ax.set_xticks(range(len(valores)), rotulos)
-    for x, v in enumerate(valores):
-        ax.text(x, v + 1, f"{v:.1f}%", ha="center", fontsize=9)
-    ax.set_title(f"{titulo} (3 faixas)\nmédia={media_nota_geral:.4f}; DP={dp_nota_geral:.4f}", fontsize=10)
+for ax, (titulo, rotulos, alturas) in zip(axes[:3], paineis):
+    ax.bar(range(len(alturas)), alturas, color="#397461", edgecolor="#1f2d28")
+    ax.set_xticks(range(len(alturas)), rotulos)
+    for x, v in enumerate(alturas):
+        ax.text(x, v + 1, f"{v:.1f}%".replace(".", ","), ha="center", fontsize=9)
+    ax.set_title(f"{titulo} (3 faixas)\nmédia = {media_nota_geral:.4f}; DP = {dp_nota_geral:.4f}".replace(".", ","), fontsize=10)
     ax.set_ylabel("Proporção das avaliações (%)")
     ax.set_ylim(0, 72)
     ax.grid(axis="y", alpha=.2)
@@ -446,8 +451,8 @@ plt.show()
 #
 # - Cinco grupos: o grupo 4 (notas 3,5 e 4,0) concentra 39,27% das avaliações e o grupo 1 (0,5 e 1,0) apenas 4,68%.
 # - Equi-width: coloca 62,52% das avaliações na faixa alta [3,5; 5,0].
-# - Equi-depth: não consegue faixas de mesmo tamanho (17,89%, 32,30% e 49,81%), porque há apenas dez valores possíveis e muitos empates.
-# - V-Optimal: forma as faixas 0,5–2,0, 2,5–3,5 e 4,0–5,0 (12,84%, 37,35% e 49,81%), que minimizam a soma dos quadrados dentro das faixas. Sua última fronteira (4,0) coincide com o limiar de nota positiva usado no perfil.
+# - Equi-depth: não consegue faixas de mesmo tamanho (17,89%, 32,30% e 49,81%), porque há apenas dez valores possíveis e muitos empates. Seu último corte (4,0) coincide com o limiar de nota positiva usado na P2.
+# - V-Optimal: forma as faixas 0,5–2,5, 3,0–4,0 e 4,5–5,0 (17,89%, 58,86% e 23,25%), juntando notas de frequência parecida.
 #
 # **Consequência:** a distribuição se concentra em notas altas. A proporção de notas positivas de um usuário deve ser lida em relação a essa base de quase 50%.
 
@@ -483,7 +488,7 @@ print(f"Filmes do catálogo sem nenhuma avaliação: {filmes_sem_avaliacao:,} de
 # - Gêneros: Drama é a moda (41,02% dos filmes do catálogo), seguido de Comedy (27,03%). 5.062 filmes (8,11%) não têm gênero informado.
 # - Volume:
 #   - por usuário, a mediana é de 71 avaliações (máximo 32.202);
-#   - por filme, a mediana é de 6 (máximo 81.491), e 25% dos filmes têm no máximo 2 avaliações;
+#   - por filme, a mediana é de 6 (máximo 81.491), e 25% dos filmes avaliados têm no máximo 2 avaliações;
 #   - 3.376 filmes do catálogo não têm nenhuma avaliação.
 #
 # **Consequência:** médias por filme só são comparadas com suporte mínimo, e a atividade do usuário entra como proporção, não como contagem bruta.
@@ -545,9 +550,9 @@ plt.show()
 # - Volume: as avaliações vão de 1995 a 2019. O volume oscila por ano, com picos em 2000 (6,94%), 2005 (6,45%) e 2015–2017 (6,42% a 7,03%).
 # - Nota por ano: a média anual varia pouco, de 3,43 (2004) a 3,65 (2013), sem contar 1995, que tem só 3 avaliações. O ano explica apenas 0,26% da variação das notas (η = 0,051; η² = 0,0026).
 # - Mudança de escala: notas de meio ponto só aparecem a partir de 2003 (0% até 2002, 29,15% em 2003 e 39% a 44% depois). Nas avaliações anteriores a 2003, cada um dos cinco grupos de nota contém apenas a nota inteira correspondente.
-# - Período de atividade: a mediana é 0,1 dia, cerca de 2 horas (Q3 = 40,3 dias), ou seja, metade dos usuários fez todas as suas avaliações em poucas horas.
+# - Período de atividade: a mediana aparece como 0,1 dia (arredondada) e o Q3 como 40,3 dias: metade dos usuários fez todas as suas avaliações em poucas horas.
 #
-# **Limitação:** para a maioria dos usuários, o perfil de P1 reflete uma única sessão de avaliação, não preferências acompanhadas ao longo do tempo.
+# **Limitação:** para metade dos usuários, o perfil de P1 reflete uma única sessão de avaliação, não preferências acompanhadas ao longo do tempo.
 #
 # **Consequência:** o tempo não entra no perfil de P1, e a mudança de escala de 2003 é registrada na interpretação das notas de meio ponto.
 
@@ -561,7 +566,7 @@ plt.show()
 # - avaliações por filme, que separa gêneros com muitos filmes, mas pouca audiência;
 # - nota média ± desvio-padrão.
 #
-# `(no genres listed)` aparece em laranja: são filmes sem gênero, alguns com avaliações, que recebem gênero no pré-processamento (2.2-b). As tags ficam fora dos dados-alvo nesta fase: não são usadas em P1 nem em P2. A função de histograma definida aqui é usada nas seções seguintes.
+# `(no genres listed)` aparece em laranja: são filmes sem gênero, a maioria com pelo menos uma avaliação, que recebem gênero no pré-processamento (2.2-b) ou são excluídos (2.2-d). A função de histograma definida aqui é usada nas seções seguintes.
 
 # %%
 # [1.6-c] Distribuição dos gêneros: filmes, avaliações, avaliações por filme e nota (média e desvio-padrão)
@@ -570,7 +575,22 @@ import numpy as np
 import pandas as pd
 
 
-def histograma_media_dp(ax, valores, titulo, bins=30, log_x=False, cor="#4682a9", rotulo_x=""):
+def num_pt(x):
+    """Número para títulos e legendas, no formato brasileiro (milhar com ponto, decimal com vírgula)."""
+    if abs(x) >= 1000:
+        return f"{x:,.0f}".replace(",", ".")
+    return (f"{x:.1f}" if abs(x) >= 10 else f"{x:.3g}").replace(".", ",")
+
+
+def milhar(n):
+    return f"{int(n):,}".replace(",", ".")
+
+
+def dec(x, casas=3):
+    return f"{x:.{casas}f}".replace(".", ",")
+
+
+def histograma_media_dp(ax, valores, titulo, bins=30, log_x=False, cor="#4682a9", rotulo_x="", rotulo_y="% dos objetos"):
     """Histograma em % dos objetos, com a média (linha contínua) e média ± 1 DP (linhas tracejadas)."""
     valores = pd.Series(valores).dropna().astype(float)
     media, dp = valores.mean(), valores.std(ddof=1)
@@ -581,14 +601,15 @@ def histograma_media_dp(ax, valores, titulo, bins=30, log_x=False, cor="#4682a9"
     else:
         bordas = bins
     ax.hist(valores, bins=bordas, weights=np.full(len(valores), 100 / len(valores)), color=cor, edgecolor="white")
-    ax.axvline(media, color="crimson", lw=1.6, label=f"média = {media:.3g}")
-    for lado in (media - dp, media + dp):
-        if not log_x or lado > 0:
-            ax.axvline(lado, color="crimson", lw=1.1, ls="--")
-    ax.plot([], [], color="crimson", ls="--", label=f"média ± 1 DP (DP = {dp:.3g})")
-    ax.set_title(f"{titulo}\nμ={media:.3g}; DP={dp:.3g}; n={len(valores):,}", fontsize=10)
+    ax.axvline(media, color="crimson", lw=1.6, label=f"média = {num_pt(media)}")
+    lados = [lado for lado in (media - dp, media + dp) if not log_x or lado > 0]
+    for lado in lados:
+        ax.axvline(lado, color="crimson", lw=1.1, ls="--")
+    rotulo_dp = "média ± 1 DP" if len(lados) == 2 else "média + 1 DP"
+    ax.plot([], [], color="crimson", ls="--", label=f"{rotulo_dp} (DP = {num_pt(dp)})")
+    ax.set_title(f"{titulo}\nmédia = {num_pt(media)}; DP = {num_pt(dp)}; n = {num_pt(len(valores))}", fontsize=10)
     ax.set_xlabel(rotulo_x)
-    ax.set_ylabel("% dos objetos")
+    ax.set_ylabel(rotulo_y)
     ax.legend(fontsize=8)
     ax.grid(axis="y", alpha=.2)
     return media, dp
@@ -646,7 +667,7 @@ plt.show()
 #
 # - Filmes × avaliações: a ordem dos gêneros muda conforme o denominador. Drama lidera nos dois (41,0% dos filmes e 43,9% das avaliações). Action tem 11,8% dos filmes, mas 29,8% das avaliações, e Adventure, 6,6% contra 23,3%. No sentido oposto, Documentary tem 9,0% dos filmes e só 1,3% das avaliações.
 # - Avaliações por filme: separam os gêneros com muitos filmes pouco vistos. IMAX tem 5.453 avaliações por filme, Adventure 1.407 e Sci-Fi 1.203, contra 57,5 em Documentary. Western tem a maior fração de filmes sem nenhuma avaliação (17,4%).
-# - Gêneros com pouca participação nas avaliações: Film-Noir (0,99%), Documentary (1,29%), Western (1,94%), Musical (3,86%) e IMAX (4,25%). Musical e IMAX têm mais avaliações por filme que Drama: a participação baixa vem de terem poucos filmes, não de filmes pouco vistos.
+# - Gêneros com pouca participação nas avaliações: Film-Noir (0,99%), Documentary (1,29%), Western (1,93%), Musical (3,86%) e IMAX (4,25%). Musical e IMAX têm mais avaliações por filme que Drama: a participação baixa vem de terem poucos filmes, não de filmes pouco vistos.
 # - Nota: a média por gênero vai de 3,29 (Horror) a 3,93 (Film-Noir), com desvio-padrão entre 0,91 e 1,16. As distribuições dos gêneros se sobrepõem bastante.
 # - Filmes sem gênero: `(no genres listed)` reúne 5.062 filmes (8,1% do catálogo), mas só 26.627 avaliações (0,11%), ou 5,3 por filme, a menor audiência entre todos os rótulos. A nota média é 3,33, com o maior desvio-padrão (1,16). Dos 5.062 filmes:
 #   - 4.568 têm pelo menos uma avaliação;
@@ -768,7 +789,7 @@ assert consulta_5_pd.groupby("genre")["grupo_nota"].nunique().eq(5).all()
 assert consulta_5_pd.groupby("genre")["proporcao_no_genero_pct"].sum().sub(100).abs().max() < 1e-8
 print("Cada histograma usa cinco grupos. Proporções dentro do gênero somam 100%.")
 print("A participação no total original usa 25.000.095 avaliações; a participação na expansão usa 67.809.886 linhas avaliação×gênero.")
-print("Gêneros se sobrepõem; suas participações no total original podem somar mais de 100%.")
+print("Gêneros se sobrepõem: a participação sobre as avaliações originais pode somar mais de 100%; a participação sobre a expansão avaliação × gênero soma 100%.")
 print("Contagens por gênero e grupo de nota:")
 print(consulta_5_pd.pivot(index="genre", columns="grupo_nota", values="count").fillna(0).astype(int).to_string())
 print("Proporções internas por gênero (%):")
@@ -821,7 +842,7 @@ plt.show()
 #   - nos histogramas, o grupo 5 representa 35,34% das avaliações de Film-Noir e 18,06% das de Horror.
 # - Por filme (suporte ≥ 50 avaliações): os primeiros lugares misturam documentários de natureza, como Planet Earth II (4,48; 1.124 avaliações), e clássicos muito avaliados, como The Shawshank Redemption (4,41; 81.482 avaliações).
 # - Média entre objetos: a média das médias por filme (3,07) é bem menor que a média das médias por usuário (3,68). Cada objeto pesa igual: há muitos filmes pouco avaliados com médias baixas, enquanto os usuários avaliam sobretudo filmes populares e bem avaliados.
-# - Volume: o desvio-padrão do número de avaliações supera a média (filmes: 423,4 ± 2.477,9; usuários: 153,8 ± 268,1). Isso indica cauda longa; por isso os histogramas de volume usam eixo logarítmico.
+# - Volume: o desvio-padrão do número de avaliações supera a média (filmes: 423,39 ± 2.477,89; usuários: 153,81 ± 268,05). Isso indica cauda longa; por isso os histogramas de volume usam eixo logarítmico.
 
 # %% [markdown]
 # #### Consultas com filtro
@@ -940,7 +961,7 @@ print(pd.DataFrame(efeitos, columns=["consulta", "diferença de médias", "d de 
 #
 # No MovieLens, as colunas brutas são identificadores, texto, categorias ou a própria nota. Por isso, a análise multivariada usa atributos derivados por usuário e por filme, com denominadores explícitos, para que usuários e filmes com volumes diferentes fiquem comparáveis.
 #
-# A ordem de apresentação é: covariância, razão de correlação, Pearson, Spearman e visualização por matriz de dispersão. A correlação não demonstra causalidade.
+# A ordem de apresentação é: covariância, Pearson e Spearman com a matriz de dispersão (por usuário e por filme), razão de correlação e testes. A correlação não demonstra causalidade.
 #
 # Nesta etapa, o perfil de usuário usa um conjunto compacto de atributos. O perfil completo, com os 18 gêneros que ficam depois do pré-processamento (sem IMAX e sem `(no genres listed)`), é construído na transformação (3.1) a partir dos dados tratados.
 #
@@ -1059,7 +1080,7 @@ filmes_cov_spark = (
         F.stddev("rating").alias("dp_nota"),
     )
     .withColumn("prop_avaliacoes_total", F.col("n_avaliacoes") / F.lit(total_avaliacoes))
-    .withColumn("ano_texto", F.regexp_extract(F.col("title"), r"\((\d{4})\)$", 1))
+    .withColumn("ano_texto", F.regexp_extract(F.trim(F.col("title")), r"\((\d{4})\)$", 1))
     .withColumn("ano_lancamento", F.when(F.col("ano_texto") != "", F.col("ano_texto").cast("double")))
     .select("movieId", "n_avaliacoes", "prop_avaliacoes_total", "media_nota", "dp_nota", "ano_lancamento")
 )
@@ -1098,9 +1119,9 @@ print("Spearman por filme:")
 print(filmes_cov_pd[atributos_filme_cov].corr(method="spearman").round(3).to_string())
 
 # %% [markdown]
-# **Leitura dos resultados.** Entre filmes, a participação no total de avaliações se associa positivamente à média (Pearson 0,132; Spearman 0,179): filmes mais avaliados tendem a ter média um pouco maior. O ano de lançamento quase não tem relação linear com a média (−0,027), mas a razão η a seguir mostra uma associação não linear por década.
+# **Leitura dos resultados.** Entre filmes, a participação no total de avaliações se associa positivamente à média (Pearson 0,132; Spearman 0,179): filmes mais avaliados tendem a ter média um pouco maior. Nessa população, que inclui filmes com só duas avaliações, o ano de lançamento quase não tem relação linear com a média (−0,027). A razão η a seguir usa só filmes com pelo menos 50 avaliações.
 #
-# **Escala [0, 1]:** o ano tem a maior variância (0,0285) e a atividade a menor (0,0011; mediana 0,0001, porque o filme mais avaliado tem 81.491 avaliações). A maior covariância fora da diagonal é entre DP da nota e ano (0,0029): filmes mais recentes têm notas um pouco mais dispersas, o que confirma o Pearson de 0,128. Na escala original, a variância do ano (599) escondia todas as outras.
+# **Escala [0, 1]:** o ano tem a maior variância (0,0285) e a atividade a menor (0,0011; mediana 0,0001, porque o filme mais avaliado tem 81.491 avaliações). Fora da diagonal, a maior covariância em valor absoluto é entre média e DP da nota (−0,0031): filmes com média maior têm notas menos dispersas (Pearson −0,171). A maior positiva é entre DP da nota e ano (0,0029), coerente com o Pearson de 0,128. Na escala original, a variância do ano (599) escondia todas as outras.
 
 # %% [markdown]
 # #### Razão de correlação η
@@ -1115,11 +1136,11 @@ estatisticas_filmes = estatisticas_filmes.cache()
 filmes_com_suporte = estatisticas_filmes.filter(F.col('quantidade_avaliacoes') >= MIN_AVALIACOES_FILME)
 total_com_suporte = filmes_com_suporte.count()
 filmes_com_ano = (filmes_com_suporte
-    .withColumn('ano_texto', F.regexp_extract(F.col('title'), r'\((\d{4})\)$', 1))
+    .withColumn('ano_texto', F.regexp_extract(F.trim(F.col('title')), r'\((\d{4})\)$', 1))
     .filter(F.col('ano_texto') != '')
     .withColumn('ano', F.col('ano_texto').cast('int'))
     .withColumn('decada', (F.floor(F.col('ano') / 10) * 10).cast('int'))
-    .select('movieId', 'decada', 'media_avaliacoes'))
+    .select('movieId', 'ano', 'decada', 'media_avaliacoes'))
 total_com_ano = filmes_com_ano.count()
 contagens_decada = filmes_com_ano.groupBy('decada').count()
 decadas_elegiveis = contagens_decada.filter(F.col('count') >= MIN_FILMES_DECADA).select('decada')
@@ -1141,6 +1162,8 @@ print('Destes, com ano no fim do título:', total_com_ano)
 print('Filmes nas décadas com >=20 filmes:', n_filmes_analise)
 print('Décadas incluídas:', len(resumo_decada))
 print(f'Razão de correlação η={eta:.4f}; η²={eta_quadrado:.4f}')
+pearson_mesma_pop = filmes_decada.stat.corr('ano', 'media_avaliacoes')
+print(f'Na mesma população: Pearson ano × média do filme = {pearson_mesma_pop:.4f} (r² = {pearson_mesma_pop ** 2:.4f})')
 print(resumo_decada.round(3).to_string(index=False))
 fig, ax = plt.subplots(figsize=(11, 4.5))
 ax.bar(resumo_decada['decada'].astype(str), resumo_decada['media_das_medias'], color='#397461', edgecolor='#1f2d28')
@@ -1154,7 +1177,7 @@ plt.show()
 # **Leitura dos resultados.** A década responde por 6,7% da variação das médias por filme (η = 0,2589; η² = 0,0670).
 #
 # - As médias caem de 3,62 (anos 1920) para 3,15 (anos 1980) e voltam a subir até 3,31 (anos 2010).
-# - O padrão não é linear, o que explica o Pearson próximo de zero.
+# - O padrão não é linear: cai até os anos 1980 e sobe depois. Na mesma população, o Pearson entre ano e média é −0,154 (r² = 0,024): a parte linear explica bem menos que a década (η² = 0,067). O Pearson próximo de zero da 1.8-b (−0,027) vem de outra população, com filmes de duas avaliações, e não serve de comparação.
 # - Uma explicação possível é a sobrevivência: filmes antigos que ainda recebem 50 ou mais avaliações tendem a ser clássicos.
 #
 # A associação é descritiva, não causal.
@@ -1223,14 +1246,14 @@ plt.show()
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - (a) Todas as correlações testadas diferem de zero, com valor-p abaixo da precisão numérica e intervalos de confiança estreitos (por exemplo, r = 0,922, IC 95% de 0,922 a 0,923). Com 162.541 usuários, até r = −0,17 é significativo; a relevância depende do tamanho de r.
-# - (b) A ANOVA (F = 104,9) e o Kruskal-Wallis (H = 923,4) rejeitam a igualdade das médias por filme entre décadas (p ≈ 10⁻¹⁹⁰). O efeito é modesto (η² = 0,067).
+# - (a) Todas as correlações testadas diferem de zero, com valor-p abaixo da precisão numérica e intervalos de confiança estreitos (por exemplo, r = 0,922, IC 95% de 0,922 a 0,923). Com 162.541 usuários, qualquer |r| acima de cerca de 0,005 (1,96/√n) já seria significativo a 5%; a relevância depende do tamanho de r.
+# - (b) A ANOVA (F = 104,9) e o Kruskal-Wallis (H = 923,4) rejeitam, respectivamente, a igualdade das médias e a das distribuições das médias por filme entre décadas (p ≈ 10⁻¹⁹⁰). O efeito é modesto (η² = 0,067).
 # - (c) Os 20 testes gênero × grupo de nota rejeitam a independência, mas os efeitos são pequenos:
 #   - o maior V de Cramér é o de Drama (0,119);
 #   - Comedy, Crime e Horror ficam entre 0,06 e 0,08;
 #   - os demais, abaixo de 0,06.
 #
-# **Conclusão:** com milhões de avaliações, a significância estatística é quase automática. Todos os valores-p ficam muito abaixo do limiar de Bonferroni, mas, como as avaliações de um mesmo usuário não são independentes, eles são otimistas, e a interpretação deve se apoiar no tamanho de efeito. As diferenças de nota entre gêneros e décadas existem, mas são pequenas.
+# **Consequência:** com milhões de avaliações, a significância estatística é quase automática. Todos os valores-p ficam muito abaixo do limiar de Bonferroni, mas, como as avaliações de um mesmo usuário não são independentes, eles são otimistas, e a interpretação deve se apoiar no tamanho de efeito. As diferenças de nota entre gêneros e décadas existem, mas são pequenas.
 
 # %% [markdown]
 # ### 1.9 Fechamento da seleção: o que a exploração indica para o pré-processamento
@@ -1252,6 +1275,6 @@ plt.show()
 # | Consultas com filtro: filmes populares têm notas bem maiores que os de nicho (d de Cohen 0,73); os demais filtros têm efeito pequeno | considerar a popularidade dos filmes vistos como atributo derivado do usuário (3.8) |
 # | Atributos com escalas muito diferentes nas matrizes (variâncias de 10⁻¹⁰ a 599) | comparar matrizes em escala [0, 1] e normalizar antes das distâncias (3.3) |
 # | Gêneros com pouca participação nas avaliações ou com muitos filmes pouco vistos (1.6-c) | manter os rótulos nos dados; agrupá-los no vetor revisado (3.8), para que não distorçam as distâncias |
-# | Tags são texto livre e não respondem a P1 nem a P2 | ficam fora dos dados-alvo nesta fase |
+# | Tags são texto livre e não respondem a P1 nem a P2 | ficam fora dos dados-alvo |
 #
 # A seleção está documentada: fontes, instâncias, atributos, tipos, domínios, população e associações exploratórias. Tags e IDs externos não entram no perfil sem uma pergunta que os justifique.

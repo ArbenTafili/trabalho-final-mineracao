@@ -15,3 +15,10 @@ execucoes/
 
 # Sistema
 .DS_Store
+
+# Saídas locais do notebook (dados licenciados) e do Spark
+carga/
+*.parquet
+spark-warehouse/
+metastore_db/
+.env

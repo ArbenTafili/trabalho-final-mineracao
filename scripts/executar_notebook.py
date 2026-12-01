@@ -13,6 +13,7 @@ import os
 import re
 import subprocess
 import sys
+import shutil
 import tempfile
 import threading
 import time
@@ -76,7 +77,7 @@ def executar(dados, saida, timeout=None, nucleos=None):
     dados = Path(dados).resolve()
     if not (dados / "ratings.csv").is_file():
         sys.exit(f"ratings.csv não encontrado em {dados}")
-    nb, _, _ = montar()
+    nb, _, _, _ = montar()
     os.environ["MOVIELENS_DIR"] = str(dados)
     # Recorte do IMDb: ao lado dos dados (sintéticos) ou em dados/imdb (reais).
     for recorte in (dados / "imdb_recorte_movielens.tsv.gz", dados.parent / "imdb" / "imdb_recorte_movielens.tsv.gz"):
@@ -119,6 +120,7 @@ def executar(dados, saida, timeout=None, nucleos=None):
     saida = Path(saida)
     saida.parent.mkdir(parents=True, exist_ok=True)
     nbformat.write(nb, saida)
+    shutil.rmtree(trabalho, ignore_errors=True)  # a pasta de trabalho guarda a carga em Parquet (centenas de MB)
     resumo = {"duracao_min": (time.time() - t0) / 60, "pico_memoria_gb": medidor.pico / 2**30, "saida": str(saida)}
     print(f"\nDuração: {resumo['duracao_min']:.1f} min; pico de memória: {resumo['pico_memoria_gb']:.1f} GB; "
           f"notebook executado em {saida}")

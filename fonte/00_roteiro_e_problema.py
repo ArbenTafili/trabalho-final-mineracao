@@ -8,7 +8,7 @@
 # - Perguntas: P1, perfis de usuários (agrupamento), e P2, recomendação de filmes por padrões frequentes, que usa os perfis da P1.
 # - Dados: MovieLens 25M (25.000.095 avaliações de 162.541 usuários para 62.423 filmes). O ETL corrige títulos repetidos, traz do IMDb o gênero e o ano que faltam, exclui 240 filmes sem gênero (0,006% das avaliações) e grava os dados tratados (2.7).
 # - P1: os usuários se dividem em 6 perfis (drama; comédia e romance; ação, aventura e ficção; suspense e crime; notas variadas e baixas; muito ativos e ecléticos). A partição é estável (ARI 0,961 entre metades dos usuários) e tem mais estrutura do que uma nuvem única com a mesma covariância (teste de Monte Carlo, p = 0,01), mas a separação é fraca (silhueta 0,167): os perfis são regiões de um núcleo contínuo.
-# - P2: o A-Priori encontra 8.850 pares e 16.365 trios de filmes frequentes. Nesta separação treino/teste, as regras mineradas dentro de cada perfil recomendam melhor que as da população inteira e que a popularidade no próprio perfil: precisão@10 de 0,181, contra 0,162 e 0,141. Os perfis foram calculados também com as avaliações de teste, o que pode favorecer os métodos por perfil (5.8).
+# - P2: com suporte mínimo de 2%, o A-Priori encontra na população 8.850 pares e 16.365 trios de filmes frequentes. Nesta separação treino/teste, as regras mineradas dentro de cada perfil recomendam melhor que as da população inteira e que a popularidade no próprio perfil: precisão@10 de 0,181, contra 0,162 e 0,141 (diferenças com IC 95% acima de zero, 5.7). Os perfis foram calculados também com as avaliações de teste, o que pode favorecer os métodos por perfil (5.8).
 #
 # ## Onde está cada requisito do trabalho
 #
@@ -17,7 +17,7 @@
 # | Estatísticas descritivas | 1.5 a 1.7 (nota, volume, gêneros, consultas), 2.6 (depois do tratamento), 3.1-b (perfil), 4.5 (grupos) |
 # | ETL completo, com valores faltantes | 1.1 (extração), 2.1 a 2.6 (qualidade, limpeza, integração com o IMDb, ausentes), 2.7 (resumo do ETL, valores faltantes e carga) |
 # | Análises de correlação | 1.8 (covariância, Pearson, Spearman, razão de correlação), 3.2 e 3.8-a (redundância), 2.5 (correlação entre usuários) |
-# | Testes validados estatisticamente | 1.8-d (IC das correlações, ANOVA, Kruskal-Wallis, qui-quadrado), 2.4 (aderência das amostras), 2.6-d, 3.7-b (Hopkins com controles), 4.2 e 4.2-c (conjuntos nulos, estabilidade, teste de Monte Carlo), 4.5-b (validação externa), 5.7 (comparação pareada dos métodos de recomendação) |
+# | Testes validados estatisticamente | 1.8-d (IC das correlações, ANOVA, Kruskal-Wallis, qui-quadrado), 2.4 (aderência das amostras), 2.6 (d) (qui-quadrado depois do tratamento), 3.7-b (Hopkins com controles), 4.2 e 4.2-c (conjuntos nulos, estabilidade, teste de Monte Carlo), 4.5-b (validação externa), 5.7 (comparação pareada dos métodos de recomendação) |
 # | Justificativa das escolhas | as leituras ("Leitura dos resultados", "Limitação", "Consequência") de cada etapa e as regras fixadas antes de executar (4.1 e 5.1) |
 # | Critérios de avaliação e medidas | seção 0, 4.1 (P1), 5.1 (P2) e seção 6 |
 #
@@ -39,11 +39,9 @@
 # | 5. Mineração (P2) | transações de filmes avaliados positivamente; A-Priori com poda (pares e trios), global e em cada grupo da P1; regras com suporte e confiança; recomendação por classificação baseada em regras; avaliação com separação treino/teste, linhas de base de popularidade e comparação pareada |
 # | 6. Interpretação e avaliação | respostas às duas perguntas, uso dos resultados, limitações e ameaças à validade |
 #
-# O notebook percorre todas as etapas do KDD: P1 (seção 4), P2 (seção 5), que usa os grupos da P1, e a interpretação (seção 6).
-#
 # > Cinco grupos de nota: 0,5 e 1,0 → grupo 1; 1,5 e 2,0 → 2; 2,5 e 3,0 → 3; 3,5 e 4,0 → 4; 4,5 e 5,0 → 5. Histogramas e resumos mostram média e desvio-padrão, e cada proporção declara seu denominador.
 #
-# **Execução:** notebook executado integralmente no Google Colab em 30/11/2026 (2 núcleos e 12,7 GB de RAM), em segundo plano com `jupyter nbconvert` na máquina do Colab, em cerca de 69 minutos, com as 67 células de código concluídas sem erro. Os dados são o MovieLens 25M, obtido de uma cópia hospedada no Hugging Face; as contagens conferem com a documentação oficial (25.000.095 avaliações, 162.541 usuários, 62.423 filmes). Os 44 números de controle são os mesmos de uma execução num Mac com o arquivo oficial do GroupLens.
+# **Execução:** notebook executado integralmente no Google Colab em 30/11/2026 (2 núcleos e 12,7 GB de RAM), em segundo plano com `jupyter nbconvert` na máquina do Colab, em cerca de 71 minutos, com as 68 células de código concluídas sem erro. Os dados são o MovieLens 25M, obtido de uma cópia hospedada no Hugging Face; as contagens conferem com a documentação oficial (25.000.095 avaliações, 162.541 usuários, 62.423 filmes). Os 44 números de controle são os mesmos de uma execução num Mac com o arquivo oficial do GroupLens.
 
 # %% [markdown]
 # ## 0. Problema e tarefa de mineração

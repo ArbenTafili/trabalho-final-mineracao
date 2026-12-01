@@ -57,6 +57,9 @@ def main():
     for t in (g.TABELA_TESTES, g.TABELA_FALTANTES, g.TABELA_PERFIS, g.TABELA_P2, g.TABELA_CRITERIOS):
         textos += [" ".join(map(str, linha)) for linha in t[1:]]
     textos += [g.TITULO]
+    pendentes = [t[:60] for t in textos if "PENDENTE" in t]
+    if pendentes:
+        sys.exit(f"Há textos com PENDENTE: {pendentes}")
     faltam, arredondados = [], []
     vistos = set()
     for t in textos:

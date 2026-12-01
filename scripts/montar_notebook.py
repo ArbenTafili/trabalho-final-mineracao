@@ -43,22 +43,26 @@ def montar(saidas=None):
         for c in nbformat.read(saidas, as_version=4).cells:
             if c.cell_type == "code":
                 anteriores[c.source.strip()] = c
-    sem_saida = []
+    sem_saida, com_erro = [], []
     for i, c in enumerate(celulas):
         if c.cell_type == "markdown":
             nova = nbformat.v4.new_markdown_cell(c.source)
         else:
             nova = nbformat.v4.new_code_cell(c.source)
             antiga = anteriores.get(c.source.strip())
+            cabecalho = c.source.splitlines()[0][:70] if c.source else f"célula {i}"
             if antiga is not None:
                 nova.outputs = antiga.outputs
                 nova.execution_count = antiga.execution_count
-            elif saidas is not None:
-                sem_saida.append(c.source.splitlines()[0][:70] if c.source else f"célula {i}")
+            if saidas is not None:
+                if not nova.outputs:
+                    sem_saida.append(cabecalho)
+                if any(o.output_type == "error" for o in nova.outputs):
+                    com_erro.append(cabecalho)
         nova.id = f"c{i:03d}"
         nb.cells.append(nova)
     nbformat.validate(nb)
-    return nb, arquivos, sem_saida
+    return nb, arquivos, sem_saida, com_erro
 
 
 def main():
@@ -66,15 +70,19 @@ def main():
     p.add_argument("--saidas", type=Path, help="notebook executado de onde copiar as saídas das células inalteradas")
     p.add_argument("--destino", type=Path, default=PADRAO)
     a = p.parse_args()
-    nb, arquivos, sem_saida = montar(a.saidas)
+    nb, arquivos, sem_saida, com_erro = montar(a.saidas)
     a.destino.parent.mkdir(parents=True, exist_ok=True)
     nbformat.write(nb, a.destino)
     codigo = sum(c.cell_type == "code" for c in nb.cells)
     print(f"{a.destino.relative_to(RAIZ) if a.destino.is_relative_to(RAIZ) else a.destino}: "
           f"{len(nb.cells)} células ({codigo} de código) a partir de {len(arquivos)} fontes")
     if sem_saida:
-        print(f"{len(sem_saida)} células de código mudaram e estão sem saída (é preciso executar de novo):")
+        print(f"{len(sem_saida)} células de código estão sem saída (código mudou ou não foi executado):")
         for s in sem_saida:
+            print(f"  - {s}")
+    if com_erro:
+        print(f"{len(com_erro)} células de código têm erro na saída:")
+        for s in com_erro:
             print(f"  - {s}")
 
 

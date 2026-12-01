@@ -430,6 +430,30 @@ A pedido do aluno ("dar uma validada em tudo com as mesas até aqui, antes de pr
 
 **Execução final (30/11/2026, Colab gratuito):** 67 células sem erro em cerca de 69 minutos, pico de memória de 9,96 GB (de 12,7 GB); 44 de 44 números de controle iguais aos do Mac (com 2 núcleos e com todos). Diferenças de saída só em versões, tempos, um aviso do Hugging Face, a ordem de um empate nos votos do kNN, o Hopkins da nuvem normal (0,5879 contra 0,5883) e um ponto do DBSCAN na borda do raio (ruído de 2,62% no Colab, 2,64% no Mac com 2 núcleos); os textos usam valores que valem nos dois casos.
 
+## D12 — Revisão final das sete mesas e regra de fusão ampliada (30/11/2026)
+
+Relatório consolidado em `docs/revisao_mesas_2026-11-30.md`. Decisões do aluno: corrigir o código e rodar de novo (média podada com p/2 em cada extremidade e V-Optimal pelas frequências, como nos slides; rótulos impressos da P1; aviso do Hugging Face; formato das figuras); medir a sensibilidade ao suporte com 1%, 2% e 3% (só contagem de filmes e pares, sem mudar a P2); juntar os títulos repetidos que são o mesmo filme.
+
+**Fusão (mesa própria, 6 a 1, com o cético pela opção de só declarar).** Regra ampliada: mesmo título (com o ano), pelo menos um gênero do MovieLens em comum e a mesma chave externa — o mesmo TMDb em todas as cópias ou, quando uma cópia não tem TMDb, o código IMDb dela não existe mais no IMDb. Testada por código nos 98 títulos repetidos: junta os 7 pares de antes e Saturn 3 (1980), Eros (2004) e Clear History (2013); Blackout continua separado (sem gênero em comum). A opção de usar só título e gênero fundiria 41 pares de filmes diferentes e foi descartada. A regra foi ampliada depois da revisão, e o texto da 2.2-a diz isso.
+
+**Salvaguarda fixada antes de rodar (decisão de prazo):** a fusão ampliada só é aceita se, na comparação com a execução de 30/11 (`execucoes/final_v13.ipynb`):
+
+1. a 2.2 mudar como previsto (10 cópias fundidas, 187 avaliações repetidas, 24.999.908 avaliações depois da fusão; carga com 24.998.502 avaliações e 62.173 filmes);
+2. a P1 ficar com k\* = 6 e, em cada número de grupo, o mesmo tamanho (4.2-b) e o mesmo perfil (4.5), com diferença no máximo na última casa impressa;
+3. as decisões da P2 (5.7) ficarem as mesmas, com os números mudando no máximo na última casa.
+
+Se falhar qualquer item da P1 ou da P2, volta-se para a regra anterior (os 3 pares declarados no texto), roda-se de novo e o teste fica registrado aqui.
+
+**Resultado da salvaguarda (execução no Mac, `execucoes/real_v14.ipynb`): passou.**
+
+1. 2.2: como previsto (10 cópias fundidas, 187 avaliações repetidas, 24.999.908 avaliações depois da fusão; carga com 24.998.502 avaliações e 62.173 filmes; 8 de 10 códigos IMDb herdados).
+2. P1: k\* = 6, mesma numeração e mesmos perfis. Três usuários mudaram de grupo (grupo 3: 36.455 → 36.453; grupo 4: 35.099 → 35.098; grupo 5: 24.172 → 24.175); o perfil da 4.5 é igual até a segunda casa, salvo duas células que mudam na terceira (60,04 → 60,05% e 35,87 → 35,88%). O ε² do ano da primeira avaliação passa de 0,0927 para 0,0926.
+3. P2: decisões iguais (D × C e D × B, "melhor"); precisão@10 de todos os métodos e os IC iguais até a quarta casa.
+
+Dos 44 números de controle, 35 ficaram iguais; os 9 que mudaram vêm da fusão (avaliações, filmes avaliados, cópias fundidas, avaliações repetidas, filmes no catálogo, acerto do kNN 83,37 → 83,32%, ε² 0,0927 → 0,0926) e das definições corrigidas da seção 1 (média podada 3,6813 → 3,6320; SSE do V-Optimal, agora das frequências).
+
+**Execução final no Colab (30/11/2026, 21h39 às 22h50):** 68 células sem erro, em cerca de 71 minutos, com pico de memória de 9,52 GB (de 12,7 GB). Os 44 números de controle são iguais aos da execução no Mac (`execucoes/real_v14.ipynb`); fora deles mudam só o aviso do download (1.1-a), as versões das bibliotecas (1.1-b), o Hopkins da nuvem normal na quarta casa (3.7-b) e os tempos (3.9). O aviso do Hugging Face mudou: o de requisição sem token sumiu, mas aparece um aviso de que o segredo `HF_TOKEN` não pôde ser lido numa execução em segundo plano. É inofensivo; tirá-lo exigiria mudar a 1.1-a e rodar de novo, o que a mesa G desaconselhou só por um aviso.
+
 ## D11 — Complementos da P1 (pré-registro, 30/11/2026)
 
 **Status:** pré-registrada em 30/11/2026. O aluno pediu atenção maior à P1, com análises além do que o trabalho pede. Os complementos **não mudam a partição** nem o k\* da D9: só a testam e descrevem.

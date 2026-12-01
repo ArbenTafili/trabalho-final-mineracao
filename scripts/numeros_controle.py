@@ -17,8 +17,8 @@ CONTROLES = [
     ("avaliações", r"Células com nota: ([\d,]+)"),
     ("usuários", r"Matriz usuário × filme: ([\d,]+) usuários"),
     ("filmes avaliados", r"usuários × ([\d,]+) filmes avaliados"),
-    ("média podada", r"Média podada \(33% por cauda; [\d,]+ mantidas\)\s+([\d.]+)"),
-    ("SSE do V-Optimal", r"SSE total = ([\d.]+)"),
+    ("média podada", r"Média podada \((?:33% por cauda|p = 33%[^;]*); [\d,]+ mantidas\)\s+([\d.]+)"),
+    ("SSE do V-Optimal", r"SSE total(?: das frequências)? = ([\d.]+)"),
     ("η década × média por filme", r"Razão de correlação η=([\d.]+)"),
     ("Pearson média × positivas", r"nota_media × prop_positivas: Pearson=([\d.]+)"),
     ("filmes com IMAX retirado do gênero", r"IMAX retirado da lista de gêneros: ([\d,]+) filmes"),
@@ -102,8 +102,10 @@ def main():
     iguais = 0
     print(f"{'número de controle':38s} {'1º notebook':>16s} {'2º notebook':>16s}")
     for nome in va:
-        marca = "" if va[nome] == vb[nome] else "  <-- diferente"
-        iguais += va[nome] == vb[nome]
+        achado = "—" not in (va[nome], vb[nome])
+        igual = achado and va[nome] == vb[nome]
+        marca = "" if igual else ("  <-- não encontrado" if not achado else "  <-- diferente")
+        iguais += igual
         print(f"{nome:38s} {va[nome]:>16s} {vb[nome]:>16s}{marca}")
     print(f"\n{iguais} de {len(va)} números de controle iguais")
     comuns = [k for k in a if k in b]
@@ -111,9 +113,11 @@ def main():
     print(f"Células de código em comum: {len(comuns)}; com saída de texto diferente: {len(mudaram)}")
     for k in mudaram:
         print(f"  - {k[:80]}")
+    codigo_saida = 0 if iguais == len(va) else 1
     so_um = [k for k in a if k not in b] + [k for k in b if k not in a]
     if so_um:
         print(f"Células presentes em só um dos notebooks: {len(so_um)}")
+    sys.exit(codigo_saida)
 
 
 if __name__ == "__main__":

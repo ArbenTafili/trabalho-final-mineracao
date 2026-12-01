@@ -59,7 +59,7 @@ def main():
     a = p.parse_args()
     atuais = saidas(a.executado)
     anteriores = saidas(a.anterior) if a.anterior else set()
-    nb, _, _ = montar()
+    nb, _, _, _ = montar()
     total = 0
     for i, c in enumerate(nb.cells):
         if c.cell_type != "markdown":

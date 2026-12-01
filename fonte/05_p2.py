@@ -13,11 +13,11 @@
 # | Separação para avaliar | em cada usuário com 5 ou mais filmes de que gostou, 20% deles (arredondado) são sorteados pelo hash de `userId` e `movieId` (semente 42) e vão para o teste; o restante é o treino. Mineração, confiança e popularidade usam só o treino |
 # | Algoritmo | A-Priori com a propriedade antimonotônica: `Baskets1` guarda só os filmes com suporte ≥ s; os pares vêm da autojunção de `Baskets1` (`b1.item < b2.item`, `GROUP BY`, `HAVING COUNT(*) >= s`); os trios só de candidatos cujos três pares são frequentes (itemsets de até 3 filmes) |
 # | Contagem | por matriz esparsa usuário × filme (XᵀX conta os pares como o `GROUP BY`); a autojunção em Spark SQL nos pares da população tem de dar o mesmo resultado |
-# | Suporte mínimo | s = 2% das transações de treino, na população e em cada grupo da P1 |
+# | Suporte mínimo | s = 2% das transações de treino, na população e em cada grupo da P1: a mesma régua relativa nos sete escopos, fixada antes de rodar, sem comparar outros valores; a sensibilidade a 1% e 3% é mostrada depois (5.4-b), sem mudar a P2 |
 # | Regras | X → y, com X de 1 ou 2 filmes; suporte = fração das transações com X e y; confiança = suporte(X ∪ {y}) / suporte(X). Confiança mínima: o maior valor de {0,5; 0,4; 0,3; 0,2} com que as regras de pares preenchem pelo menos 90% das vagas do top-10 em todos os métodos de regras, medido no treino |
-# | Recomendação | classificação por regras: disparam as regras com X contido nos filmes de que o usuário gostou no treino; cada filme não visto recebe a soma das confianças (voto ponderado); os 10 de maior voto são recomendados; as vagas sem voto vão para a regra default (os filmes mais populares no treino, da população ou do grupo) |
-# | Métodos | A, popularidade na população; B, popularidade no grupo da P1; C, regras da população; D, regras do grupo. Principal: regras de pares; variante: pares e trios na população |
-# | Medidas | por usuário: precisão@10 (principal), revocação@10 e taxa de acerto (algum filme do teste entre os 10); por método: cobertura (filmes distintos recomendados), vagas preenchidas por regras e fração das recomendações entre os 20 filmes mais populares |
+# | Recomendação | classificação por regras: disparam as regras com X contido nos filmes de que o usuário gostou no treino; cada filme não visto recebe a soma das confianças (voto ponderado); os 10 de maior voto são recomendados; as vagas sem voto vão para a regra default (os filmes mais populares no treino, da população ou do grupo); empates de voto vão para a ordem da popularidade na população e, por fim, para o `movieId` |
+# | Métodos | A, popularidade na população; B, popularidade no grupo da P1; C, regras da população; D, regras do grupo. Principal: regras de pares; variante: pares e trios, só na população (no grupo 4, os 1.060.116 trios frequentes tornariam a variante pesada demais) |
+# | Medidas | por usuário, com acerto = filme recomendado que está no teste do usuário: precisão@10 = acertos / 10 (principal), revocação@10 = acertos / filmes do usuário no teste e taxa de acerto (pelo menos um acerto entre os 10); por método: cobertura (filmes distintos recomendados), vagas preenchidas por regras e fração das recomendações entre os 20 filmes mais populares |
 # | Comparações | D × C (os grupos da P1 ajudam?) e D × B (as regras superam a popularidade do grupo?), pareadas por usuário: IC de 95% por bootstrap (1.000 reamostragens) da diferença média de precisão@10, Wilcoxon pareado e correção de Holm |
 # | Decisão | "melhor" se o IC exclui 0 e a diferença é de pelo menos 0,01 (um acerto a mais a cada 10 usuários); "empate prático" se o IC fica dentro de ±0,01; senão, "inconclusivo" |
 #
@@ -78,15 +78,15 @@ del positivas_p2  # treino_p2 e teste_p2 são cópias
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - 12.452.058 das 24.998.518 avaliações são positivas (nota ≥ 4,0). Elas vêm de 162.342 usuários; só 199 não deram nenhuma nota 4 ou mais.
-# - O treino tem 9.962.827 positivas em 162.342 transações. O teste tem 2.489.231 positivas de 160.776 usuários avaliados; os 1.566 usuários com menos de 5 positivas entram só na mineração.
+# - 12.452.054 das 24.998.502 avaliações são positivas (nota ≥ 4,0). Elas vêm de 162.342 usuários; só 199 não deram nenhuma nota 4 ou mais.
+# - O treino tem 9.962.825 positivas em 162.342 transações. O teste tem 2.489.229 positivas de 160.776 usuários avaliados; os 1.566 usuários com menos de 5 positivas entram só na mineração.
 # - O teste é pequeno para muitos usuários: mediana de 8 filmes, e 55,3% têm menos de 10. Como isso limita a precisão@10 que cada um pode atingir, as comparações são feitas no mesmo usuário.
 # - Na conferência, o usuário 1 gostou de 39 filmes: 8 vão para o teste e 31 ficam no treino.
 
 # %% [markdown]
 # ### 5.3 A-Priori na população: poda, pares e trios
 #
-# O suporte de um conjunto de filmes é o número de transações (usuários) que gostaram de todos eles. A propriedade antimonotônica diz que um conjunto só pode ser frequente se todos os seus subconjuntos forem: por isso, primeiro saem os filmes com suporte abaixo de s (`Baskets1`), depois os pares são contados só entre os filmes que ficaram, e os trios só entre pares frequentes. A célula imprime o tamanho do problema antes e depois de cada poda, conta os pares de dois jeitos (autojunção em Spark SQL, como uma consulta, e produto da matriz esparsa) e confere a contagem de um par à mão.
+# O suporte de um conjunto de filmes é o número de transações (usuários) que gostaram de todos eles. A propriedade antimonotônica diz que um conjunto só pode ser frequente se todos os seus subconjuntos forem: por isso, primeiro saem os filmes com suporte abaixo de s (`Baskets1`), depois os pares são contados só entre os filmes que ficaram, e os trios só entre pares frequentes. A célula imprime o tamanho do problema antes e depois de cada poda, conta os pares de dois jeitos (autojunção em Spark SQL, como uma consulta, e produto da matriz esparsa) e confere a contagem de um par à mão. Dividido pelo número de transações, o suporte vira a fração usada nas regras (5.5).
 
 # %%
 # [5.3] A-Priori na população: Baskets1, pares (SQL e matriz) e trios; conferência de um par à mão
@@ -171,7 +171,7 @@ _ = positivas_sp.unpersist()
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - Com s = 3.247 transações (2% de 162.342), a poda deixa 718 dos 38.158 filmes com alguma positiva no treino. A autojunção cai de 922.941.483 para 238.792.768 linhas, uma redução de 74%.
+# - Com s = 3.247 transações (2% de 162.342), a poda deixa 718 dos 38.155 filmes com alguma positiva no treino. A autojunção cai de 922.940.711 para 238.792.822 linhas, uma redução de 74%.
 # - Dos 257.403 pares possíveis entre os 718 filmes, 8.850 são frequentes (3,4%). Dos 178.062 trios candidatos (com os três pares frequentes), 16.365 são frequentes.
 # - A autojunção em Spark SQL dá os mesmos 8.850 pares, com os mesmos suportes da matriz.
 # - O par mais frequente é Pulp Fiction e The Shawshank Redemption: 24.933 usuários gostaram dos dois, contados direto nas transações, o mesmo valor da matriz e do SQL. A confiança de Pulp Fiction → The Shawshank Redemption é 24.933 / 49.739 = 0,501.
@@ -211,11 +211,60 @@ print(f"Parte do suporte dos {len(ia):,} pares frequentes da população que vem
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - As cestas têm tamanhos muito diferentes: 25 filmes por usuário no grupo 0 e 160 no grupo 4, o dos muito ativos. Com o mesmo suporte relativo, o grupo 4 tem 1.703 filmes frequentes, 102.983 pares e 1.060.157 trios; os outros grupos têm de 279 a 529 filmes e de 528 a 7.122 pares.
-# - 1.735 filmes são frequentes em algum grupo, contra 718 na população. Entram filmes que a população não deixaria passar: 985 no grupo 4, 133 no grupo 1, 98 no grupo 5 e 67 no grupo 2. A mineração por grupo amplia a parte do catálogo que pode ser recomendada.
+# - As cestas têm tamanhos muito diferentes: 25 filmes por usuário no grupo 0 e 160 no grupo 4, o dos muito ativos. Com o mesmo suporte relativo, o grupo 4 tem 1.703 filmes frequentes, 102.979 pares e 1.060.116 trios; os outros grupos têm de 279 a 529 filmes e de 528 a 7.123 pares.
+# - 1.735 filmes são frequentes em algum grupo, contra 718 na população. Entram filmes que a população não deixaria passar: 985 no grupo 4, 133 no grupo 1, 98 no grupo 5, 67 no grupo 2, 4 no grupo 3 e nenhum no grupo 0. A mineração por grupo amplia a parte do catálogo que pode ser recomendada.
 # - O grupo 4 tem 21,6% das transações e 56,4% das positivas de treino. Em 92,0% dos pares frequentes da população, mais da metade do suporte vem dele (mediana de 68,1%). Os pares frequentes da população vêm, sobretudo, dos usuários muito ativos.
 #
 # **Consequência:** a P1 muda a P2 de dois jeitos: cada perfil tem suas regras, e as regras de um perfil não ficam encobertas pelas do grupo mais ativo.
+
+# %% [markdown]
+# #### Sensibilidade ao suporte mínimo
+#
+# O suporte de 2% foi fixado antes de rodar e é o mesmo nos sete escopos (população e seis grupos). A célula abaixo mostra quanto o tamanho do problema muda com 1% e 3%: filmes e pares frequentes em cada escopo. As regras e as recomendações continuam com 2%.
+
+# %%
+# [5.4-b] Sensibilidade ao suporte mínimo: filmes e pares frequentes com 1%, 2% e 3%
+def contar_frequentes(usuarios, filmes, fracao):
+    """Filmes e pares frequentes com o suporte relativo dado (mesma poda da 5.3, sem os trios)."""
+    transacoes = np.unique(usuarios)
+    s = int(ceil(fracao * len(transacoes)))
+    ids, contagem = np.unique(filmes, return_counts=True)
+    itens = ids[contagem >= s]
+    dentro = np.isin(filmes, itens)
+    X = sparse.csr_matrix((np.ones(dentro.sum(), dtype=np.float32),
+                           (np.searchsorted(transacoes, usuarios[dentro]), np.searchsorted(itens, filmes[dentro]))),
+                          shape=(len(transacoes), len(itens)))
+    C = (X.T @ X).toarray()
+    return s, len(itens), int((np.triu(C, 1) >= s).sum())
+
+
+SUPORTES_SENSIBILIDADE = [0.01, 0.02, 0.03]
+escopos = [("população", treino_p2["u"].to_numpy(), treino_p2["movieId"].to_numpy())] + [
+    (f"grupo {g}", treino_p2["u"].to_numpy()[grupo_treino == g], treino_p2["movieId"].to_numpy()[grupo_treino == g])
+    for g in range(k_estrela)]
+linhas_sens = []
+for nome, usuarios_e, filmes_e in escopos:
+    linha = [nome]
+    for fracao in SUPORTES_SENSIBILIDADE:
+        s, n_itens, n_pares = contar_frequentes(usuarios_e, filmes_e, fracao)
+        linha += [s, n_itens, n_pares]
+    linhas_sens.append(linha)
+tabela_sens = pd.DataFrame(linhas_sens, columns=["escopo"] + [f"{rotulo} ({100 * f:.0f}%)" for f in SUPORTES_SENSIBILIDADE
+                                                              for rotulo in ("s", "filmes", "pares")])
+# Conferência: com 2%, os mesmos filmes e pares da 5.3 e da 5.4.
+assert (tabela_sens["filmes (2%)"].to_numpy() == tabela_mineracao["filmes em Baskets1"].to_numpy()).all()
+assert (tabela_sens["pares (2%)"].to_numpy() == tabela_mineracao["pares frequentes"].to_numpy()).all()
+print("Filmes e pares frequentes por suporte mínimo (s = número mínimo de transações):")
+print(tabela_sens.to_string(index=False))
+
+# %% [markdown]
+# **Leitura dos resultados.**
+#
+# - Na população, passar de 2% para 1% quase dobra os filmes frequentes (718 → 1.320) e multiplica os pares por 4,1 (8.850 → 36.156); com 3%, ficam 451 filmes e 3.311 pares.
+# - O grupo 4 domina em qualquer suporte: com 1%, tem 2.727 filmes e 297.137 pares, mais que todos os outros escopos juntos.
+# - Com 3%, os grupos 0 e 2 ficam com 169 e 239 filmes e 204 e 126 pares: as regras cobririam ainda menos vagas nesses grupos, que já ficam abaixo dos 90% com 2% (5.5).
+#
+# **Consequência:** 2% fica entre um suporte que multiplica os pares (1%) e um que deixa os grupos menores com poucas regras (3%). A escolha não foi otimizada pelo desempenho da recomendação: o efeito do suporte na precisão não foi medido.
 
 # %% [markdown]
 # ### 5.5 Regras de associação e confiança mínima
@@ -333,16 +382,16 @@ print(f"Regras de trios da população ({{a, b}} → c) com confiança ≥ {CONF
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - Com confiança mínima de 0,5, as regras de pares preenchem 58,3% das vagas na população e só 4,3% e 3,8% nos grupos 0 e 2. Com 0,2, de 85,3% a 100%. Nenhum valor da lista chega a 90% em todos os métodos (com 0,2, o grupo 0 fica em 89,9% e o grupo 2 em 85,3%), e fica o menor, 0,2, o mais próximo da regra. As vagas sem regra vão para a regra default, como fixado.
+# - Com confiança mínima de 0,5, as regras de pares preenchem 58,3% das vagas na população e só 4,25% e 3,8% nos grupos 0 e 2. Com 0,2, de 85,3% a 100%. Nenhum valor da lista chega a 90% em todos os métodos (com 0,2, o grupo 0 fica em 89,9% e o grupo 2 em 85,3%), e fica o menor, 0,2, o mais próximo da regra. As vagas sem regra vão para a regra default, como fixado.
 # - Com 0,2 há 12.049 regras de pares na população, com 238 consequentes distintos; 36,2% delas apontam para um dos 20 filmes mais populares.
-# - As regras de maior confiança ligam uma continuação ao filme anterior: The Matrix Reloaded → The Matrix (0,73), The Godfather: Part II → The Godfather (0,73), Back to the Future Part II → Back to the Future (0,70). O lift, medida extra, destaca os últimos filmes da série Harry Potter: entre quem gostou de um deles, a fração que gostou de outro é de 12,5 a 13,5 vezes a de todos os usuários.
-# - O menor lift é 0,88; só 6 regras têm lift abaixo de 1, quando o consequente é tão popular que a regra não acrescenta nada.
+# - Sete das oito regras de maior confiança ligam uma continuação ao filme anterior: The Matrix Reloaded → The Matrix (0,73), The Godfather: Part II → The Godfather (0,73), Back to the Future Part II → Back to the Future (0,70). O lift, medida extra, destaca os últimos filmes da série Harry Potter: entre quem gostou de um deles, a fração que gostou de outro é de 12,5 a 13,5 vezes a de todas as transações de treino.
+# - O menor lift é 0,88; só 6 regras têm lift abaixo de 1. Nelas, quem gostou do antecedente gosta do consequente um pouco menos que o conjunto das transações, e a regra só passa da confiança mínima porque o consequente é muito popular (lift < 1 com confiança ≥ 0,2 exige suporte do consequente acima de 0,2).
 # - Com trios, há 48.150 regras {a, b} → c com confiança ≥ 0,2, com 3.093 antecedentes distintos.
 
 # %% [markdown]
 # ### 5.6 Recomendação e avaliação
 #
-# Para cada usuário avaliado, cada método recomenda 10 filmes que ele não viu no treino; os acertos são os filmes do teste entre os 10. As medidas são calculadas por usuário e resumidas pela média. Empates de voto são desfeitos pela popularidade na população em todos os métodos (o desenho previa a popularidade do grupo no método D; empates exatos são raros). A célula confere o top-10 de um usuário, regra por regra.
+# Para cada usuário avaliado, cada método recomenda 10 filmes que ele não viu no treino; os acertos são os filmes do teste entre os 10. As medidas são calculadas por usuário e resumidas pela média. Empates de voto são desfeitos pela popularidade na população nos métodos de regras (C, D e C2) e, por fim, pelo `movieId`. No método D, o desenho previa a popularidade do grupo; a troca só muda a ordem entre filmes com exatamente o mesmo voto, e não foi medido quantas vezes isso decide o 10º lugar. A célula confere o top-10 de um usuário, regra por regra.
 
 # %%
 # [5.6] Recomendação top-10 pelos métodos A, B, C, D (e a variante com trios) e medidas por usuário
@@ -452,14 +501,14 @@ for f in recomendacoes["D: regras do grupo"][pos_u]:
 #
 # - Precisão@10: 0,126 na popularidade da população (A), 0,141 na popularidade do grupo (B), 0,162 nas regras da população (C) e 0,181 nas regras do grupo (D). Com o método D, em média, 1,8 dos 10 filmes recomendados estão no teste, e 69,7% dos usuários têm pelo menos um acerto, contra 56,4% no método A. A revocação segue a mesma ordem (de 0,103 a 0,168).
 # - As regras do grupo também diversificam: 289 filmes distintos recomendados, contra 185 nas regras da população e 160 na popularidade da população. No método D, 61,0% das recomendações estão entre os 20 filmes mais populares, contra 80,3% no C e 92,0% no A.
-# - As regras preenchem 96,2% das vagas no D e 98,9% no C; o resto vem da regra default.
+# - As regras preenchem 96,2% das vagas no D e 98,9% no C; o resto vem da regra default. A comparação D × C avalia regras e regra default juntas.
 # - A variante com trios (C2) praticamente não muda o resultado (0,1621 contra 0,1620).
-# - Na conferência, o usuário 1 (grupo 1, drama) gostou de 31 filmes no treino. O top-10 do método D começa por The Shawshank Redemption, com voto 2,83 de 7 regras (por exemplo, Pulp Fiction → The Shawshank Redemption, com confiança 0,45 no grupo 1, contra 0,501 na população, 5.3), e os outros nove também são filmes muito avaliados; um deles, Amélie, está no teste.
+# - Na conferência, o usuário 1 (grupo 1, drama) gostou de 31 filmes no treino. O top-10 do método D começa por The Shawshank Redemption, com voto 2,83 de 7 regras (por exemplo, Pulp Fiction → The Shawshank Redemption, com confiança 0,45 no grupo 1, contra 0,501 na população, 5.3), e os outros nove também vêm de regras do grupo (de 3 a 6 regras cada), nenhum da regra default; um deles, Amélie, está no teste.
 
 # %% [markdown]
 # ### 5.7 Comparações pareadas e resultado por grupo
 #
-# As duas comparações principais, fixadas antes, usam as diferenças de precisão@10 no mesmo usuário: o IC de 95% vem de 1.000 reamostragens de usuários (bootstrap), o Wilcoxon pareado dá o p-valor, e a correção de Holm ajusta os dois p-valores. Com 160 mil usuários, qualquer diferença tem p ≈ 0; por isso a decisão usa a diferença mínima de 0,01 fixada antes.
+# As duas comparações principais, fixadas antes, usam as diferenças de precisão@10 no mesmo usuário: o IC de 95% vem de 1.000 reamostragens de usuários (bootstrap), o Wilcoxon pareado dá o valor-p, e a correção de Holm ajusta os dois valores-p. Com 160 mil usuários, mesmo diferenças pequenas demais para importar saem com p ≈ 0; por isso a decisão usa a diferença mínima de 0,01 fixada antes.
 
 # %%
 # [5.7] D × C e D × B: bootstrap, Wilcoxon e Holm; precisão@10 por grupo (descritivo)
@@ -510,12 +559,12 @@ for n in medias.index:  # as mesmas 200 reamostragens para cada método (mesma s
 ax.barh(range(len(medias)), medias.to_numpy(), xerr=np.abs(np.array(erros).T - medias.to_numpy()), color="#4682a9")
 ax.set_yticks(range(len(medias)), medias.index)
 ax.invert_yaxis()
-ax.set(title="Precisão@10 média por método (IC 95% por bootstrap)", xlabel="precisão@10")
+ax.set(title="Precisão@10 média por método (IC 95%: 200 reamostragens de usuários, sem parear)", xlabel="precisão@10")
 ax.grid(axis="x", alpha=.2)
 ax = axes[1]
 por_grupo.drop(columns="usuários avaliados")[["A: popularidade na população", "B: popularidade no grupo",
                                               "C: regras da população", "D: regras do grupo"]].plot.bar(ax=ax, rot=0)
-ax.set(title="Precisão@10 média por grupo da P1", xlabel="grupo", ylabel="precisão@10")
+ax.set(title="Precisão@10 média por grupo da P1 (descritivo)", xlabel="grupo da P1 (perfis na 4.5)", ylabel="precisão@10")
 ax.legend(fontsize=8)
 ax.grid(axis="y", alpha=.2)
 plt.tight_layout()
@@ -524,11 +573,11 @@ plt.show()
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - D × C: a precisão@10 do D é 0,0187 maior que a do C (IC 95% de 0,0183 a 0,0191). D × B: 0,0396 a mais (de 0,0393 a 0,0399). Os p do Wilcoxon, com a correção de Holm, ficam abaixo da precisão numérica e saem como 0. Pela regra fixada, D é melhor nas duas comparações: o IC exclui o zero e a diferença passa de 0,01.
+# - D × C: a precisão@10 do D é 0,0187 maior que a do C (IC 95% de 0,0183 a 0,0191). D × B: 0,0396 a mais (de 0,0393 a 0,0399). Os valores-p do Wilcoxon, antes e depois da correção de Holm, saem como 0: são menores que o menor número que o computador representa. Pela regra fixada, D é melhor nas duas comparações: o IC exclui o zero e a diferença passa de 0,01.
 # - Por grupo, o que é só descritivo, D supera C em 5 dos 6 grupos. No grupo 0 (notas variadas e baixas), as regras do grupo ficam um pouco abaixo das da população (0,090 contra 0,092). É o grupo com menos filmes frequentes (279) e cestas menores.
-# - O grupo 4 tem a maior precisão em todos os métodos (de 0,29 a 0,35), e também o maior número de filmes no teste (mediana de 31 positivas de teste por usuário, contra 5 a 8 nos outros grupos). A precisão não se compara entre grupos.
+# - O grupo 4 tem a maior precisão em todos os métodos (de 0,29 a 0,35), e também o maior número de filmes no teste (mediana de 31 positivas de teste por usuário, contra 5 a 8 nos outros grupos). A precisão não se compara entre grupos. Na figura, o IC de cada método (à esquerda) vem de 200 reamostragens, sem parear; a decisão usa a comparação pareada da tabela.
 #
-# **Consequência:** minerar as regras dentro de cada perfil da P1 melhora a recomendação, em acerto e em diversidade.
+# **Consequência:** nesta separação treino/teste, minerar as regras dentro de cada perfil da P1 melhorou a recomendação em média, em acerto e em diversidade; no grupo 0, as regras da população foram um pouco melhores. Como os grupos da P1 usaram também as avaliações de teste, parte da vantagem pode vir daí (5.8).
 
 # %% [markdown]
 # ### 5.8 Resultado de P2
@@ -537,4 +586,4 @@ plt.show()
 # - Regras: confiança mínima de 0,2, o menor valor da lista, porque nenhum valor preencheu 90% das vagas em todos os métodos; 12.049 regras de pares na população.
 # - Recomendação: as regras de cada perfil (D) acertam mais que as regras da população e que a popularidade do grupo (+0,019 e +0,040 de precisão@10, com IC 95% acima de zero) e recomendam filmes mais variados.
 #
-# **Limitações:** a separação treino/teste é aleatória, e não temporal, porque o `timestamp` é a data da avaliação. Os grupos da P1 foram calculados com todas as avaliações, inclusive as de teste, o que favorece os métodos por grupo (B e D). Há um sorteio só. Muitos usuários têm menos de 10 filmes no teste (55,3%), o que limita a precisão@10 máxima deles.
+# **Limitações:** a separação treino/teste é aleatória, e não temporal, porque o `timestamp` é a data da avaliação. Os grupos da P1 foram calculados com todas as avaliações, inclusive as de teste, o que pode favorecer os métodos por grupo (B e D). Há um sorteio só. As cestas têm tamanhos muito diferentes entre os grupos (25 filmes em média no grupo 0 e 160 no grupo 4), e o mesmo suporte relativo dá de 528 a 102.979 pares frequentes. Muitos usuários têm menos de 10 filmes no teste (55,3%), o que limita a precisão@10 máxima deles.

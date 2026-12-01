@@ -162,7 +162,7 @@ No caso que originou o critério (os 240 filmes que continuam sem gênero, decis
 **Alternativas** (apresentadas em 1.5 como comparação, não como histograma principal).
 - *Equi-width (três faixas de mesma largura):* põe 62,52% das avaliações na faixa alta [3,5; 5,0].
 - *Equi-depth (faixas com quantidades parecidas):* não consegue faixas iguais (17,89%, 32,30% e 49,81%), pelos empates.
-- *V-Optimal (faixas que minimizam a soma dos quadrados dentro de cada faixa):* 0,5–2,0, 2,5–3,5 e 4,0–5,0 (12,84%, 37,35% e 49,81%). A última fronteira coincide com o limiar de nota positiva (decisão 4).
+- *V-Optimal (faixas que minimizam a soma dos quadrados das diferenças entre a frequência de cada nota e a frequência média da faixa, como na definição da disciplina):* 0,5–2,5, 3,0–4,0 e 4,5–5,0 (17,89%, 58,86% e 23,25%). Até 30/11/2026 o código minimizava a variância dos valores dentro das faixas (quebras naturais), o que dava 0,5–2,0, 2,5–3,5 e 4,0–5,0; a revisão final das mesas corrigiu para a definição. O último corte do equi-depth (4,0) coincide com o limiar de nota positiva (decisão 4).
 
 **Limitações.** A nota é ordinal (os valores têm ordem, mas a distância entre eles não é garantida). Média e desvio-padrão a tratam como intervalar, prática usual que fica registrada (1.5-a).
 
@@ -178,7 +178,7 @@ No caso que originou o critério (os 240 filmes que continuam sem gênero, decis
 
 **O que foi decidido.** Uma avaliação é positiva quando a nota é 4,0 ou mais. O limiar define `prop_positivas` no perfil (3.1) e os itens de P2 (filmes avaliados positivamente).
 
-**Por quê.** As notas de 4,0 para cima somam 49,81% das avaliações, e a última fronteira do V-Optimal cai exatamente em 4,0 (1.5-f).
+**Por quê.** As notas de 4,0 para cima somam 49,81% das avaliações, e o último corte do histograma equi-depth cai exatamente em 4,0 (1.5-d e 1.5-f).
 
 **Alternativas descartadas.** Nenhuma registrada.
 
