@@ -12,6 +12,7 @@ O notebook vai da seleção à **seção 6 (interpretação)**: P1 na seção 4 
 ```
 fonte/                fontes do notebook, um arquivo .py por seção  ← só aqui se edita
 notebook/             notebook montado, com as saídas da última execução completa
+notebook/por_etapa/   o mesmo notebook separado por etapa do KDD (só para leitura; gerado por separar_por_etapa.py)
 relatorio/            relatório curto em PDF, gerado do notebook
 scripts/              montar, executar, baixar dados, dados sintéticos, números de controle, recorte do IMDb,
                       gerar e conferir o relatório (gerar_relatorio.py, conferir_relatorio.py), conferir as leituras
@@ -72,7 +73,8 @@ O último comando baixa o arquivo oficial do GroupLens (262 MB), confere o MD5 e
    .venv/bin/python scripts/numeros_controle.py execucoes/<execução local>.ipynb notebook/MovieLens25M_KDD.ipynb
    ```
 7. **Relatório:** `scripts/gerar_relatorio.py <notebook> relatorio/Relatorio_MovieLens25M.pdf` e `scripts/conferir_relatorio.py <notebook>` (cada número do texto tem de aparecer no notebook; o contexto é conferido à mão).
-8. **Commit** das fontes, do notebook executado e do relatório.
+8. **Partes por etapa:** `scripts/separar_por_etapa.py notebook/MovieLens25M_KDD.ipynb notebook/por_etapa` gera um notebook por etapa do KDD, com as mesmas saídas, e confere que as partes juntas são o notebook completo.
+9. **Commit** das fontes, do notebook executado, das partes e do relatório.
 
 ## Execução final no Colab
 

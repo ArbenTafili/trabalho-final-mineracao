@@ -87,6 +87,13 @@ def test_entregue_completo():
     assert "—" not in controles(textos_por_celula(ENTREGUE)).values()
 
 
+def test_partes_por_etapa_remontam_o_entregue(tmp_path):
+    """As partes por etapa do KDD, juntas, são o notebook entregue (a conferência fica dentro do script)."""
+    from separar_por_etapa import PARTES, separar
+    separar(ENTREGUE, tmp_path)
+    assert sorted(p.name for p in tmp_path.glob("*.ipynb")) == sorted(arquivo for *_, arquivo in PARTES)
+
+
 @pytest.mark.lento
 def test_executa_inteiro_com_dados_sinteticos(tmp_path_factory):
     dados = tmp_path_factory.mktemp("ml-25m-sintetico")
