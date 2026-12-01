@@ -7,7 +7,7 @@
 #
 # Além do MovieLens, o trabalho usa uma segunda fonte: o arquivo `title.basics` do IMDb, ligado pela tabela `links`, para buscar o gênero e o ano que faltam (2.2-b).
 #
-# **Como executar.** O notebook roda inteiro no Google Colab gratuito (CPU, cerca de 12,7 GB de RAM) em cerca de 70 minutos e usa até cerca de 10 GB de memória. O MovieLens 25M é baixado automaticamente na 1.1-a. Para repetir exatamente esta execução, envie antes o arquivo `imdb_recorte_movielens.tsv.gz` (recorte do IMDb, MD5 `f041a014c94b30678e0d4e9a18bc9c6d`) para a pasta `/content`, pelo painel Arquivos. Sem ele, a 2.2-b baixa a versão do dia do `title.basics` do IMDb (cerca de 230 MB), avisa na saída, e os números que dependem do IMDb podem mudar. Depois, use Ambiente de execução → Executar tudo e mantenha a aba aberta.
+# **Como executar.** O notebook roda inteiro no Google Colab gratuito (CPU, cerca de 12,7 GB de RAM) em cerca de 72 minutos e usa até cerca de 10 GB de memória. O MovieLens 25M é baixado automaticamente na 1.1-a. Para repetir exatamente esta execução, envie antes o arquivo `imdb_recorte_movielens.tsv.gz` (recorte do IMDb, MD5 `f041a014c94b30678e0d4e9a18bc9c6d`) para a pasta `/content`, pelo painel Arquivos (os autores enviam o arquivo a pedido). Sem ele, a 2.2-a baixa a versão do dia do `title.basics` do IMDb (cerca de 230 MB), avisa na saída, e os números que dependem do IMDb podem mudar. Depois, use Ambiente de execução → Executar tudo e mantenha a aba aberta.
 
 # %%
 # [1.1-a] Obtenção dos arquivos do MovieLens 25M (cópia local ou espelho documentado)
@@ -451,7 +451,7 @@ plt.show()
 #
 # - Cinco grupos: o grupo 4 (notas 3,5 e 4,0) concentra 39,27% das avaliações e o grupo 1 (0,5 e 1,0) apenas 4,68%.
 # - Equi-width: coloca 62,52% das avaliações na faixa alta [3,5; 5,0].
-# - Equi-depth: não consegue faixas de mesmo tamanho (17,89%, 32,30% e 49,81%), porque há apenas dez valores possíveis e muitos empates. Seu último corte (4,0) coincide com o limiar de nota positiva usado na P2.
+# - Equi-depth: os cortes são os tercis (3,0 e 4,0), e cada corte abre a faixa de cima; com apenas dez valores possíveis e muitos empates, as faixas saem desiguais (17,89%, 32,30% e 49,81%). Fechando a faixa de baixo em cada corte, seriam 37,48%, 39,27% e 23,25% (grupos 1 a 3, 4 e 5 da 1.5-c), também desiguais. Seu último corte (4,0) coincide com o limiar de nota positiva usado na P2.
 # - V-Optimal: forma as faixas 0,5–2,5, 3,0–4,0 e 4,5–5,0 (17,89%, 58,86% e 23,25%), juntando notas de frequência parecida.
 #
 # **Consequência:** a distribuição se concentra em notas altas. A proporção de notas positivas de um usuário deve ser lida em relação a essa base de quase 50%.
@@ -491,7 +491,7 @@ print(f"Filmes do catálogo sem nenhuma avaliação: {filmes_sem_avaliacao:,} de
 #   - por filme, a mediana é de 6 (máximo 81.491), e 25% dos filmes avaliados têm no máximo 2 avaliações;
 #   - 3.376 filmes do catálogo não têm nenhuma avaliação.
 #
-# **Consequência:** médias por filme só são comparadas com suporte mínimo, e a atividade do usuário entra como proporção, não como contagem bruta.
+# **Consequência:** médias por filme só são ordenadas com suporte mínimo (50 avaliações, 1.7-a), e a atividade do usuário entra como proporção, não como contagem bruta.
 
 # %% [markdown]
 # #### Exploração temporal das avaliações
@@ -682,7 +682,7 @@ plt.show()
 # %% [markdown]
 # ### 1.7 Consultas por gênero, filme e usuário
 #
-# Cada gênero é tratado como uma consulta: há um histograma de cinco grupos de nota para cada um dos 20 rótulos. A proporção de cada gráfico usa as avaliações daquele gênero como denominador, então as cinco faixas somam 100%. As tabelas também mostram a participação sobre as avaliações originais e sobre a expansão avaliação × gênero; essas participações podem passar de 100% no total, porque os gêneros se sobrepõem.
+# Cada gênero é tratado como uma consulta: há um histograma de cinco grupos de nota para cada um dos 20 rótulos. A proporção de cada gráfico usa as avaliações daquele gênero como denominador, então as cinco faixas somam 100%. As tabelas também mostram a participação sobre as avaliações originais, que passa de 100% na soma porque os gêneros se sobrepõem, e sobre a expansão avaliação × gênero, que soma 100%.
 #
 # As distribuições das médias e do número de avaliações por filme e por usuário usam a população de filmes ou de usuários como denominador. Os títulos mostram média e desvio-padrão entre objetos. Filmes só são ordenados por média com suporte mínimo de 50 avaliações.
 
@@ -950,7 +950,7 @@ print(pd.DataFrame(efeitos, columns=["consulta", "diferença de médias", "d de 
 # - Época do filme: filmes antigos (antes de 1970) têm média 3,82, contra 3,54 dos recentes (d = 0,28).
 # - Atividade do usuário: os 25% menos ativos (até 36 avaliações) dão média 3,71; os 25% mais ativos (162 ou mais) dão 3,45 e respondem por 69,9% das avaliações (d = 0,24).
 # - Filmes sem gênero: média 3,33, contra 3,53 dos demais (d = −0,20), em apenas 0,11% das avaliações.
-# - Antes × depois de 2003: médias quase iguais (3,56 × 3,52; d = 0,03). A mudança de escala altera a forma do histograma (menos notas no grupo 3, mais no 4), não a média.
+# - Antes × depois de 2003: médias quase iguais (3,56 × 3,52; d = 0,03). A forma do histograma muda junto com a escala (menos notas no grupo 3, mais no 4, onde entra o 3,5), mas a média quase não muda; a comparação também mistura usuários de épocas diferentes.
 #
 # **Limitação:** popularidade e nota se influenciam mutuamente: filmes bons atraem avaliações. A consulta descreve a associação, não a causa.
 #
@@ -1247,13 +1247,13 @@ plt.show()
 # **Leitura dos resultados.**
 #
 # - (a) Todas as correlações testadas diferem de zero, com valor-p abaixo da precisão numérica e intervalos de confiança estreitos (por exemplo, r = 0,922, IC 95% de 0,922 a 0,923). Com 162.541 usuários, qualquer |r| acima de cerca de 0,005 (1,96/√n) já seria significativo a 5%; a relevância depende do tamanho de r.
-# - (b) A ANOVA (F = 104,9) e o Kruskal-Wallis (H = 923,4) rejeitam, respectivamente, a igualdade das médias e a das distribuições das médias por filme entre décadas (p ≈ 10⁻¹⁹⁰). O efeito é modesto (η² = 0,067).
+# - (b) A ANOVA (F = 104,9) e o Kruskal-Wallis (H = 923,4) rejeitam, respectivamente, a igualdade das médias e a das distribuições das médias por filme entre décadas (p ≈ 10⁻¹⁹⁰). O efeito é médio, no limite inferior da faixa (η² = 0,067; nas faixas usuais, pequeno de 0,01 a 0,06 e médio de 0,06 a 0,14).
 # - (c) Os 20 testes gênero × grupo de nota rejeitam a independência, mas os efeitos são pequenos:
 #   - o maior V de Cramér é o de Drama (0,119);
 #   - Comedy, Crime e Horror ficam entre 0,06 e 0,08;
 #   - os demais, abaixo de 0,06.
 #
-# **Consequência:** com milhões de avaliações, a significância estatística é quase automática. Todos os valores-p ficam muito abaixo do limiar de Bonferroni, mas, como as avaliações de um mesmo usuário não são independentes, eles são otimistas, e a interpretação deve se apoiar no tamanho de efeito. As diferenças de nota entre gêneros e décadas existem, mas são pequenas.
+# **Consequência:** com milhões de avaliações, a significância estatística é quase automática. Todos os valores-p ficam muito abaixo do limiar de Bonferroni, mas, como as avaliações de um mesmo usuário não são independentes, eles são otimistas, e a interpretação deve se apoiar no tamanho de efeito. As diferenças de nota entre gêneros são pequenas (V de Cramér ≤ 0,12); entre décadas, o efeito é médio, no limite inferior da faixa (η² = 0,067).
 
 # %% [markdown]
 # ### 1.9 Fechamento da seleção: o que a exploração indica para o pré-processamento
@@ -1261,7 +1261,7 @@ plt.show()
 # | Achado da exploração (Seção 1) | Consequência para o pré-processamento (Seção 2) |
 # |---|---|
 # | A nota ocupa os 10 valores válidos e é assimétrica à esquerda; 0,5 e 1,0 ficam abaixo do whisker | conferir domínio e nulos; manter notas baixas como valores atípicos legítimos |
-# | 5.062 filmes com `(no genres listed)`, parte deles com avaliações (1.6-c) | rótulo `Unknown`; preencher o gênero pelo IMDb (2.2-b) e validar com o público do filme (kNN, 2.2-c); o que continuar sem gênero é excluído (2.2-d) |
+# | 5.062 filmes com `(no genres listed)`, 4.568 deles com avaliações (1.6-c) | rótulo `Unknown`; preencher o gênero pelo IMDb (2.2-b) e validar com o público do filme (kNN, 2.2-c); o que continuar sem gênero é excluído (2.2-d) |
 # | IMAX (195 filmes) acompanha quase sempre outro gênero (2.2) e tem muitas avaliações por filme (1.6-c): é o formato da sala e da tela de exibição, e não gênero | retirar o IMAX da lista de gêneros antes do preenchimento (2.2) |
 # | `imdbId`/`tmdbId` são identificadores externos | não entram como atributos de P1/P2; o `imdbId` serve de chave para buscar no IMDb o gênero e o ano que faltam (2.2-b); ausências de `tmdbId` não exigem tratamento |
 # | Filmes sem ano no fim do título (1.8-c) | ano preenchido pelo IMDb (2.2-b) para o perfil revisado; a análise por década da Seção 1 continua só com o ano do título |
@@ -1271,7 +1271,7 @@ plt.show()
 # | Gêneros raros com proporções pequenas | comparar escalas antes de calcular distâncias (3.3) |
 # | Notas de meio ponto só existem a partir de 2003 | registrar a mudança de escala; não exige tratamento |
 # | Metade dos usuários avaliou tudo em poucas horas (mediana de 0,1 dia) | o perfil descreve sobretudo uma sessão; o tempo fica fora do perfil |
-# | Testes: diferenças significativas, mas pequenas (V de Cramér ≤ 0,12; η² ≤ 0,067) | interpretar pelo tamanho de efeito, não só pelo valor-p |
+# | Testes: diferenças significativas; efeito pequeno entre gêneros (V de Cramér ≤ 0,12) e médio, no limite inferior, entre décadas (η² = 0,067) | interpretar pelo tamanho de efeito, não só pelo valor-p |
 # | Consultas com filtro: filmes populares têm notas bem maiores que os de nicho (d de Cohen 0,73); os demais filtros têm efeito pequeno | considerar a popularidade dos filmes vistos como atributo derivado do usuário (3.8) |
 # | Atributos com escalas muito diferentes nas matrizes (variâncias de 10⁻¹⁰ a 599) | comparar matrizes em escala [0, 1] e normalizar antes das distâncias (3.3) |
 # | Gêneros com pouca participação nas avaliações ou com muitos filmes pouco vistos (1.6-c) | manter os rótulos nos dados; agrupá-los no vetor revisado (3.8), para que não distorçam as distâncias |

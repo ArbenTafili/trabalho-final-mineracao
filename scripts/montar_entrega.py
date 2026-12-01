@@ -24,7 +24,7 @@ Arben Hajrullah Silva Tafili e Arthur Alves Poustka
 CONTEÚDO
 
 1. Relatorio_MovieLens25M.pdf
-   Relatório curto (5 páginas).
+   Relatório curto, no formato de artigo da SBC (9 páginas).
 
 2. MovieLens25M_KDD_completo.ipynb
    Notebook completo, com todas as etapas do KDD, executado no Google Colab, com todas as saídas
@@ -34,16 +34,22 @@ CONTEÚDO
 3. Notebooks_por_etapa_KDD/
    O mesmo notebook, com os mesmos resultados, separado por etapa do KDD:
 {partes}
-   Cada parte é só para leitura: ela usa as variáveis e os dados em memória das etapas anteriores e
-   não roda sozinha. Juntas, as partes são exatamente o notebook completo.
+   As partes são só para leitura: da 2 à 5, as células usam as variáveis e os dados em memória das
+   etapas anteriores e não rodam sozinhas. Sem as células de navegação, juntas elas são exatamente o
+   notebook completo.
 
 PARA EXECUTAR DE NOVO
 
 Abra o notebook completo no Google Colab gratuito e use Ambiente de execução > Executar tudo
-(cerca de 72 minutos; usa até cerca de 10 GB de memória). O MovieLens 25M é baixado automaticamente.
-Para repetir exatamente os números, envie antes para a pasta /content o recorte do IMDb usado
-(imdb_recorte_movielens.tsv.gz, MD5 f041a014c94b30678e0d4e9a18bc9c6d), que os autores enviam a pedido;
-sem ele, o notebook baixa a versão do dia do IMDb, avisa na saída, e alguns números mudam pouco.
+(cerca de 72 minutos; usa até cerca de 10 GB de memória). O MovieLens 25M é baixado automaticamente
+de uma cópia no Hugging Face; se ela não estiver disponível, descompacte antes o ml-25m.zip oficial do
+GroupLens na pasta /content (os arquivos ficam em /content/ml-25m). Para repetir exatamente os números, envie antes para a pasta /content o
+recorte do IMDb usado (imdb_recorte_movielens.tsv.gz, MD5 f041a014c94b30678e0d4e9a18bc9c6d), que os
+autores enviam a pedido; sem ele, o notebook baixa a versão do dia do IMDb, avisa na saída, e alguns
+números mudam pouco.
+
+Algumas leituras citam medições complementares feitas fora do notebook (arquivos analises/...). Esses
+scripts e resultados não fazem parte do pacote; os autores os enviam a pedido, como o recorte do IMDb.
 """
 
 

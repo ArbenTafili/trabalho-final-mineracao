@@ -56,7 +56,9 @@ def main():
     textos = [p for _, ps in g.SECOES for p in ps]
     for t in (g.TABELA_TESTES, g.TABELA_FALTANTES, g.TABELA_PERFIS, g.TABELA_P2, g.TABELA_CRITERIOS):
         textos += [" ".join(map(str, linha)) for linha in t[1:]]
-    textos += [g.TITULO]
+    textos += [g.TITULO, g.RESUMO] + list(g.LEGENDAS.values())
+    # citações como [Harper e Konstan 2015] não são números do notebook
+    textos = [re.sub(r"\[[^\[\]]*\d{4}\]", "", t) for t in textos]
     pendentes = [t[:60] for t in textos if "PENDENTE" in t]
     if pendentes:
         sys.exit(f"Há textos com PENDENTE: {pendentes}")

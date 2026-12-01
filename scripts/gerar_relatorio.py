@@ -1,9 +1,12 @@
-"""Gera o relatório curto em PDF a partir do notebook executado.
+"""Gera o relatório curto em PDF, no formato de artigo da SBC, a partir do notebook executado.
 
 Uso: python scripts/gerar_relatorio.py execucoes/colab_final.ipynb relatorio/Relatorio_MovieLens25M.pdf
 
-As figuras são tiradas das saídas do notebook (pelo cabeçalho da célula). Os números do texto são os das saídas;
-`scripts/conferir_relatorio.py` confere se cada número do texto aparece no notebook.
+O leiaute segue o modelo de artigos da Sociedade Brasileira de Computação (A4; margens de 3,5 cm no topo, 2,5 cm
+na base e 3 cm nos lados; Times 12 em uma coluna; título em 16 pt; Abstract e Resumo recuados; seções numeradas em
+13 pt; legendas em 10 pt, de tabela acima e de figura abaixo; referências no fim). As figuras são tiradas das saídas
+do notebook (pelo cabeçalho da célula). Os números do texto são os das saídas; `scripts/conferir_relatorio.py`
+confere se cada número do texto, das tabelas, das legendas e do resumo aparece no notebook.
 """
 import base64
 import io
@@ -12,11 +15,16 @@ from pathlib import Path
 
 import nbformat
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_JUSTIFY
+from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY
 from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import cm
-from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle, KeepTogether
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.platypus import (CondPageBreak, Image, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table,
+                                TableStyle)
+
+FONTES = Path("/System/Library/Fonts/Supplemental")
 
 REPRODUTIBILIDADE = ("O notebook roda inteiro no Google Colab gratuito, em cerca de 72 minutos, e baixa o MovieLens de "
                      "uma cópia no Hugging Face. Para repetir exatamente os números, é preciso o recorte do IMDb usado "
@@ -25,14 +33,58 @@ REPRODUTIBILIDADE = ("O notebook roda inteiro no Google Colab gratuito, em cerca
                      "de controle do Colab são iguais aos de uma execução num Mac com os dados oficiais do GroupLens.")
 AUTORES = "Arben Hajrullah Silva Tafili e Arthur Alves Poustka"
 TITULO = "MovieLens 25M: perfis de usuários (P1) e recomendação de filmes por padrões frequentes (P2)"
+AFILIACAO = "Instituto de Computação – Universidade Federal Fluminense (UFF)<br/>Niterói – RJ – Brasil"
+NOTA = ("Trabalho final de Mineração de Dados (TIC10027), 1º de dezembro de 2026. Notebook entregue no Google "
+        "Classroom.")
+
+ABSTRACT = (
+    "This work applies the KDD process to the MovieLens 25M dataset (25,000,095 ratings from 162,541 users) to "
+    "answer both proposed questions: building user profiles (P1) and recommending movies through frequent patterns "
+    "(P2), where P2 uses the profiles found in P1. The ETL integrates IMDb as a second source and stores the cleaned "
+    "data in Parquet. In P1, k-means with k chosen by a rule fixed before execution finds six stable profiles "
+    "(ARI 0.961) with more structure than a normal cloud (p = 0.01), but weak separation (silhouette 0.167). In P2, "
+    "association rules mined with A-Priori within each profile reach a precision@10 of 0.181, against 0.162 for "
+    "rules mined on the whole population (95% CI of the difference from 0.0183 to 0.0191).")
+RESUMO = (
+    "Este trabalho aplica o processo KDD ao MovieLens 25M (25.000.095 avaliações de 162.541 usuários) para responder "
+    "às duas perguntas propostas: a criação de perfis de usuários (P1) e a recomendação de filmes por padrões "
+    "frequentes (P2), em que a P2 usa os perfis da P1. O ETL integra o IMDb como segunda fonte e grava os dados "
+    "tratados em Parquet. Na P1, o k-médias, com k escolhido por uma regra fixada antes da execução, encontra seis "
+    "perfis estáveis (ARI 0,961), com mais estrutura do que uma nuvem normal (p = 0,01), mas com separação fraca "
+    "(silhueta 0,167). Na P2, as regras de associação mineradas pelo A-Priori dentro de cada perfil alcançam "
+    "precisão@10 de 0,181, contra 0,162 das regras da população inteira (IC 95% da diferença de 0,0183 a 0,0191).")
+
+REFERENCIAS = [
+    "Agrawal, R. e Srikant, R. (1994). Fast algorithms for mining association rules. In <i>Proceedings of the 20th "
+    "International Conference on Very Large Data Bases (VLDB)</i>, páginas 487–499.",
+    "Ester, M., Kriegel, H.-P., Sander, J. e Xu, X. (1996). A density-based algorithm for discovering clusters in "
+    "large spatial databases with noise. In <i>Proceedings of the 2nd International Conference on Knowledge "
+    "Discovery and Data Mining (KDD)</i>, páginas 226–231.",
+    "Faloutsos, C. e Lin, K.-I. (1995). FastMap: a fast algorithm for indexing, data-mining and visualization of "
+    "traditional and multimedia datasets. In <i>Proceedings of the 1995 ACM SIGMOD International Conference on "
+    "Management of Data</i>, páginas 163–174.",
+    "Fayyad, U., Piatetsky-Shapiro, G. e Smyth, P. (1996). From data mining to knowledge discovery in databases. "
+    "<i>AI Magazine</i>, 17(3):37–54.",
+    "Grassberger, P. e Procaccia, I. (1983). Measuring the strangeness of strange attractors. <i>Physica D: "
+    "Nonlinear Phenomena</i>, 9(1–2):189–208.",
+    "Harper, F. M. e Konstan, J. A. (2015). The MovieLens datasets: history and context. <i>ACM Transactions on "
+    "Interactive Intelligent Systems</i>, 5(4):19:1–19:19.",
+    "Hopkins, B. e Skellam, J. G. (1954). A new method for determining the type of distribution of plant "
+    "individuals. <i>Annals of Botany</i>, 18(2):213–227.",
+    "Hubert, L. e Arabie, P. (1985). Comparing partitions. <i>Journal of Classification</i>, 2(1):193–218.",
+    "Levina, E. e Bickel, P. J. (2005). Maximum likelihood estimation of intrinsic dimension. In <i>Advances in "
+    "Neural Information Processing Systems 17</i>, páginas 777–784.",
+    "Rousseeuw, P. J. (1987). Silhouettes: a graphical aid to the interpretation and validation of cluster "
+    "analysis. <i>Journal of Computational and Applied Mathematics</i>, 20:53–65.",
+]
 
 SECOES = [
     ("1. Pergunta e abordagem", [
         "O enunciado oferece duas perguntas, P1 (criação de perfis de usuários) e P2 (recomendação de filmes por "
         "padrões frequentes), e pede uma. O trabalho responde às duas porque a P2 usa a P1: pergunta se minerar as "
-        "regras dentro de cada perfil melhora a recomendação. Como o MovieLens não tem atributo de classe, P1 é um "
+        "regras dentro de cada perfil melhora a recomendação. Como o MovieLens [Harper e Konstan 2015] não tem atributo de classe, P1 é um "
         "agrupamento (a instância é o usuário), e P2, uma mineração de regras de associação (a transação é o usuário; "
-        "os itens, os filmes de que ele gostou). O notebook segue o processo KDD: seleção (seção 1), pré-processamento "
+        "os itens, os filmes de que ele gostou). O notebook segue o processo KDD [Fayyad et al. 1996]: seleção (seção 1), pré-processamento "
         "com ETL (2), transformação (3), mineração (4 e 5) e interpretação (6). Neste relatório, números entre "
         "parênteses, como (2.7), indicam seções do notebook. As regras de decisão de P1 e P2 foram fixadas antes da "
         "execução, e as exceções estão declaradas no notebook.",
@@ -51,64 +103,66 @@ SECOES = [
         "duas vezes foram fundidos por uma regra aplicada a todos os títulos repetidos; o IMAX, que é formato de "
         "exibição, saiu da lista de gêneros. Carga: os dados tratados (24.998.502 avaliações e 62.173 filmes) são "
         "gravados em Parquet e relidos com conferência de contagem, esquema e soma das notas (2.7); o perfil com o grupo "
-        "da P1 é gravado da mesma forma e conferido pela contagem por grupo (4.7).",
+        "da P1 é gravado da mesma forma e conferido pela contagem por grupo (4.7). Os valores faltantes e seus "
+        "tratamentos estão na Tabela 1.",
     ]),
     ("4. Correlações e testes estatísticos", [
         "Pearson e Spearman ficam próximos (0,922 e 0,946 para nota média × fração de notas ≥ 4): as relações são quase "
         "lineares. Duas correlações acima de 0,8 tiram atributos do perfil: nota média × fração de notas ≥ 4 e Animation "
         "× Children (0,823). Entre filmes com pelo menos 50 avaliações, a década explica 6,7% da variação da média "
-        "(η = 0,2589), mais que a parte linear do ano (Pearson −0,154; r² = 0,024). Com milhões de observações, quase todo "
+        "(η = 0,2589), mais que a parte linear do ano (Pearson −0,154; r² = 0,024). Com milhões de observações, quase todo "
         "valor-p sai próximo de zero; por isso a leitura se apoia no tamanho de efeito, e as decisões usam limiares "
         "fixados antes. As avaliações de um mesmo usuário não são independentes, o que torna otimistas os valores-p dos "
-        "testes por avaliação.",
+        "testes por avaliação. A Tabela 2 resume as correlações e os testes.",
     ]),
     ("5. Transformação", [
         "O vetor base de cada usuário reúne a nota média, o desvio-padrão da nota e a proporção de cada gênero: 19 "
         "atributos depois do filtro de redundância (|r| ≥ 0,8). Com reescala min-max (no z-score, gêneros raros chegam "
         "a 47,1 desvios-padrão), o PCA do vetor base dá 3, 4, 4, 6 e 7 componentes pelos critérios broken-stick, "
-        "Kaiser-Guttman, ρ-score, 80% da variância e dimensão de correlação (D2); a regra fixada usa D2. O vetor "
+        "Kaiser-Guttman, ρ-score, 80% da variância e dimensão de correlação (D2) [Grassberger e Procaccia 1983]; a regra fixada usa D2. O vetor "
         "revisado usa proporções fracionárias (somam 1), junta Animation com Children, reúne num grupo os gêneros com "
         "menos de 2% das avaliações e acrescenta o viés (nota do usuário menos a média do filme), a atividade, a "
         "popularidade e o ano médio dos filmes vistos e a diversidade de gêneros; a nota média sai, redundante com o "
         "viés (r = 0,903). Ele traz também o desvio relativo da nota em cada grupo de gêneros, em boa parte ruído de "
         "amostragem (concordância de 0,17 a 0,31 entre metades das avaliações de cada usuário). A entrada de P1 é o "
         "PCA do vetor revisado sem esses desvios: D2 = 6,41, logo 7 componentes, com 80,34% da variância. A "
-        "estatística de Hopkins é 0,681 na entrada de P1. No PCA do vetor base, é 0,678, contra 0,500 em dados "
+        "estatística de Hopkins [Hopkins e Skellam 1954] é 0,681 na entrada de P1. No PCA do vetor base, é 0,678, contra 0,500 em dados "
         "uniformes e 0,588 numa nuvem normal com a mesma covariância: os usuários não são uniformes, mas o excesso "
         "sobre uma nuvem única é pequeno.",
     ]),
     ("6. P1: perfis de usuários", [
         "O k-médias foi rodado em todos os usuários para k de 2 a 12. A regra fixada antes escolhe o k de maior ganho de "
-        "silhueta sobre 10 réplicas de uma nuvem normal com a mesma covariância, entre os k estáveis (índice de Rand ajustado, ARI, ≥ 0,80 entre "
+        "silhueta [Rousseeuw 1987] sobre 10 réplicas de uma nuvem normal com a mesma covariância, entre os k estáveis (índice de Rand ajustado, ARI [Hubert e Arabie 1985], ≥ 0,80 entre "
         "partições de metades dos usuários) e com grupos de pelo menos 2%. Resultado: k = 6, silhueta 0,1668 (nuvem normal: "
-        "0,1232), estabilidade 0,961 e BSS/TSS 0,4578; k = 4 tem ganho quase igual (0,0431 contra 0,0436), e a regra "
+        "0,1232), estabilidade 0,961 e BSS/TSS 0,4578 (Figura 1); k = 4 tem ganho quase igual (0,0431 contra 0,0436), e a regra "
         "fixada decide. Num teste de Monte Carlo com 99 réplicas, a silhueta dos usuários supera todas as réplicas (média "
         "0,1220; p = 0,01); isso afasta uma nuvem única, mas não prova grupos naturais. A partição quase não muda sem os "
         "atípicos (ARI 0,985). O hierárquico com ligação simples e média só separa usuários isolados; a ligação completa "
-        "divide o núcleo e concorda em parte com o k-médias (ARI 0,345); o DBSCAN acha um grupo só, com 2,6% de ruído. A "
+        "divide o núcleo e concorda em parte com o k-médias (ARI 0,345); o DBSCAN [Ester et al. 1996] acha um grupo só, com 2,6% de ruído. A "
         "conclusão: há perfis estáveis, com mais estrutura do que uma nuvem única, mas eles são regiões de um núcleo "
-        "contínuo, com separação fraca.",
+        "contínuo, com separação fraca. Os perfis estão na Tabela 3 e na Figura 2.",
         "Os grupos também diferem em atributos que não entraram na formação: a fração de notas de meio ponto "
-        "(ε² = 0,0608) e o ano da primeira avaliação (ε² = 0,0926), com mediana de 2015 no grupo de ação, aventura e ficção "
+        "(ε² = 0,0608) e o ano da primeira avaliação (ε² = 0,0926), com mediana de 2015 no grupo de ação, aventura e ficção "
         "e de 2002 e 2003 nos de drama e de comédia; o ano da primeira avaliação, porém, acompanha em parte o ano médio "
         "dos filmes, que entrou na formação. Os filmes característicos de cada grupo (maior lift) ajudam a nomear os "
         "perfis, por exemplo os filmes da Marvel no grupo de ação, aventura e ficção. A dimensão intrínseca local de cada "
-        "usuário (estimador de Levina-Bickel) tem mediana 7,07, perto das 7 dimensões da entrada, e quase não muda entre "
+        "usuário (estimador de Levina-Bickel [Levina e Bickel 2005]) tem mediana 7,07, perto das 7 dimensões da entrada, e quase não muda entre "
         "os grupos (ε² = 0,0005): os perfis não são regiões de dimensões diferentes.",
         "O medoide de cada grupo, o usuário real com a menor distância média aos outros do grupo, fica perto do "
-        "centroide do k-médias (0,032 a 0,053, contra 0,342 entre centroides) e tem, em geral, o perfil do grupo. Na "
-        "Figura 3, o PCA clássico preserva melhor as distâncias que o FastMap (Spearman 0,752 contra 0,654; stress "
-        "0,383 contra 0,474; 50,2% contra 39,1% da variância) e mantém a posição relativa dos medoides (Spearman 0,868 "
-        "contra 0,425): no PCA, os medoides 1 e 2 ficam à esquerda, o 4 em cima, o 5 à direita, o 3 embaixo e o 0 no "
-        "centro; no FastMap, cujos pivôs são em três de quatro casos usuários atípicos, os medoides 0, 1, 2 e 4 ficam "
-        "juntos no centro. Com a distância euclidiana, os dois são projeções ortogonais, e o PCA é a de menor erro "
-        "quadrático. Nas duas, a silhueta cai (0,092 no PCA e 0,029 no FastMap, contra 0,166 nas 7 dimensões): no "
-        "plano, os grupos se sobrepõem ainda mais (4.5-c).",
+        "centroide do k-médias (0,032 a 0,053, contra 0,342 entre centroides) e, em cinco dos seis grupos, tem o traço "
+        "principal do grupo. Na Figura 3, o PCA clássico preserva melhor as distâncias que o FastMap [Faloutsos e Lin 1995] (Spearman 0,752 "
+        "contra 0,654; stress 0,383 contra 0,474; 50,2% contra 39,1% da variância) e também a posição relativa dos "
+        "medoides (Spearman 0,868 contra 0,425): no PCA, os medoides 1 e 2 ficam à esquerda, o 4 em cima, o 5 à "
+        "direita, o 3 embaixo e o 0 no centro; no FastMap, em que três dos quatro pivôs são usuários atípicos, os "
+        "medoides 0, 2, 4 e 1 ficam em fila na parte de cima do centro, o 5 à esquerda e o 3 embaixo. Com a distância "
+        "euclidiana, os dois são projeções ortogonais, e o PCA é a de menor erro quadrático. Nas duas, a silhueta cai "
+        "(0,092 no PCA e 0,029 no FastMap, contra 0,166 da partição final nas 7 dimensões): no plano, os grupos se "
+        "sobrepõem ainda mais (4.5-c).",
     ]),
     ("7. P2: recomendação por padrões frequentes", [
         "O item é o filme, e a transação de cada usuário reúne os filmes a que ele deu nota ≥ 4,0, limiar que abrange metade "
         "das avaliações (49,81%) e coincide com o último corte do histograma equi-depth (1.5). São 12.452.054 avaliações "
-        "positivas. Em cada usuário com 5 ou mais filmes positivos, 20% deles vão para o teste. O A-Priori segue a "
+        "positivas. Em cada usuário com 5 ou mais filmes positivos, 20% deles vão para o teste. O A-Priori [Agrawal e Srikant 1994] segue a "
         "propriedade antimonotônica: com suporte mínimo de 2% das transações (s = 3.247), a poda deixa 718 filmes e reduz "
         "a autojunção de 922.940.711 para 238.792.822 linhas; há 8.850 pares e 16.365 trios frequentes."
         " O suporte de 2% foi fixado antes, o mesmo nos sete "
@@ -116,11 +170,12 @@ SECOES = [
         "um grupo, contra 718 na população; em 92,0% dos pares frequentes da população, mais da metade do suporte vem do "
         "grupo dos muito ativos. As regras (confiança mínima 0,2, o menor valor da lista, porque nenhum cumpriu a regra fixada) recomendam por voto "
         "ponderado pela confiança, com a popularidade como regra default. Acrescentar as regras de trios às de pares "
-        "quase não muda a precisão (0,1621 contra 0,1620).",
+        "quase não muda a precisão (0,1621 contra 0,1620). A Tabela 4 e a Figura 4 resumem a avaliação.",
     ]),
     ("8. Critérios de avaliação e medidas coletadas", [
         "P1 é avaliada contra conjuntos nulos e pela estabilidade; P2, pela precisão@10 no mesmo usuário, com diferença "
-        "mínima de 0,01 fixada antes (Tabela 5).",
+        "mínima de 0,01 fixada antes (Tabela 5). Os valores medidos estão na seção 6 (P1), na seção 7 e na Tabela 4 "
+        "(P2), e os testes, na Tabela 2.",
     ]),
     ("9. Interpretação e limitações", [
         "P1 encontra seis perfis interpretáveis, estáveis e acima de uma nuvem única, mas com separação fraca; um deles é de "
@@ -128,11 +183,12 @@ SECOES = [
         "regras mineradas dentro de cada perfil acertam mais e diversificam mais que as regras da população e que a "
         "popularidade; a exceção é o grupo 0 (notas variadas e baixas), em que as regras da população acertam um pouco "
         "mais (0,0924 contra 0,0896). Limitações: a nota é ordinal e foi tratada como numérica; o gênero vindo do IMDb tem "
-        "margem de erro de cerca de 5% dos filmes preenchidos; k = 4, 5 e 6 quase empatam no critério; o hierárquico e o "
+        "margem de erro de cerca de 5% dos filmes preenchidos; k = 4 e 6 empatam no critério, com o 5 logo abaixo; o hierárquico e o "
         "DBSCAN rodaram numa amostra de 5.000 usuários; em P2, a separação treino/teste é aleatória (o timestamp marca quando a nota foi dada "
         "e metade dos usuários avaliou tudo em poucas horas), os grupos da P1 usaram também as avaliações de teste, o que pode favorecer os métodos por grupo, "
-        "há um sorteio só, e nenhuma confiança mínima da lista cumpriu a regra dos 90% de vagas preenchidas (ficou o "
-        "menor valor, 0,2).",
+        "há um sorteio só, nenhuma confiança mínima da lista cumpriu a regra dos 90% de vagas preenchidas (ficou o "
+        "menor valor, 0,2), e o suporte de 2% não foi comparado com outros valores pela precisão; nos grupos, ele "
+        "equivale a um suporte absoluto de 4 a 8 vezes menor que na população.",
     ]),
     ("10. Reprodutibilidade", [
         REPRODUTIBILIDADE,
@@ -171,7 +227,7 @@ TABELA_CRITERIOS = [
     ["P1", "Monte Carlo (99 réplicas); Kruskal-Wallis e ε²", "significância da estrutura; validação com atributos externos", "complementares, lidos pelo p e pelo ε²"],
     ["P2", "suporte; confiança; lift", "filmes e regras frequentes", "suporte ≥ 2%; confiança pela regra dos 90% de vagas"],
     ["P2", "precisão@10, revocação@10, taxa de acerto, cobertura", "qualidade e diversidade do top-10", "precisão@10 é a medida principal"],
-    ["P2", "bootstrap (1.000), Wilcoxon pareado, Holm", "comparar os métodos nos mesmos usuários", "melhor se o IC exclui 0 e a diferença é ≥ 0,01"],
+    ["P2", "bootstrap (1.000), Wilcoxon pareado, Holm", "comparar os métodos nos mesmos usuários", "melhor se o IC exclui 0 e a diferença é ≥ 0,01"],
 ]
 
 TABELA_PERFIS = [
@@ -191,6 +247,41 @@ TABELA_P2 = [
     ["C: regras da população", "0,1620", "0,1455", "66,29%", "185"],
     ["D: regras do grupo da P1", "0,1807", "0,1679", "69,72%", "289"],
 ]
+
+
+LEGENDAS = {
+    "Tabela 1": "Valores faltantes e tratamento (seção 2.7 do notebook).",
+    "Tabela 2": "Correlações e testes (1.8-a, 1.8-d, 2.4, 4.2-c e 5.7).",
+    "Figura 1": "Escolha de k: silhueta dos usuários contra as linhas de base (nuvem normal e pontos uniformes; faixa "
+                "até o máximo das 10 réplicas), por k; linha cheia: k-médias ajustado na amostra; tracejada: em todos "
+                "os usuários; linha vertical: k = 6 (seção 4.2).",
+    "Tabela 3": "Os seis perfis da P1 (seção 4.5).",
+    "Figura 2": "Perfil de cada grupo: média do grupo menos a média geral, em desvios-padrão de cada atributo; inclui "
+                "a nota média, que ficou fora da entrada da P1 e só descreve os grupos (seção 4.5).",
+    "Figura 3": "Os 5.000 usuários da amostra fixa projetados em duas dimensões pelo FastMap (pivôs A e B de cada "
+                "eixo marcados) e pelo PCA clássico; estrelas M0 a M5: medoides dos grupos 0 a 5; X: centroides do "
+                "k-médias; três dos quatro pivôs são usuários atípicos (seção 4.5-c).",
+    "Tabela 4": "Avaliação da recomendação top-10 em 160.776 usuários (seção 5.6). Regras do grupo × regras da "
+                "população: +0,0187 de precisão@10 (IC 95% de 0,0183 a 0,0191); × popularidade do grupo: +0,0396 "
+                "(0,0393 a 0,0399); Wilcoxon com Holm, p ≈ 0 nas duas (seção 5.7). Os grupos da P1 foram calculados "
+                "também com as avaliações de teste, o que pode favorecer B e D (limitações na seção 9 deste "
+                "relatório). No grupo 0, C supera D (0,0924 contra 0,0896).",
+    "Figura 4": "Precisão@10 por método (à esquerda; C2 = regras da população com pares e trios; barras de erro: IC "
+                "95% com 200 reamostragens, sem parear) e por grupo da P1 (à direita; azul A, laranja B, verde C, "
+                "vermelho D) (seção 5.7).",
+    "Tabela 5": "Critérios de avaliação e medidas coletadas (seções 0, 4.1, 4.2-c, 4.5-b, 4.5-c, 5.1, 5.6 e 5.7).",
+}
+
+LARGURA_TEXTO = 15.0  # cm: A4 menos 3 cm de cada lado, como no modelo da SBC
+
+
+def registrar_fontes():
+    """Times New Roman (TrueType), com letras gregas e símbolos matemáticos; o modelo da SBC usa Times."""
+    nomes = {"Times": "Times New Roman.ttf", "Times-B": "Times New Roman Bold.ttf",
+             "Times-I": "Times New Roman Italic.ttf", "Times-BI": "Times New Roman Bold Italic.ttf"}
+    for nome, arquivo in nomes.items():
+        pdfmetrics.registerFont(TTFont(nome, str(FONTES / arquivo)))
+    pdfmetrics.registerFontFamily("Times", normal="Times", bold="Times-B", italic="Times-I", boldItalic="Times-BI")
 
 
 def figura(nb, cabecalho, largura_cm, recorte=None):
@@ -215,13 +306,18 @@ def figura(nb, cabecalho, largura_cm, recorte=None):
     raise SystemExit(f"figura não encontrada: {cabecalho}")
 
 
-def tabela(linhas, larguras, estilo):
-    dados = [[Paragraph(str(v), estilo) for v in linha] for linha in linhas]
-    t = Table(dados, colWidths=[w * cm for w in larguras], repeatRows=1)
-    t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e8eef4")),
-                           ("GRID", (0, 0), (-1, -1), 0.3, colors.HexColor("#9aa7b4")),
-                           ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                           ("TOPPADDING", (0, 0), (-1, -1), 1.5), ("BOTTOMPADDING", (0, 0), (-1, -1), 1.5)]))
+def tabela(linhas, larguras, estilo, estilo_cabecalho):
+    """Tabela no estilo dos artigos em LaTeX (booktabs): filetes acima, abaixo do cabeçalho e no fim, sem grade."""
+    dados = [[Paragraph(str(v), estilo_cabecalho) for v in linhas[0]]]
+    dados += [[Paragraph(str(v), estilo) for v in linha] for linha in linhas[1:]]
+    escala = LARGURA_TEXTO / sum(larguras)
+    t = Table(dados, colWidths=[w * escala * cm for w in larguras], repeatRows=1, hAlign="CENTER")
+    t.setStyle(TableStyle([("LINEABOVE", (0, 0), (-1, 0), 0.9, colors.black),
+                           ("LINEBELOW", (0, 0), (-1, 0), 0.5, colors.black),
+                           ("LINEBELOW", (0, -1), (-1, -1), 0.9, colors.black),
+                           ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                           ("LEFTPADDING", (0, 0), (-1, -1), 3), ("RIGHTPADDING", (0, 0), (-1, -1), 3),
+                           ("TOPPADDING", (0, 0), (-1, -1), 1.5), ("BOTTOMPADDING", (0, 0), (-1, -1), 2)]))
     return t
 
 
@@ -231,61 +327,108 @@ def main():
     nb = nbformat.read(sys.argv[1], as_version=4)
     destino = Path(sys.argv[2])
     destino.parent.mkdir(parents=True, exist_ok=True)
-    base = getSampleStyleSheet()
-    corpo = ParagraphStyle("corpo", parent=base["Normal"], fontName="Helvetica", fontSize=9.4, leading=12.2,
-                           alignment=TA_JUSTIFY, spaceAfter=4)
-    titulo2 = ParagraphStyle("t2", parent=base["Heading2"], fontName="Helvetica-Bold", fontSize=11, spaceBefore=6,
-                             spaceAfter=3)
-    celula = ParagraphStyle("cel", parent=corpo, fontSize=8, leading=9.6, alignment=0, spaceAfter=0)
-    legenda = ParagraphStyle("leg", parent=corpo, fontSize=8, leading=10, alignment=0, textColor=colors.HexColor("#444444"))
-    hist = []
-    hist.append(Paragraph(TITULO, ParagraphStyle("t1", parent=base["Title"], fontSize=14, leading=17, spaceAfter=4)))
-    hist.append(Paragraph(f"{AUTORES}<br/>Mineração de Dados (TIC10027), Instituto de Computação, UFF. Notebook entregue "
-                          "no Google Classroom.", ParagraphStyle("aut", parent=corpo, alignment=1, fontSize=9.5)))
-    hist.append(Spacer(1, 4))
-    largura = 17.4
-    for titulo, paragrafos in SECOES:
-        bloco = [Paragraph(titulo, titulo2)] + [Paragraph(p, corpo) for p in paragrafos]
-        if titulo.startswith("3."):
-            bloco += [tabela(TABELA_FALTANTES, [4.4, 3.8, 9.2], celula),
-                      Paragraph("Tabela 1. Valores faltantes e tratamento (seção 2.7 do notebook).", legenda)]
-        if titulo.startswith("4."):
-            bloco += [KeepTogether([tabela(TABELA_TESTES, [6.6, 4.8, 6.0], celula),
-                      Paragraph("Tabela 2. Correlações e testes (1.8-a, 1.8-d, 2.4, 4.2-c e 5.7).", legenda)])]
-        if titulo.startswith("6."):
-            bloco += [KeepTogether([figura(nb, "# [4.2]", 10.0, recorte=(0.339, 0, 0.67, 1)),
-                      Paragraph("Figura 1. Escolha de k: silhueta dos usuários contra as linhas de base (nuvem normal e "
-                                "pontos uniformes; faixa até o máximo das 10 réplicas), por k; linha cheia: k-médias ajustado na amostra; tracejada: em todos os usuários; vertical: k = 6 (seção 4.2).", legenda)]),
-                      tabela(TABELA_PERFIS, [1.3, 1.8, 7.3, 2.2, 3.4], celula),
-                      Paragraph("Tabela 3. Os seis perfis da P1 (seção 4.5).", legenda),
-                      figura(nb, "# [4.5]", 17.0, recorte=(0, 0, 0.645, 1)),
-                      Paragraph("Figura 2. Perfil de cada grupo: média do grupo menos a média geral, em desvios-padrão de "
-                                "cada atributo (seção 4.5).", legenda),
-                      figura(nb, "# [4.5-c]", 17.0),
-                      Paragraph("Figura 3. Os 5.000 usuários da amostra fixa projetados em duas dimensões pelo FastMap "
-                                "(pivôs A e B de cada eixo marcados) e pelo PCA clássico; estrelas M0 a M5: medoides dos grupos 0 a 5; "
-                                "X: centroides do k-médias; três dos quatro pivôs são usuários atípicos (seção 4.5-c).", legenda)]
-        if titulo.startswith("7."):
-            bloco += [KeepTogether([tabela(TABELA_P2, [6.2, 2.6, 2.8, 2.8, 3.0], celula),
-                      Paragraph("Tabela 4. Avaliação da recomendação top-10 em 160.776 usuários (seção 5.6). Regras do grupo "
-                                "× regras da população: +0,0187 de precisão@10 (IC 95% de 0,0183 a 0,0191); × popularidade "
-                                "do grupo: +0,0396 (0,0393 a 0,0399); Wilcoxon com Holm, p ≈ 0 nas duas (seção 5.7). Os grupos da P1 foram "
-                                "calculados também com as avaliações de teste, o que pode favorecer B e D (limitações na seção 9 deste relatório). No grupo 0, C "
-                                "supera D (0,0924 contra 0,0896).", legenda)]),
-                      figura(nb, "# [5.7]", 17.0),
-                      Paragraph("Figura 4. Precisão@10 por método (à esquerda; C2 = regras da população com pares e trios; barras: IC 95% com 200 reamostragens, sem parear) e por grupo da P1 (à direita; azul A, laranja B, verde C, vermelho D) (seção 5.7).", legenda)]
-        if titulo.startswith("8."):
-            bloco += [KeepTogether([tabela(TABELA_CRITERIOS, [1.2, 5.4, 5.2, 5.6], celula),
-                      Paragraph("Tabela 5. Critérios de avaliação e medidas coletadas (seções 0, 4.1, 4.5-c, 5.1 e 5.6).", legenda)])]
-        if titulo.startswith("8."):  # título, texto e Tabela 5 na mesma página
-            hist.append(KeepTogether(bloco))
-            continue
-        hist.append(KeepTogether(bloco[:2]) if len(bloco) > 2 else KeepTogether(bloco))
-        hist.extend(bloco[2:] if len(bloco) > 2 else [])
-    doc = SimpleDocTemplate(str(destino), pagesize=A4, leftMargin=1.8 * cm, rightMargin=1.8 * cm, topMargin=1.5 * cm,
-                            bottomMargin=1.5 * cm, title=TITULO, author=AUTORES)
-    doc.build(hist, onLaterPages=lambda c, d: (c.setFont("Helvetica", 7.5),
-                                               c.drawRightString(A4[0] - 1.8 * cm, 1 * cm, f"{d.page}")))
+    registrar_fontes()
+
+    def estilo(nome, **kw):
+        base = dict(fontName="Times", fontSize=12, leading=14.5, alignment=TA_JUSTIFY)
+        base.update(kw)
+        return ParagraphStyle(nome, **base)
+
+    titulo = estilo("titulo", fontName="Times-B", fontSize=16, leading=19, alignment=TA_CENTER, spaceAfter=14)
+    autores = estilo("autores", fontName="Times-B", alignment=TA_CENTER)
+    afiliacao = estilo("afiliacao", alignment=TA_CENTER, spaceBefore=6)
+    nota = estilo("nota", fontSize=10, leading=12, alignment=TA_CENTER, spaceBefore=8)
+    resumo = estilo("resumo", fontName="Times-I", leftIndent=0.8 * cm, rightIndent=0.8 * cm, spaceBefore=12)
+    secao = estilo("secao", fontName="Times-B", fontSize=13, leading=16, alignment=0, spaceBefore=14)
+    primeiro = estilo("primeiro", spaceBefore=6)
+    seguinte = estilo("seguinte", spaceBefore=6, firstLineIndent=1.27 * cm)
+    legenda = estilo("legenda", fontSize=10, leading=12, leftIndent=0.6 * cm, rightIndent=0.6 * cm)
+    celula = estilo("celula", fontSize=10, leading=11.5, alignment=0)
+    cabecalho = estilo("cabecalho", fontName="Times-B", fontSize=10, leading=11.5, alignment=0)
+    referencia = estilo("referencia", spaceBefore=6, leftIndent=0.6 * cm, firstLineIndent=-0.6 * cm)
+
+    def rotulo(nome):
+        return Paragraph(f"<b>{nome}.</b> {LEGENDAS[nome]}", legenda)
+
+    def marcado(nome):
+        espaco = Spacer(1, 8)
+        espaco._flutuante = nome  # para saber em que página o flutuante começou
+        return espaco
+
+    def flutuante_tabela(nome, linhas, larguras):  # legenda de tabela acima, como no modelo
+        return lambda: KeepTogether([marcado(nome), rotulo(nome), Spacer(1, 4),
+                                     tabela(linhas, larguras, celula, cabecalho), Spacer(1, 6)])
+
+    def flutuante_figura(nome, cabecalho_celula, largura, recorte=None):  # legenda de figura abaixo
+        return lambda: KeepTogether([marcado(nome), figura(nb, cabecalho_celula, largura, recorte), Spacer(1, 4),
+                                     rotulo(nome), Spacer(1, 6)])
+
+    flutuantes = {
+        "3.": [("Tabela 1", flutuante_tabela("Tabela 1", TABELA_FALTANTES, [4.4, 3.8, 9.2]))],
+        "4.": [("Tabela 2", flutuante_tabela("Tabela 2", TABELA_TESTES, [6.6, 4.8, 6.0]))],
+        "6.": [("Figura 1", flutuante_figura("Figura 1", "# [4.2]", 9.5, (0.339, 0, 0.67, 1))),
+               ("Tabela 3", flutuante_tabela("Tabela 3", TABELA_PERFIS, [1.3, 1.8, 7.3, 2.2, 3.4])),
+               ("Figura 2", flutuante_figura("Figura 2", "# [4.5]", LARGURA_TEXTO, (0, 0, 0.645, 1))),
+               ("Figura 3", flutuante_figura("Figura 3", "# [4.5-c]", LARGURA_TEXTO))],
+        "7.": [("Tabela 4", flutuante_tabela("Tabela 4", TABELA_P2, [5.0, 2.4, 2.6, 2.3, 2.7])),
+               ("Figura 4", flutuante_figura("Figura 4", "# [5.7]", LARGURA_TEXTO))],
+        "8.": [("Tabela 5", flutuante_tabela("Tabela 5", TABELA_CRITERIOS, [1.5, 4.5, 4.3, 4.7]))],
+    }
+
+    # Sequência de blocos: ("texto", fábrica) ou ("flutuante", nome, fábrica). Cada montagem cria flowables novos.
+    blocos = [("texto", lambda: [Paragraph(TITULO, titulo), Paragraph(AUTORES, autores),
+                                 Paragraph(AFILIACAO, afiliacao), Paragraph(NOTA, nota),
+                                 Paragraph(f"<font name='Times-B'>Abstract.</font> {ABSTRACT}", resumo),
+                                 Paragraph(f"<font name='Times-B'>Resumo.</font> {RESUMO}", resumo)])]
+    for titulo_secao, paragrafos in SECOES:
+        for i, texto in enumerate(paragrafos):
+            if i == 0:  # o título não fica sozinho no pé da página, mas não arrasta o parágrafo inteiro
+                blocos.append(("texto", lambda ts=titulo_secao, tx=texto: [CondPageBreak(3 * cm),
+                                                                            Paragraph(ts, secao),
+                                                                            Paragraph(tx, primeiro)]))
+            else:
+                blocos.append(("texto", lambda tx=texto: [Paragraph(tx, seguinte)]))
+        for nome, fabrica in flutuantes.get(titulo_secao.split(" ")[0], []):
+            blocos.append(("flutuante", nome, fabrica))
+    blocos.append(("texto", lambda: [CondPageBreak(3 * cm), Paragraph("Referências", secao)]
+                   + [Paragraph(r, referencia) for r in REFERENCIAS]))
+
+    class Documento(SimpleDocTemplate):
+        def afterFlowable(self, f):
+            if type(f).__name__ in ("_FrameBreak", "LCActionFlowable", "CondPageBreak", "PageBreak"):
+                return  # passos de controle de página, sem conteúdo
+            self.registro.append((getattr(f, "_flutuante", None), self.page, self.frame._y - self.frame._y1))
+
+    def montar(saida):
+        historia = []
+        for b in blocos:
+            historia.extend(b[1]() if b[0] == "texto" else [b[2]()])
+        doc = Documento(saida, pagesize=A4, leftMargin=3 * cm, rightMargin=3 * cm, topMargin=3.5 * cm,
+                        bottomMargin=2.5 * cm, title=TITULO, author=AUTORES)
+        doc.registro = []
+        doc.build(historia)
+        return doc.registro
+
+    # Como os flutuantes do LaTeX: um flutuante que não cabe no resto da página deixaria um buraco; o parágrafo
+    # seguinte sobe para antes dele (e dos flutuantes que vêm junto, na mesma ordem) e o documento é montado de novo,
+    # até não sobrar buraco grande.
+    LIMIAR = 4 * cm
+    for _ in range(60):
+        registro = montar(io.BytesIO())
+        movido = False
+        for k in range(1, len(registro)):
+            nome, pagina, _sobra = registro[k]
+            _, pagina_antes, sobra_antes = registro[k - 1]  # último conteúdo desenhado antes do flutuante
+            if nome and pagina == pagina_antes + 1 and sobra_antes > LIMIAR:
+                pos = next(i for i, b in enumerate(blocos) if b[0] == "flutuante" and b[1] == nome)
+                seguinte_texto = next((i for i in range(pos + 1, len(blocos) - 1) if blocos[i][0] == "texto"), None)
+                if seguinte_texto is not None:  # o texto sobe para antes do flutuante; a ordem dos flutuantes se mantém
+                    blocos.insert(pos, blocos.pop(seguinte_texto))
+                    movido = True
+                    break
+        if not movido:
+            break
+    montar(str(destino))
     print(f"Relatório gravado em {destino}")
 
 

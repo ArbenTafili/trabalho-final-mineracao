@@ -35,12 +35,19 @@ def tabela_navegacao(atual):
 
 
 def cabecalho(n, nome):
+    if n == 1:
+        execucao = ("Esta parte abre a execução (baixa os dados e cria a sessão Spark) e roda sozinha, mas as partes "
+                    "seguintes dependem dela: para executar tudo, use o notebook completo.")
+    elif n == 6:
+        execucao = "Esta parte só tem texto: a interpretação dos resultados das etapas anteriores."
+    else:
+        execucao = ("As células usam as variáveis e os dados em memória das etapas anteriores, então não rodam "
+                    "sozinhas: para executar, use o notebook completo, com todas as etapas.")
     return nbformat.v4.new_markdown_cell(
-        f"# Trabalho Final — MovieLens 25M · Parte {n} de 6: {nome}\n\n"
+        f"# Trabalho Final — MovieLens 25M · Parte {n} (partes 0 a 6): {nome}\n\n"
         f"**Mineração de Dados (TIC10027) · {AUTORES}**\n\n"
         "Esta parte reúne uma etapa do processo KDD, com as tabelas, as figuras e as leituras da execução completa "
-        "no Google Colab. Para ver os resultados, basta abrir. As células usam as variáveis e os dados em memória das "
-        "etapas anteriores, então não rodam sozinhas: para executar, use o notebook completo, com todas as etapas.\n\n"
+        f"no Google Colab. Para ver os resultados, basta abrir. {execucao}\n\n"
         + tabela_navegacao(n))
 
 

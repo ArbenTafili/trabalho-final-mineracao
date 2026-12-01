@@ -5,7 +5,7 @@
 #
 # ### 4.1 Desenho do experimento
 #
-# Os parâmetros e as regras de decisão foram fixados antes da execução com os dados reais. Os complementos (teste de Monte Carlo na 4.2-c, DBSCAN na 4.3-c, validação com atributos externos na 4.5-b e dimensão local na 4.6-b) foram definidos depois da escolha do k\*, antes de rodá-los; eles testam e descrevem a partição, e não a mudam.
+# Os parâmetros e as regras de decisão foram fixados antes da execução com os dados reais. Os complementos (teste de Monte Carlo na 4.2-c, DBSCAN na 4.3-c, validação com atributos externos na 4.5-b, medoides e projeções na 4.5-c e dimensão local na 4.6-b) foram definidos depois da escolha do k\*, antes de rodá-los; eles testam e descrevem a partição, e não a mudam.
 #
 # | Item | Escolha |
 # |---|---|
@@ -227,7 +227,7 @@ plt.show()
 # - WSS e BSS/TSS: a WSS cai sem um cotovelo nítido, de 14.460 com k = 2 para 7.842 com k = 12, e a fração da variação explicada pelos grupos sobe de 19,9% para 56,6%. O cotovelo sozinho não escolhe k.
 # - Silhueta contra os conjuntos nulos: a silhueta dos usuários é baixa em todos os k (de 0,13 a 0,18). Com k = 2, fica abaixo da dos pontos uniformes (0,181 contra 0,203): dividir em dois é o que o k-médias faz até em dados sem estrutura. De k = 3 a 7 e de 9 a 12, os usuários ficam acima das duas linhas de base; em k = 8, ficam um pouco abaixo da média dos uniformes (0,138 contra 0,140). O ganho sobre a nuvem normal é maior de k = 4 a 7 (de 0,040 a 0,044) e cai a partir de k = 8.
 # - Estabilidade: o ARI entre as partições das duas metades fica acima de 0,93 de k = 2 a 7 e só cai abaixo do limiar de 0,80 em k = 8 (0,78). Em todos os k, o menor grupo tem mais de 2% dos usuários.
-# - k\* = 6 pela regra fixada: maior ganho sobre a nuvem normal (0,0436), estabilidade de 0,961 e menor grupo com 13,0% dos usuários. Os ganhos de k = 4 (0,0431) e k = 5 (0,0412) ficam muito perto: a diferença entre 6 e 4 é de 0,0005, menor que o erro-padrão da média das 10 réplicas normais (0,002/√10 ≈ 0,0006, com o DP da 4.2-c). Por esse critério, 4, 5 e 6 empatam; a regra fixada antes escolhe 6.
+# - k\* = 6 pela regra fixada: maior ganho sobre a nuvem normal (0,0436), estabilidade de 0,961 e menor grupo com 13,0% dos usuários. O ganho de k = 4 (0,0431) fica muito perto do de 6: a diferença entre 6 e 4 é de 0,0005, menor que o erro-padrão da média das 10 réplicas normais (0,002/√10 ≈ 0,0006, com o DP da 4.2-c). Por esse critério, 4 e 6 empatam; o 5 (0,0412) fica 0,0024 abaixo do 6, cerca de 4 vezes esse erro-padrão. A regra fixada antes escolhe 6.
 # - Grupos além de uma nuvem única: no k\*, a silhueta (0,167) passa da maior das 10 réplicas da nuvem normal (0,127) e da média dos uniformes (0,137). Pela regra, há grupos que uma nuvem única não explica, mas a separação é fraca: uma silhueta de 0,17 indica grupos que se tocam, como a 3.7-b já previa. A partição ajustada nos 162.541 usuários tem praticamente a mesma silhueta na amostra (0,166) que o ajuste feito só na amostra (0,167).
 #
 # **Consequência:** P1 segue com os 6 grupos do k-médias em todos os usuários. A separação fraca vale para toda a interpretação: os grupos são regiões de um núcleo contínuo, com fronteiras em que usuários de grupos vizinhos se parecem.
@@ -667,7 +667,7 @@ plt.show()
 # | 4 | 35.098 (21,6%) | muito ativos e ecléticos: atividade +1,40, diversidade +0,63, popularidade −0,60 (veem filmes menos populares) | 3,54 | 318 |
 # | 5 | 24.175 (14,9%) | ação, aventura e ficção: Adventure +1,56, Sci-Fi +1,27, Action +1,16 | 3,90 | 64 |
 #
-# - O que separa os grupos (η²): a atividade é o atributo mais explicado pelos grupos (0,548), seguida de Adventure (0,540), Drama (0,513), Action (0,476) e Comedy (0,412). Horror (0,038) e os gêneros raros (0,074) quase não separam os grupos.
+# - O que separa os grupos (η²): a atividade é o atributo mais explicado pelos grupos (0,548), seguida de Adventure (0,540), Drama (0,513), Action (0,477) e Comedy (0,412). Horror (0,038) e os gêneros raros (0,074) quase não separam os grupos.
 # - Atividade: o V de Cramér entre grupo e quintil de atividade é 0,396. O grupo 4 reúne quem avalia muito (mediana de 318 avaliações, contra 46 a 64 nos demais); nos outros cinco, a diferença é de gosto ou de forma de dar notas.
 # - Desvios relativos: as médias por grupo ficam perto de zero em todos (de −0,081 a +0,012) e não distinguem os perfis, o que é coerente com terem ficado fora da entrada.
 # - Projeção: no plano CP1 × CP2 (pontos em ordem sorteada), os grupos 3, 4 e 5 ocupam regiões diferentes e se tocam nas fronteiras. Os grupos 1 e 2 se sobrepõem, porque o que os separa (Comedy contra Drama) está no CP5, e o grupo 0 se mistura aos outros no centro, porque o que o distingue (desvio-padrão da nota e viés) está no CP4 (3.8-b). O plano mostra 2 dos 7 componentes.
@@ -681,7 +681,7 @@ plt.show()
 #
 # Dois testes de que os grupos descrevem algo além dos atributos que os formaram:
 #
-# - Atributos que não entraram na formação: fração de notas de meio ponto, ano da primeira avaliação e período de atividade (log10 de 1 + dias entre a primeira e a última avaliação). Se os grupos diferem nesses atributos, eles capturam comportamento que a entrada não continha. O teste de Kruskal-Wallis compara os 6 grupos, e o tamanho de efeito é ε² = (H − k + 1) / (n − k): abaixo de 0,01 desprezível; de 0,01 a 0,06 pequeno; de 0,06 a 0,14 médio; 0,14 ou mais grande. (Um teste nos atributos de entrada seria circular: os grupos foram feitos para diferir neles.)
+# - Atributos que não entraram na formação: fração de notas de meio ponto, ano da primeira avaliação e período de atividade (log10 de 1 + dias entre a primeira e a última avaliação). Se os grupos diferem nesses atributos, eles capturam comportamento que a entrada não continha. O teste de Kruskal-Wallis compara os 6 grupos, e o tamanho de efeito é ε² = (H − k + 1) / (n − k) (a forma η²_H dessa medida; com n tão grande, coincide com H / (n − 1) até a terceira casa): abaixo de 0,01 desprezível; de 0,01 a 0,06 pequeno; de 0,06 a 0,14 médio; 0,14 ou mais grande. (Um teste nos atributos de entrada seria circular: os grupos foram feitos para diferir neles.)
 # - Filmes característicos: entre os filmes com avaliação positiva (nota ≥ 4,0) de pelo menos 5% dos usuários do grupo, os 5 com maior lift do grupo: a fração do grupo que gostou do filme dividida pela fração de todos os usuários que gostaram. Esses filmes ajudam a nomear os perfis e antecipam as regras por grupo da P2.
 
 # %%
@@ -728,7 +728,7 @@ for g in range(k_estrela):
 # - Os grupos diferem nos três atributos que não entraram na formação. Pelas faixas fixadas, o efeito é médio no ano da primeira avaliação (ε² = 0,093) e na fração de notas de meio ponto (0,061), e grande no período de atividade (0,238).
 # - O ano da primeira avaliação mostra gerações de usuários. A mediana é 2015 no grupo 5 (ação, aventura e ficção), mas 2002 e 2003 nos grupos 1 (drama) e 2 (comédia e romance). A mediana da fração de meio ponto é 0 nesses dois grupos, contra 0,35 e 0,40 nos grupos 5 e 4.
 # - No grupo 4, a mediana do período de atividade é de cerca de 113 dias (log10 de 1 + dias = 2,06); nos outros grupos, menos de um dia.
-# - Os filmes característicos combinam com os perfis. No grupo 5, são filmes da Marvel de 2013 a 2017 (lift de 3,3 a 3,5), coerentes com a entrada recente. No grupo 1, dramas de autor dos anos 1990 (Secrets & Lies; A Liberdade é Azul e A Fraternidade é Vermelha, da trilogia das Cores). No grupo 2, comédias românticas dos anos 1990. No grupo 3, suspenses dos anos 1990 (Outbreak, Crimson Tide). No grupo 4, filmes pouco populares (lift de 3,6 a 3,8, com avaliação positiva de 1,4% a 1,8% de todos os usuários). No grupo 0, nenhum dos filmes com avaliação positiva de pelo menos 5% do grupo tem lift acima de 1 (o maior é 0,71): o grupo gosta de menos filmes que a média, como indica a nota média baixa (3,30).
+# - Os filmes característicos combinam com os perfis. No grupo 5, são filmes da Marvel de 2013 a 2017 (lift de 3,3 a 3,5), coerentes com a entrada recente. No grupo 1, dramas de autor dos anos 1990 (Secrets & Lies; Three Colors: Blue e Three Colors: Red, da trilogia das Cores). No grupo 2, comédias românticas dos anos 1990. No grupo 3, suspenses dos anos 1990 (Outbreak, Crimson Tide). No grupo 4, filmes pouco populares (lift de 3,6 a 3,8, com avaliação positiva de 1,4% a 1,8% de todos os usuários); nesse grupo, o lift alto mistura gosto e atividade, porque usuários que avaliam muitos filmes dão nota positiva a mais filmes. No grupo 0, nenhum dos filmes com avaliação positiva de pelo menos 5% do grupo tem lift acima de 1 (o maior é 0,71): o grupo gosta de menos filmes que a média, como indica a nota média baixa (3,30).
 #
 # **Limitação:** dois dos três atributos acompanham atributos da entrada: o período de atividade acompanha o número de avaliações (Spearman 0,654), e o ano da primeira avaliação acompanha o ano médio de lançamento dos filmes avaliados (Spearman 0,551). A fração de meio ponto não acompanha um atributo da entrada, mas também depende da época: as notas de meio ponto só existem desde 2003 (1.6-b), e os grupos 1 e 2, que entraram em 2002 e 2003, têm mediana 0. A época não explica tudo: os grupos 0 e 3 entraram em anos próximos (2005 e 2004) e têm frações bem diferentes (0,29 e 0,06). A época de entrada mistura gosto e catálogo disponível: quem chegou em 2015 viu os lançamentos de 2015.
 #
@@ -746,7 +746,7 @@ for g in range(k_estrela):
 #
 # As duas projeções usam a amostra fixa de 5.000 usuários, mais os 6 medoides e os 6 centroides, projetados com os mesmos eixos. Medidas, fixadas antes de rodar:
 #
-# - preservação das distâncias: Spearman entre as distâncias na entrada (7 dimensões) e na projeção (2 dimensões), e stress-1 = √(Σ(d − d₂)² / Σd²), com d na entrada e d₂ na projeção (0 = distâncias iguais), em 2.000 usuários sorteados da amostra (semente 42); e a fração da variância da entrada que cada projeção mantém, que é o critério do PCA;
+# - preservação das distâncias: Spearman entre as distâncias na entrada (7 dimensões) e na projeção (2 dimensões), e stress = √(Σ(d − d₂)² / Σd²), com d na entrada e d₂ na projeção (0 = distâncias iguais; a coluna "stress-1" da saída usa esta fórmula, que difere do stress-1 de Kruskal por ter no denominador as distâncias da entrada), em 2.000 usuários sorteados da amostra (semente 42); e a fração da variância da entrada que cada projeção mantém, que é o critério do PCA;
 # - separação dos grupos na projeção: silhueta em 2 dimensões, comparada com a silhueta na entrada;
 # - posição relativa dos medoides: Spearman entre as 15 distâncias entre medoides na entrada e na projeção;
 # - centralidade de cada medoide: fração dos usuários do grupo na amostra cuja distância média aos outros usuários do grupo é menor que a do medoide (0% = o medoide é o mais central), na entrada e em cada projeção.
@@ -898,15 +898,15 @@ plt.show()
 # **Leitura dos resultados.**
 #
 # - Medoides: em todos os grupos, o medoide fica perto do centroide do k-médias (0,032 a 0,053), muito mais perto do que do centroide vizinho (0,248 a 0,304; a distância típica entre centroides é 0,342). A distância média do medoide aos outros membros (0,22 a 0,26) fica bem abaixo da mediana do grupo (0,30 a 0,34), e na amostra cada medoide é também o usuário mais central do grupo na entrada (0% na tabela).
-# - Quem são: os medoides têm o perfil do grupo. O do grupo 4 tem 398 avaliações (atividade +1,54 DP); o do grupo 5 é de aventura e ficção (+1,77 e +1,37 DP); o do grupo 1, de romance e drama; o do grupo 2, de comédia. O do grupo 0 tem o desvio-padrão da nota alto (+1,16 DP), como o grupo, mas também uma fração alta de gêneros raros (+2,23 DP): o medoide é o usuário mais central, e não um usuário médio, e pode ter traços próprios.
+# - Quem são: os medoides dos grupos 0, 1, 2, 4 e 5 têm o traço principal do grupo. O do grupo 4 tem 398 avaliações (atividade +1,54 DP); o do grupo 5 é de aventura e ficção (+1,77 e +1,37 DP); o do grupo 1, de romance e drama; o do grupo 2, de comédia. O do grupo 0 tem o desvio-padrão da nota alto (+1,16 DP), como o grupo, mas também frações altas de gêneros raros (+2,23 DP) e de Action (+1,41 DP). Entre os três maiores desvios do medoide do grupo 3 (diversidade +1,09, Mystery +0,92 e ano médio de lançamento +0,79 DP) não aparecem Thriller nem Crime, que definem o grupo. O medoide é o usuário mais central, e não um usuário médio, e pode ter traços próprios.
 # - Preservação: o PCA clássico preserva melhor as distâncias que o FastMap (Spearman 0,752 contra 0,654; stress 0,383 contra 0,474) e mantém mais variância (50,2% contra 39,1%), como esperado para a projeção ortogonal de menor erro. Três dos quatro pivôs do FastMap são atípicos; na figura, eles ficam nas bordas e a nuvem se concentra no meio.
-# - Posição dos medoides: o PCA mantém a ordem das distâncias entre os medoides (Spearman 0,868), e o FastMap não (0,425). No FastMap, os medoides dos grupos 0, 1, 2 e 4 ficam juntos no centro, e só os dos grupos 3 e 5 se afastam. No PCA, os medoides se espalham: os dos grupos 1 e 2 à esquerda, o do 4 em cima, o do 5 à direita, o do 3 embaixo, à direita, e o do 0 no centro.
+# - Posição dos medoides: o PCA preserva melhor a ordem das distâncias entre os medoides (Spearman 0,868) que o FastMap (0,425). No FastMap, os medoides dos grupos 0, 2, 4 e 1 ficam em fila, na parte de cima do centro, o do 5 à esquerda e o do 3 embaixo. No PCA, os medoides se espalham: os dos grupos 1 e 2 à esquerda, o do 4 em cima, o do 5 à direita, o do 3 embaixo, à direita, e o do 0 no centro.
 # - Centralidade: nas duas projeções, cada medoide continua entre os mais centrais do grupo (no máximo 4,7% dos usuários do grupo ficam mais centrais que ele).
 # - Separação: a silhueta cai de 0,166 na entrada para 0,092 no PCA e 0,029 no FastMap: em duas dimensões, os grupos se sobrepõem ainda mais.
 #
 # **Limitação:** as projeções mostram 2 das 7 dimensões (50% e 39% da variância), e a posição dos medoides no plano não substitui as distâncias na entrada. O FastMap depende dos pivôs, escolhidos entre usuários extremos (aqui, quase todos atípicos).
 #
-# **Consequência:** o medoide confirma o centroide: cada grupo tem um usuário real perto do centro, com o perfil do grupo, que serve para descrever o grupo por um exemplo real. Para ver os grupos em duas dimensões, o PCA clássico é a projeção mais fiel aqui; com a distância euclidiana, o FastMap perde para o PCA, e sua vantagem aparece quando só se conhecem as distâncias.
+# **Consequência:** o medoide confirma o centroide: cada grupo tem um usuário real perto do centro, que em cinco dos seis grupos tem o traço principal do grupo e serve para descrevê-lo por um exemplo real. Para ver os grupos em duas dimensões, o PCA clássico é a projeção mais fiel aqui; com a distância euclidiana, o FastMap perde para o PCA, e sua vantagem aparece quando só se conhecem as distâncias.
 
 # %% [markdown]
 # ### 4.6 Dimensionalidade dentro dos grupos
@@ -941,8 +941,8 @@ print(tabela_dentro.round(3).to_string(index=False))
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - Dimensão de correlação: dentro de cada grupo, D2 vai de 5,08 (grupo 3) a 5,28 (grupo 4), um pouco acima dos subconjuntos sorteados do mesmo tamanho (de 4,96 a 5,07). Todos ficam com ⌈D2⌉ = 6, como os sorteados. Na mesma entrada, o D2 de 5.000 usuários sorteados é 4,98 (saída acima), dentro da faixa dos sorteados de 2.000; o 6,41 que deu d′ = 7 na 3.8-b foi medido no vetor min-max de 19 atributos, antes do PCA. A comparação usa sorteados do mesmo tamanho para não misturar o efeito do tamanho da amostra.
-# - Concentração de distâncias: a variância relativa cai de 0,339 nos sorteados para 0,314 a 0,329 dentro dos grupos: dentro de um grupo, as distâncias ficam mais parecidas entre si.
+# - Dimensão de correlação: dentro de cada grupo, D2 vai de 5,08 (grupo 3) a 5,29 (grupo 4), um pouco acima dos subconjuntos sorteados do mesmo tamanho (de 4,96 a 5,07; média 5,00). Todos os grupos ficam com ⌈D2⌉ = 6; nos sorteados, ⌈D2⌉ é 6 na média e 5 no menor. Na mesma entrada, o D2 de 5.000 usuários sorteados é 4,98 (saída acima), dentro da faixa dos sorteados de 2.000; o 6,41 que deu d′ = 7 na 3.8-b foi medido no vetor min-max de 19 atributos, antes do PCA. A comparação usa sorteados do mesmo tamanho para não misturar o efeito do tamanho da amostra.
+# - Concentração de distâncias: a variância relativa cai de 0,339 nos sorteados para 0,316 a 0,330 dentro dos grupos: dentro de um grupo, as distâncias ficam mais parecidas entre si.
 #
 # **Consequência:** o agrupamento tira a variação entre perfis, que é a estrutura de escala grande, e deixa em cada grupo uma nuvem mais homogênea, sem dimensão menor. Os grupos não são subespaços mais simples, e sim partes do mesmo núcleo. Antes do agrupamento (3.5-c), os públicos de cada gênero não pediam outro número de componentes, e os grupos da P1 também não.
 
@@ -987,7 +987,7 @@ plt.show()
 # %% [markdown]
 # **Leitura dos resultados.**
 #
-# - Nos 162.541 usuários, a dimensão local tem média de 7,42 (DP 2,12) e mediana de 7,07. Como a entrada tem 7 componentes, 7 é o teto; os valores acima vêm do viés do estimador com poucos vizinhos, que superestima por cerca de (k − 1)/(k − 2), 1,08 em média para k = 10 a 20. Descontado esse fator, a média fica perto de 6,9: em volta de cada usuário, os dados ocupam as 7 direções.
+# - Nos 162.541 usuários, a dimensão local tem média de 7,42 (DP 2,12) e mediana de 7,07. Como a entrada tem 7 componentes, 7 é o teto; a média acima de 7 vem do viés do estimador com poucos vizinhos, que superestima por cerca de (k − 1)/(k − 2), 1,08 em média para k = 10 a 20. Descontado esse fator, a média fica perto de 6,9: em volta de cada usuário, os dados ocupam as 7 direções. Os valores individuais bem acima de 7 (o quartil superior passa de 8,4 em todos os grupos) vêm da variância do estimador com 10 a 20 vizinhos.
 # - Por grupo, as medianas vão de 6,97 (grupo 5) a 7,12 (grupo 0). O Kruskal-Wallis dá p < 0,001 por causa do tamanho da amostra, mas o efeito é desprezível (ε² = 0,0005). Por gênero dominante, as medianas vão de 6,83 (Adventure) a 7,10 (Drama).
 #
 # **Consequência:** a dimensão local é a mesma em todos os grupos. O agrupamento separa regiões do núcleo, mas a estrutura em volta de cada usuário é igual em todas elas, como a 4.6 já mostrava para cada grupo inteiro.
@@ -1007,10 +1007,10 @@ plt.show()
 # - Hierárquico: as ligações simples e média só separam usuários isolados, em boa parte atípicos; a completa divide o núcleo, com silhueta menor (0,092 contra 0,166), e concorda em parte com o k-médias (Rand 0,793; Jaccard 0,309; ARI 0,345).
 # - Robustez: a partição quase não muda sem os atípicos (ARI 0,985) nem com os desvios relativos (ARI 0,914); com o vetor base, os grupos são outros (ARI 0,306).
 # - Grupos: notas variadas e baixas (13,6%), drama (14,5%), comédia e romance (13,0%), suspense e crime (22,4%), muito ativos e ecléticos (21,6%) e ação, aventura e ficção (14,9%).
-# - Dimensão dentro dos grupos: a mesma dos sorteados (⌈D2⌉ = 6), com distâncias um pouco mais concentradas; a dimensão local de cada usuário também não muda entre os grupos (ε² = 0,0005).
+# - Dimensão dentro dos grupos: D2 um pouco acima do dos sorteados do mesmo tamanho (5,08 a 5,29 contra 4,96 a 5,07), com distâncias um pouco mais concentradas; a dimensão local de cada usuário também não muda entre os grupos (ε² = 0,0005).
 # - Teste de Monte Carlo: p = 0,01 contra a nuvem normal e contra pontos uniformes (99 réplicas de cada).
 # - DBSCAN: um grupo só, com 2,6% de ruído; não há regiões vazias entre os perfis.
-# - Medoides (4.5-c): cada grupo tem um usuário real perto do centroide (0,032 a 0,053), com o perfil do grupo. Em duas dimensões, o PCA clássico preserva melhor as distâncias que o FastMap (Spearman 0,752 contra 0,654) e mantém a posição relativa dos medoides; nas duas projeções, os grupos se sobrepõem.
+# - Medoides (4.5-c): cada grupo tem um usuário real perto do centroide (0,032 a 0,053), em geral com o perfil do grupo (o traço principal aparece em cinco dos seis medoides). Em duas dimensões, o PCA clássico preserva melhor as distâncias que o FastMap (Spearman 0,752 contra 0,654) e a posição relativa dos medoides; nas duas projeções, os grupos se sobrepõem.
 # - Validação com atributos externos: os grupos diferem em atributos que não entraram na formação; a época de entrada (grupo 5 em 2015; grupos 1 e 2 em 2002 e 2003) acompanha em parte o ano médio dos filmes.
 #
 # **Consequência para P2:** cada grupo tem de 21.190 a 36.453 usuários, todos acima do mínimo de 2%, e P2 minera as regras dentro de cada grupo e na população geral, para comparar. Como a separação entre os grupos é fraca, diferenças entre as regras de dois grupos devem ser lidas como diferenças de ênfase, e não de populações separadas. O grupo 4 tem muito mais avaliações por usuário; com o mesmo suporte relativo de 2%, ele gera muito mais filmes e pares frequentes que os outros (5.4).
