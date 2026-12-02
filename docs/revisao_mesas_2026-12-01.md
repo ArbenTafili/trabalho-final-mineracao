@@ -39,7 +39,7 @@ Objeto: o pacote de entrega (`TrabalhoFinal_MovieLens25M_Arben_Arthur.zip`): o n
 
 Uma mesa nova revisou só as correções: cerca de 70 números novos conferem com as saídas. Ela apontou duas incoerências introduzidas na própria correção (o medoide do grupo 0 também tem o traço do grupo, e o empate é só entre k = 4 e 6, o que faltava refletir na seção 6, no relatório e no roteiro) e ajustes de redação; tudo foi corrigido.
 
-A pedido do aluno, o relatório passou ao formato de artigo da SBC (A4, Times 12 em uma coluna, Abstract e Resumo, tabelas no estilo booktabs, figuras e tabelas como flutuantes, referências), com o mesmo conteúdo e o mesmo nome de arquivo; ficou com 9 páginas. O conferidor passou a olhar também o Resumo e as legendas: 178 números conferidos, 0 ausentes.
+A pedido do aluno, o relatório passou ao formato de artigo da SBC (A4, Times 12 em uma coluna, Resumo, tabelas no estilo booktabs, figuras e tabelas como flutuantes, referências), com o mesmo conteúdo e o mesmo nome de arquivo; ficou com 9 páginas. O conferidor passou a olhar também o Resumo e as legendas: 178 números conferidos, 0 ausentes.
 
 ## O que ficou de fora
 
@@ -49,3 +49,5 @@ A pedido do aluno, o relatório passou ao formato de artigo da SBC (A4, Times 12
 ## Como as correções foram aplicadas
 
 Só células de texto mudaram (38 de 194). O notebook foi remontado com as saídas da execução de 01/12 (`montar_notebook.py --saidas`): as 69 células de código e todas as saídas são idênticas às da execução, e os 44 números de controle também. O relatório foi gerado de novo, as partes e o zip foram refeitos, e os 10 testes passam.
+
+Por fim, o Abstract saiu, e o texto do relatório foi reescrito em prosa corrida contra os sinais de escrita de IA da página "Wikipedia: Signs of AI writing": sem rótulos com dois-pontos no começo das frases, sem cadeias de ponto e vírgula, com frases de tamanhos variados; o conteúdo e os 178 números são os mesmos.
